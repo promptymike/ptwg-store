@@ -16,6 +16,7 @@ import {
   createCheckoutIntegrationIdentifier,
   getStripeServerClient,
 } from "@/lib/stripe";
+import { getStripeAccountReadiness } from "@/lib/stripe/account-readiness";
 import { getSiteSettingsSnapshot } from "@/lib/supabase/store";
 
 const giftCheckoutSchema = z.object({
@@ -108,6 +109,17 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { message: "Brak klienta Stripe.", code: "stripe_init_failed" },
       { status: 500 },
+    );
+  }
+
+  const account = await getStripeAccountReadiness();
+  if (!account.ready) {
+    return NextResponse.json(
+      {
+        message: "Płatności są chwilowo niedostępne.",
+        code: "stripe_account_not_ready",
+      },
+      { status: 503 },
     );
   }
 

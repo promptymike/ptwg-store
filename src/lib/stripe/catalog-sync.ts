@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 
 import { env } from "@/lib/env";
 import { getStripeServerClient } from "@/lib/stripe";
+import { getStripeAccountReadiness } from "@/lib/stripe/account-readiness";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 const REQUIRED_WEBHOOK_EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
@@ -50,8 +51,13 @@ export type StripeCatalogSyncResult = {
   account: {
     id: string;
     chargesEnabled: boolean;
+    payoutsEnabled: boolean;
     detailsSubmitted: boolean;
     liveMode: boolean;
+    disabledReason: string | null;
+    currentlyDue: string[];
+    pastDue: string[];
+    pendingVerification: string[];
   };
   catalog: {
     total: number;
@@ -407,24 +413,21 @@ export async function syncStripeCatalog(options?: {
     throw new Error("Stripe is not configured.");
   }
 
-  const liveMode =
-    env.stripeSecretKey.startsWith("sk_live_") ||
-    env.stripeSecretKey.startsWith("rk_live_");
-  if (process.env.VERCEL_ENV === "production" && !liveMode) {
+  const account = await getStripeAccountReadiness({ forceRefresh: true });
+  if (!account.checked) {
+    throw new Error("Could not verify the Stripe account.");
+  }
+  if (process.env.VERCEL_ENV === "production" && !account.liveMode) {
     throw new Error("Production catalog sync requires a live Stripe key.");
   }
+  if (!account.accountIdMatches) {
+    throw new Error("Stripe key belongs to a different account.");
+  }
 
-  const retrieveCurrentAccount = stripe.accounts.retrieve.bind(
-    stripe.accounts,
-  ) as unknown as () => Promise<Stripe.Response<Stripe.Account>>;
-  const [account, sourceItems, stripeProducts] = await Promise.all([
-    retrieveCurrentAccount(),
+  const [sourceItems, stripeProducts] = await Promise.all([
     loadCatalogSourceItems(),
     listAllStripeProducts(stripe),
   ]);
-  if (env.stripeAccountId && account.id !== env.stripeAccountId) {
-    throw new Error("Stripe key belongs to a different account.");
-  }
   const usedProductIds = new Set<string>();
   const items: CatalogSyncItemResult[] = [];
   const concurrency = 4;
@@ -447,10 +450,15 @@ export async function syncStripeCatalog(options?: {
 
   return {
     account: {
-      id: account.id,
-      chargesEnabled: account.charges_enabled,
-      detailsSubmitted: account.details_submitted,
-      liveMode,
+      id: account.accountId!,
+      chargesEnabled: account.chargesEnabled,
+      payoutsEnabled: account.payoutsEnabled,
+      detailsSubmitted: account.detailsSubmitted,
+      liveMode: account.liveMode,
+      disabledReason: account.disabledReason,
+      currentlyDue: account.currentlyDue,
+      pastDue: account.pastDue,
+      pendingVerification: account.pendingVerification,
     },
     catalog: {
       total: items.length,

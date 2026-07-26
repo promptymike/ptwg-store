@@ -7,6 +7,7 @@ import {
   PURCHASES_UNAVAILABLE_MESSAGE,
 } from "@/lib/purchase-availability";
 import { isCurrentUserAdmin } from "@/lib/session";
+import { getStripeAccountReadiness } from "@/lib/stripe/account-readiness";
 import { getStripeCatalogMappingStatus } from "@/lib/stripe/catalog-sync";
 import { getSiteSettingsSnapshot } from "@/lib/supabase/store";
 
@@ -20,9 +21,10 @@ const isDev = process.env.NODE_ENV !== "production";
  */
 export async function GET() {
   const missing = getMissingStripeCheckoutEnv();
-  const [siteSettings, catalog] = await Promise.all([
+  const [siteSettings, catalog, account] = await Promise.all([
     getSiteSettingsSnapshot(),
     getStripeCatalogMappingStatus(),
+    getStripeAccountReadiness(),
   ]);
   const sellerIdentityConfigured = hasCompleteSellerIdentity(siteSettings);
   const publishable = env.stripePublishableKey ?? "";
@@ -42,6 +44,7 @@ export async function GET() {
     sellerIdentityConfigured &&
     catalog.ready &&
     webhookConfigured &&
+    account.ready &&
     (isDev || (liveMode && accountPinned));
 
   let revealDetails = isDev;
@@ -68,6 +71,7 @@ export async function GET() {
     missing: revealDetails ? missing : undefined,
     webhookConfigured,
     accountPinned,
+    accountReady: account.ready,
     sellerIdentityConfigured,
     catalogReady: catalog.ready,
     catalog,

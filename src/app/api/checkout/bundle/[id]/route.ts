@@ -12,6 +12,7 @@ import {
   createCheckoutIntegrationIdentifier,
   getStripeServerClient,
 } from "@/lib/stripe";
+import { getStripeAccountReadiness } from "@/lib/stripe/account-readiness";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -218,6 +219,17 @@ export async function POST(request: Request, { params }: RouteProps) {
     return NextResponse.json(
       { message: "Klient Stripe niedostępny.", code: "stripe_init_failed" },
       { status: 500 },
+    );
+  }
+
+  const account = await getStripeAccountReadiness();
+  if (!account.ready) {
+    return NextResponse.json(
+      {
+        message: "Płatności są chwilowo niedostępne.",
+        code: "stripe_account_not_ready",
+      },
+      { status: 503 },
     );
   }
 

@@ -14,6 +14,7 @@ import {
   createCheckoutIntegrationIdentifier,
   getStripeServerClient,
 } from "@/lib/stripe";
+import { getStripeAccountReadiness } from "@/lib/stripe/account-readiness";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { checkoutSchema } from "@/lib/validations/catalog";
 
@@ -270,6 +271,21 @@ export async function POST(request: Request) {
         code: "products_unavailable",
       },
       { status: 400 },
+    );
+  }
+
+  const account = await getStripeAccountReadiness();
+  if (!account.ready) {
+    logCheckout("stripe-account-not-ready", {
+      checked: account.checked,
+      chargesEnabled: account.chargesEnabled,
+    });
+    return NextResponse.json(
+      {
+        message: "Płatności są chwilowo niedostępne.",
+        code: "stripe_account_not_ready",
+      },
+      { status: 503 },
     );
   }
 
