@@ -2,10 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { env, getMissingStripeCheckoutEnv } from "@/lib/env";
-import { hasCompleteSellerIdentity } from "@/lib/legal-readiness";
+import {
+  CURRENT_TERMS_VERSION,
+  hasCompleteSellerIdentity,
+} from "@/lib/legal-readiness";
 import { PURCHASES_ENABLED, purchaseUnavailablePayload } from "@/lib/purchase-availability";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { getStripeServerClient } from "@/lib/stripe";
+import {
+  createCheckoutIntegrationIdentifier,
+  getStripeServerClient,
+} from "@/lib/stripe";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -222,7 +228,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   try {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
-      payment_method_types: ["card"],
+      integration_identifier: createCheckoutIntegrationIdentifier("bundle"),
       success_url: `${env.siteUrl}/checkout/sukces?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${env.siteUrl}/#bundles`,
       customer_email: user.email ?? undefined,
@@ -243,6 +249,7 @@ export async function POST(request: Request, { params }: RouteProps) {
         landing_page: trimMetadata(attribution?.landing_page, 300),
         digital_delivery_consent: "true",
         digital_delivery_consent_at: new Date().toISOString(),
+        terms_version: CURRENT_TERMS_VERSION,
         // Comma-separated list — stays under Stripe's 500-char metadata
         // value limit even with 10+ products since UUIDs are 36 chars.
         bundle_product_ids: products.map((p) => p.id).join(","),

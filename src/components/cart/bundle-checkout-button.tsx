@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LibraryBig, Loader2, ShoppingBag } from "lucide-react";
 
 import { useAnalytics } from "@/components/analytics/analytics-provider";
+import { PurchaseCarePromise } from "@/components/checkout/purchase-care-promise";
 import { Button } from "@/components/ui/button";
 import { readAffiliateRef } from "@/lib/affiliate";
 import { readAttribution } from "@/lib/attribution";
@@ -143,8 +144,8 @@ export function BundleCheckoutButton({
           <span>0,00 zł</span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span>Podatek VAT</span>
-          <span className="text-right">Nie doliczono (zwolnienie)</span>
+          <span>Podatki i opłaty</span>
+          <span className="text-right">Wliczone w cenę</span>
         </div>
         <div className="flex items-center justify-between border-t border-stone-950/10 pt-1.5 font-semibold text-stone-950">
           <span>Do zapłaty</span>
@@ -159,9 +160,10 @@ export function BundleCheckoutButton({
           className="mt-0.5 size-4 shrink-0 accent-stone-950"
         />
         <span>
-          Akceptuję <Link href="/regulamin" target="_blank" className="font-semibold text-stone-950 underline underline-offset-2">Regulamin</Link> i żądam natychmiastowej dostawy cyfrowej, przyjmując do wiadomości utratę prawa odstąpienia po uzyskaniu dostępu.
+          Akceptuję <Link href="/regulamin" target="_blank" className="font-semibold text-stone-950 underline underline-offset-2">Regulamin</Link> i żądam rozpoczęcia dostarczania produktu cyfrowego przed upływem 14 dni. W przypadku e-booka zgadzam się na natychmiastowe dostarczenie i przyjmuję do wiadomości utratę prawa odstąpienia po uzyskaniu dostępu. Samo rozpoczęcie usługi cyfrowej nie powoduje automatycznie utraty tego prawa.
         </span>
       </label>
+      <PurchaseCarePromise className="border-stone-950/10 bg-white/55 text-stone-600 [&_strong]:text-stone-950" />
       <Button
         className="w-full border-stone-950 bg-stone-950 text-[#fff] shadow-[0_18px_45px_-28px_rgba(20,16,10,.8)] hover:bg-stone-800"
         size="lg"

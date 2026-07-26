@@ -6,10 +6,16 @@ import {
   GIFT_CODE_MAX,
   GIFT_CODE_MIN,
 } from "@/lib/gift-constants";
-import { hasCompleteSellerIdentity } from "@/lib/legal-readiness";
+import {
+  CURRENT_TERMS_VERSION,
+  hasCompleteSellerIdentity,
+} from "@/lib/legal-readiness";
 import { PURCHASES_ENABLED, purchaseUnavailablePayload } from "@/lib/purchase-availability";
 import { consumeRateLimit, getClientAddress } from "@/lib/rate-limit";
-import { getStripeServerClient } from "@/lib/stripe";
+import {
+  createCheckoutIntegrationIdentifier,
+  getStripeServerClient,
+} from "@/lib/stripe";
 import { getSiteSettingsSnapshot } from "@/lib/supabase/store";
 
 const giftCheckoutSchema = z.object({
@@ -108,7 +114,7 @@ export async function POST(request: Request) {
   try {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
-      payment_method_types: ["card"],
+      integration_identifier: createCheckoutIntegrationIdentifier("gift"),
       success_url: `${env.siteUrl}/podarunek/sukces?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${env.siteUrl}/podarunek/anulowano`,
       customer_email: parsed.data.purchaserEmail,
@@ -122,6 +128,7 @@ export async function POST(request: Request) {
         gift_message: parsed.data.message ?? "",
         digital_delivery_consent: "true",
         digital_delivery_consent_at: new Date().toISOString(),
+        terms_version: CURRENT_TERMS_VERSION,
       },
       line_items: [
         {

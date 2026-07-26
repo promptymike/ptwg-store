@@ -17,6 +17,7 @@ import {
 
 import { useAnalytics } from "@/components/analytics/analytics-provider";
 import { useCart } from "@/components/cart/cart-provider";
+import { PurchaseCarePromise } from "@/components/checkout/purchase-care-promise";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -432,7 +433,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
         <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
           <p className="text-sm font-medium text-foreground">Co dzieje się po kliknięciu?</p>
           <ol className="space-y-2 text-sm text-muted-foreground">
-            <li>1. Przejdziesz do bezpiecznej strony HotPay. Dostępne metody, np. e-przelew, BLIK lub karta, zobaczysz przed zatwierdzeniem płatności.</li>
+            <li>1. Przejdziesz do bezpiecznej strony Stripe. Dostępne dla Ciebie metody zobaczysz przed zatwierdzeniem płatności.</li>
             <li>2. Po zapłaceniu zobaczysz potwierdzenie i numer zamówienia.</li>
             <li>3. Pliki pojawią się w Twojej bibliotece w Templify natychmiast po płatności.</li>
           </ol>
@@ -446,9 +447,11 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
             className="mt-1 size-4 shrink-0 accent-[var(--color-foreground)]"
           />
           <span>
-            Akceptuję <Link href="/regulamin" target="_blank" className="font-semibold text-foreground underline underline-offset-2">Regulamin</Link> i żądam rozpoczęcia dostarczania treści cyfrowych przed upływem 14 dni. Przyjmuję do wiadomości, że po uzyskaniu dostępu tracę ustawowe prawo odstąpienia od umowy (art. 38 ust. 1 pkt 13 ustawy o prawach konsumenta).
+            Akceptuję <Link href="/regulamin" target="_blank" className="font-semibold text-foreground underline underline-offset-2">Regulamin</Link> i żądam rozpoczęcia dostarczania produktu cyfrowego przed upływem 14 dni. W przypadku e-booka wyrażam zgodę na natychmiastowe dostarczenie i przyjmuję do wiadomości, że po uzyskaniu dostępu tracę ustawowe prawo odstąpienia. Samo rozpoczęcie usługi cyfrowej nie powoduje automatycznie utraty tego prawa.
           </span>
         </label>
+
+        <PurchaseCarePromise />
 
         <Button
           className="w-full"
@@ -670,8 +673,8 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
             <span>0,00 zł</span>
           </div>
           <div className="flex items-center justify-between gap-4 text-muted-foreground">
-            <span>Podatek VAT</span>
-            <span className="text-right">Nie doliczono (zwolnienie)</span>
+            <span>Podatki i opłaty</span>
+            <span className="text-right">Wliczone w cenę</span>
           </div>
           <div className="flex items-center justify-between pt-1 text-base font-semibold text-foreground">
             <span>Do zapłaty</span>

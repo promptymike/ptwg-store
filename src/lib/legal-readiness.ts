@@ -4,6 +4,8 @@ type SellerIdentity = {
   businessPhone: string | null | undefined;
 };
 
+export const CURRENT_TERMS_VERSION = "2026-07-26";
+
 export function hasCompleteSellerIdentity(identity: SellerIdentity) {
   return (
     (identity.businessName?.trim().length ?? 0) >= 3 &&

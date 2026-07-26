@@ -75,7 +75,7 @@ export default async function AdminSettingsPage({
 
         {!hasRequiredSellerIdentity ? (
           <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 text-sm leading-6 text-foreground">
-            <strong>Do uzupełnienia przed weryfikacją HotPay:</strong> imię i nazwisko sprzedawcy,
+            <strong>Do uzupełnienia przed uruchomieniem sprzedaży:</strong> imię i nazwisko sprzedawcy,
             pełny adres zamieszkania oraz telefon kontaktowy. Dane zapisane tutaj pojawią się automatycznie w
             stopce, Regulaminie i Polityce Prywatności.
           </div>

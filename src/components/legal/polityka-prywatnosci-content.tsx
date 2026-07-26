@@ -146,14 +146,20 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
             zakupionych Produktach i płatności; zbierane przy składaniu i realizacji zamówień.
           </li>
           <li>
-            <strong>Dane płatnicze:</strong> typ karty płatniczej, ostatnie 4 cyfry numeru karty,
-            data ważności, token płatniczy – przetwarzane przez HotPay. Administrator nie
-            przechowuje pełnych danych kart; zbierane przy dokonywaniu płatności.
+            <strong>Dane płatnicze:</strong> Stripe przetwarza dane potrzebne do realizacji
+            wybranej metody płatności. Administrator otrzymuje m.in. identyfikator i status
+            transakcji, kwotę, walutę oraz dane kontaktowe płatnika, ale nie przechowuje pełnego
+            numeru karty ani kodu CVC.
           </li>
           <li>
             <strong>Korespondencja:</strong> treść wiadomości e-mail, zgłoszeń w formularzach
             kontaktowych i reklamacji (wraz z nadanym numerem zgłoszenia i historią jego obsługi);
             zbierana przy kontakcie z obsługą.
+          </li>
+          <li>
+            <strong>Zgłoszenia błędów:</strong> treść zgłoszenia, adres strony, kategoria, dane
+            przeglądarki i rozmiar ekranu oraz — jeśli Użytkownik dobrowolnie go dołączy — zrzut
+            ekranu; przetwarzane w celu diagnozy i obsługi zgłoszenia.
           </li>
         </ul>
 
@@ -209,7 +215,7 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           </li>
           <li>
             <strong>Od podmiotów przetwarzających:</strong> potwierdzenia transakcji i dane związane
-            z płatnościami od HotPay.
+            z płatnościami od Stripe.
           </li>
         </ul>
         <p>
@@ -287,8 +293,8 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
             uwierzytelnianie. Dane hostowane w regionie eu-north-1 (Sztokholm, UE).
           </li>
           <li>
-            <strong>HotPay</strong> (płatności): przetwarzanie płatności kartą, BLIK i innymi
-            dostępnymi metodami.
+            <strong>Stripe</strong> (płatności): bezpieczna obsługa metod płatności pokazanych
+            Użytkownikowi na stronie płatności, uwierzytelnienie i przeciwdziałanie nadużyciom.
           </li>
           <li>
             <strong>Resend, Inc.</strong> (e-mail transakcyjny): wysyłka e-maili transakcyjnych –

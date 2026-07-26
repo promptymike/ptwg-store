@@ -334,8 +334,8 @@ export function CartView() {
             <span>0,00 zł</span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-4 text-sm text-muted-foreground">
-            <span>Podatek VAT</span>
-            <span className="text-right">Nie doliczono (zwolnienie)</span>
+            <span>Podatki i opłaty</span>
+            <span className="text-right">Wliczone w cenę</span>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-3 text-base font-semibold text-foreground">
             <span>Łącznie</span>
@@ -364,7 +364,7 @@ export function CartView() {
         <ul className="space-y-2 text-xs text-muted-foreground">
           <li className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 size-4 text-primary" />
-            Płatności elektroniczne obsługiwane przez HotPay.
+            Płatności elektroniczne bezpiecznie obsługiwane przez Stripe.
           </li>
           <li className="flex items-start gap-2">
             <Zap className="mt-0.5 size-4 text-primary" />

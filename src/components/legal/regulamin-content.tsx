@@ -14,9 +14,8 @@ import {
   type LegalIdentity,
 } from "@/components/legal/legal-identity";
 
-// Final, legally binding regulamin (source: legal review, effective
-// 2026-07-08). Content changes here should go through the same review the
-// original document did — this page is what the payment operator audits.
+// Customer-facing terms. Material changes should be reviewed against current
+// consumer law before publication.
 export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
   const SUPPORT_EMAIL = identity.supportEmail;
   const sellerName = legalSellerName(identity);
@@ -26,7 +25,7 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
       eyebrow="Dokumenty prawne"
       title="Regulamin Serwisu templify.pl"
       lead="Zasady i warunki korzystania z serwisu templify.pl, w tym zawierania i wykonywania umów o dostarczanie treści cyfrowych oraz świadczenie usług drogą elektroniczną."
-      effectiveDate="8 lipca 2026 r."
+      effectiveDate="26 lipca 2026 r."
     >
       <LegalToc
         items={[
@@ -316,9 +315,9 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
           <li>wybiera metodę płatności,</li>
           <li>przed złożeniem zamówienia zapoznaje się z Regulaminem i Polityką Prywatności,</li>
           <li>
-            w przypadku zakupu Produktu z natychmiastowym dostarczeniem treści cyfrowej – wyraża
-            zgodę na natychmiastowe wykonanie Umowy i przyjmuje do wiadomości utratę prawa
-            odstąpienia zgodnie z art. 38 ust. 1 pkt 13 UPK (szczegóły w §9),
+            żąda rozpoczęcia dostarczania Produktu przed upływem 14 dni; w przypadku E-booka wyraża
+            uprzednią zgodę na natychmiastowe dostarczenie treści cyfrowej i przyjmuje do
+            wiadomości, że po jej dostarczeniu traci prawo odstąpienia na zasadach opisanych w §9,
           </li>
           <li>klika przycisk „Zamawiam i płacę” – co stanowi złożenie wiążącego zamówienia.</li>
         </ol>
@@ -332,27 +331,27 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
 
         <h3>Ceny i dokumenty sprzedaży</h3>
         <p>
-          Wszystkie ceny podane w Serwisie są cenami końcowymi dla Użytkownika. Usługodawca
-          prowadzi działalność nierejestrowaną i korzysta ze zwolnienia z VAT, dlatego nie dolicza
-          podatku VAT ani nie wystawia faktur VAT. Na żądanie Użytkownika Usługodawca przekazuje
-          dokument potwierdzający sprzedaż zgodnie z obowiązującymi przepisami.
+          Przed złożeniem zamówienia Serwis pokazuje cenę końcową w PLN, w tym wszystkie podatki i
+          opłaty obciążające Użytkownika. Produkty są dostarczane cyfrowo, bez kosztów przesyłki.
+          Usługodawca przekazuje dokument potwierdzający sprzedaż zgodnie z obowiązującymi
+          przepisami. Serwis nie dolicza ukrytych opłat.
         </p>
 
         <h3>Płatności</h3>
         <p>
-          Obsługę płatności w Serwisie zapewnia zewnętrzny operator płatności HotPay. Szczegółowe
+          Obsługę płatności w Serwisie zapewnia zewnętrzny operator płatności Stripe. Szczegółowe
           informacje na temat dostępnych metod płatności zawarte są w{" "}
           <a href="#zal2">Załączniku nr 2</a> do Regulaminu.
         </p>
         <p>
-          Rozliczenia transakcji e-przelewem przeprowadzane są za pośrednictwem <strong>HotPay</strong>.
-          Aktualnie dostępne dla danego zamówienia metody płatności są prezentowane Użytkownikowi
+          Aktualnie dostępne dla danego zamówienia metody, ich waluty oraz ewentualny czas
+          oczekiwania na potwierdzenie są prezentowane Użytkownikowi przez <strong>Stripe</strong>{" "}
           na ekranie płatności przed zatwierdzeniem transakcji.
         </p>
         <LegalCallout>
           <p>
             <strong>Bezpieczeństwo płatności:</strong> dane kart płatniczych są przetwarzane
-            wyłącznie przez HotPay i nie są przechowywane przez Usługodawcę. Transakcje szyfrowane
+            przez Stripe i nie są przechowywane przez Usługodawcę. Transakcje szyfrowane
             są z użyciem protokołu TLS.
           </p>
         </LegalCallout>
@@ -477,6 +476,10 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
             przez formularz reklamacyjny dostępny w Serwisie w sekcji{" "}
             <Link href="/pomoc">Pomoc</Link>.
           </li>
+          <li>
+            przez przycisk „Zgłoś błąd” dostępny po zalogowaniu; formularz może dołączyć adres
+            strony, parametry urządzenia i dobrowolnie zrzut ekranu.
+          </li>
         </ul>
         <p>
           Reklamacja powinna zawierać: imię i nazwisko Użytkownika, adres e-mail przypisany do
@@ -490,6 +493,22 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
             bieżąco śledzić na stronie <Link href="/pomoc">Pomoc</Link> (po podaniu numeru
             zgłoszenia i adresu e-mail) lub w sekcji{" "}
             <Link href="/konto/zgloszenia">Konto → Zgłoszenia</Link>.
+          </p>
+        </LegalCallout>
+
+        <h3>Standard obsługi po zakupie</h3>
+        <LegalCallout>
+          <p>
+            <strong>Nie działa albo jakość nie odpowiada opisowi?</strong> Prosimy o zgłoszenie
+            problemu. W ciągu 24 godzin od otrzymania zgłoszenia rozpoczniemy jego obsługę i
+            skontaktujemy się z Użytkownikiem. Jeżeli nie będziemy mogli szybko doprowadzić
+            Produktu do zgodności z Umową, zaproponujemy odpowiednie rozwiązanie, w tym — gdy
+            będzie to właściwe — zwrot ceny.
+          </p>
+          <p>
+            Ten standard obsługi jest dobrowolnym zobowiązaniem Templify i nie wyłącza ani nie
+            ogranicza ustawowych praw Konsumenta. Termin 24 godzin oznacza rozpoczęcie obsługi, a
+            nie obietnicę usunięcia każdego błędu w tym czasie.
           </p>
         </LegalCallout>
 
@@ -602,17 +621,16 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
           kosztów, z zastrzeżeniem wyjątku wskazanego poniżej.
         </p>
 
-        <h3>Wyjątek dla treści cyfrowych</h3>
+        <h3>Wyjątek dla E-booków jako treści cyfrowych</h3>
         <LegalCallout>
           <p>
             <strong>Ważne – utrata prawa odstąpienia przy natychmiastowej dostawie cyfrowej:</strong>{" "}
             na podstawie <strong>art. 38 ust. 1 pkt 13 Ustawy o prawach konsumenta</strong>, prawo
             odstąpienia od Umowy nie przysługuje Konsumentowi w odniesieniu do Umowy o dostarczanie
-            treści cyfrowej (E-booka) lub świadczenie usługi cyfrowej (Planera Interaktywnego),
-            jeżeli:
+            E-booka jako treści cyfrowej niedostarczanej na nośniku materialnym, jeżeli:
           </p>
           <p>
-            1. spełnianie świadczenia (dostawa Produktu) rozpoczęło się za{" "}
+            1. dostarczanie E-booka rozpoczęło się za{" "}
             <strong>wyraźną zgodą Konsumenta</strong>, wyrażoną przed upływem terminu do odstąpienia
             od Umowy, oraz
           </p>
@@ -623,9 +641,20 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
         </LegalCallout>
         <p>
           Warunki te są spełniane przez zaznaczenie przez Konsumenta stosownego checkboxa w
-          formularzu zamówienia, w którym wyraża on zgodę na natychmiastowe dostarczenie Produktu i
+          formularzu zamówienia, w którym wyraża on zgodę na natychmiastowe dostarczenie E-booka i
           przyjmuje do wiadomości utratę prawa odstąpienia. Brak zaznaczenia checkboxa uniemożliwia
           sfinalizowanie zamówienia.
+        </p>
+
+        <h3>Planery Interaktywne jako usługi cyfrowe</h3>
+        <p>
+          Samo rozpoczęcie świadczenia Planera Interaktywnego przed upływem 14 dni, na wyraźne
+          żądanie Konsumenta, nie powoduje automatycznej utraty prawa odstąpienia. Jeżeli Konsument
+          odstąpi od umowy o usługę cyfrową przed jej pełnym wykonaniem, zastosowanie mają zasady
+          Ustawy o prawach konsumenta, w tym — gdy przewidują to przepisy — rozliczenie
+          proporcjonalne do świadczenia spełnionego do chwili odstąpienia. Prawo może nie
+          przysługiwać po pełnym wykonaniu odpłatnej usługi, jeżeli spełniono przesłanki ustawowe, w
+          szczególności uzyskano uprzednią wyraźną zgodę i poinformowano Konsumenta o utracie prawa.
         </p>
 
         <h3>Jak skorzystać z prawa odstąpienia (gdy przysługuje)?</h3>
@@ -752,7 +781,7 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
           wersji do wydruku lub plik PDF.
         </p>
         <p>
-          Regulamin wchodzi w życie z dniem <strong>8 lipca 2026 r.</strong>
+          Regulamin wchodzi w życie z dniem <strong>26 lipca 2026 r.</strong>
         </p>
       </LegalSection>
 
@@ -786,25 +815,19 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
 
       <LegalAttachment id="zal2" label="Załącznik nr 2 do Regulaminu" title="Metody płatności w Serwisie">
         <p>
-          Obsługę płatności w Serwisie zapewnia zewnętrzny operator płatności <strong>HotPay</strong>.
-          Rozliczenia transakcji e-przelewem przeprowadzane są za pośrednictwem HotPay.
+          Obsługę płatności w Serwisie zapewnia zewnętrzny operator płatności{" "}
+          <strong>Stripe</strong>. Klient wybiera wyłącznie spośród metod pokazanych na bezpiecznej
+          stronie Stripe dla danego zamówienia.
         </p>
         <ul>
           <li>
-            <strong>Karta debetowa / kredytowa (Visa, Mastercard):</strong> płatność w PLN,
-            realizacja natychmiastowa; dostępna, jeśli ta metoda została aktywowana dla Serwisu.
+            <strong>Karty płatnicze i portfele cyfrowe:</strong> dostępność zależy od konfiguracji
+            Stripe, urządzenia, przeglądarki oraz kraju Użytkownika.
           </li>
           <li>
-            <strong>BLIK:</strong> płatność w PLN, realizacja natychmiastowa; dostępny, jeśli ta
-            metoda została aktywowana dla Serwisu.
-          </li>
-          <li>
-            <strong>Przelew bankowy / Pay by Link:</strong> płatność w PLN, realizacja do 1 dnia
-            roboczego; dostęp do Produktu po zaksięgowaniu wpłaty.
-          </li>
-          <li>
-            <strong>Apple Pay / Google Pay:</strong> płatność w PLN, realizacja natychmiastowa;
-            dostępność zależy od aktywacji metody, urządzenia i przeglądarki.
+            <strong>Inne metody elektroniczne:</strong> mogą być udostępnione przez Stripe.
+            Jeśli metoda wymaga późniejszego potwierdzenia, dostęp do Produktu jest nadawany
+            dopiero po potwierdzeniu wpłaty przez operatora.
           </li>
         </ul>
         <p className="text-xs">

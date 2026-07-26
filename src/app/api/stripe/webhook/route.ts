@@ -57,8 +57,20 @@ export async function POST(request: Request) {
     );
   }
 
-  if (event.type === "checkout.session.completed") {
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded"
+  ) {
     const session = event.data.object as Stripe.Checkout.Session;
+
+    // Delayed methods can emit checkout.session.completed before the money
+    // settles. Access is granted only after Stripe marks the Session paid.
+    if (session.payment_status !== "paid") {
+      return NextResponse.json({
+        received: true,
+        fulfillment: "awaiting_payment",
+      });
+    }
 
     try {
       // Two product flows live behind the same webhook: regular ebook /
@@ -83,6 +95,14 @@ export async function POST(request: Request) {
         { status: 500 },
       );
     }
+  }
+
+  if (event.type === "checkout.session.async_payment_failed") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    console.warn("[stripe-webhook] asynchronous payment failed", {
+      eventId: event.id,
+      sessionId: session.id,
+    });
   }
 
   return NextResponse.json({ received: true });

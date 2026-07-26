@@ -104,7 +104,8 @@ export function CheckoutSuccessClient({
           <h1 className="text-4xl text-foreground sm:text-5xl">Dziękujemy za zakup</h1>
           <p className="mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
             Wszystko się udało. Twoje pliki są już w bibliotece i możesz z nich korzystać
-            natychmiast. Potwierdzenie zakupu wysłaliśmy na Twój adres e-mail.
+            natychmiast. Potwierdzenie zakupu znajdziesz też w swoim Koncie; wysyłamy je również
+            e-mailem.
           </p>
         </div>
       </div>
@@ -128,7 +129,7 @@ export function CheckoutSuccessClient({
         <div className="flex items-start gap-3">
           <Mail className="mt-0.5 size-5 text-primary" />
           <p>
-            Potwierdzenie zakupu wysłaliśmy na adres{" "}
+            Potwierdzenie zakupu wysyłamy na adres{" "}
             <span className="font-medium text-foreground">{email}</span>. Jeśli e-mail nie dotrze
             w ciągu kilku minut, sprawdź folder „Oferty” lub napisz do nas na{" "}
             <span className="text-foreground">ptwgadmin@gmail.com</span>.

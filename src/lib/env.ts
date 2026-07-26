@@ -1,12 +1,16 @@
+function normalizePublicUrl(value: string | undefined) {
+  const candidate = value?.trim();
+  if (!candidate) return "http://localhost:3000";
+  return /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
+}
+
+const configuredSiteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  process.env.NEXT_PUBLIC_APP_URL;
+
 export const env = {
-  siteUrl:
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000",
-  appUrl:
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000",
+  siteUrl: normalizePublicUrl(configuredSiteUrl),
+  appUrl: normalizePublicUrl(configuredSiteUrl),
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
   supabasePublishableKey:
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??

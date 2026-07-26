@@ -12,7 +12,7 @@ const steps = [
     step: "02",
     title: "Opłać bezpiecznie",
     description:
-      "Przechodzisz przez bezpieczny checkout online. Płatność elektroniczną obsługuje HotPay.",
+      "Przechodzisz przez bezpieczny checkout online. Płatność elektroniczną obsługuje Stripe.",
   },
   {
     step: "03",

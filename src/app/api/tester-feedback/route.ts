@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getCurrentProfile, getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 const MAX_REQUEST_BYTES = 4_250_000;
@@ -19,9 +19,9 @@ const feedbackSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const [user, profile] = await Promise.all([getCurrentUser(), getCurrentProfile()]);
-  if (!user || !profile?.is_tester) {
-    return NextResponse.json({ error: "Brak dostępu testera." }, { status: 403 });
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Zaloguj się, aby wysłać zgłoszenie." }, { status: 401 });
   }
 
   const declaredLength = Number(request.headers.get("content-length") ?? 0);

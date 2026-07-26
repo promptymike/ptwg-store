@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Loader2, ShoppingBag } from "lucide-react";
 
+import { PurchaseCarePromise } from "@/components/checkout/purchase-care-promise";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -217,8 +218,8 @@ export function GiftPurchaseForm() {
           <span>0,00 zł</span>
         </div>
         <div className="flex items-center justify-between gap-4 text-muted-foreground">
-          <span>Podatek VAT</span>
-          <span className="text-right">Nie doliczono (zwolnienie)</span>
+          <span>Podatki i opłaty</span>
+          <span className="text-right">Wliczone w cenę</span>
         </div>
         <div className="flex items-center justify-between border-t border-border/60 pt-2 font-semibold text-foreground">
           <span>Do zapłaty</span>
@@ -238,6 +239,8 @@ export function GiftPurchaseForm() {
           Akceptuję <Link href="/regulamin" target="_blank" className="font-semibold text-foreground underline underline-offset-2">Regulamin</Link> i żądam natychmiastowej dostawy cyfrowej vouchera przed upływem 14 dni. Przyjmuję do wiadomości utratę prawa odstąpienia po dostarczeniu kodu.
         </span>
       </label>
+
+      <PurchaseCarePromise />
 
       <div className="flex flex-wrap items-center gap-3">
         <Button

@@ -4,13 +4,13 @@ import { RegulaminContent } from "@/components/legal/regulamin-content";
 import { buildCanonicalMetadata } from "@/lib/seo";
 import { getSiteSettingsSnapshot } from "@/lib/supabase/store";
 
-// The regulamin is code-owned (final legal text audited by the payment
-// operator) — it intentionally does NOT read from content_pages anymore.
+// The customer-facing terms are code-owned and intentionally do not read from
+// content_pages.
 export function generateMetadata(): Metadata {
   return buildCanonicalMetadata({
     title: "Regulamin",
     description:
-      "Regulamin serwisu templify.pl — zasady zakupów treści cyfrowych, płatności HotPay, reklamacje, odstąpienie od umowy i licencja na korzystanie z produktów.",
+      "Regulamin serwisu templify.pl — zasady zakupów treści i usług cyfrowych, płatności Stripe, reklamacje, odstąpienie od umowy i licencja na korzystanie z produktów.",
     path: "/regulamin",
   });
 }

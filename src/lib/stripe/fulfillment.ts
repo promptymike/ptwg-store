@@ -14,7 +14,6 @@ import {
   buildInstanceStoragePath,
   copyProductFileToInstance,
 } from "@/lib/supabase/storage";
-import type { TablesInsert } from "@/types/database.types";
 
 type FulfillmentOptions = {
   eventId?: string;
@@ -174,29 +173,6 @@ async function getCheckoutLineItems(
   }
 
   return items;
-}
-
-async function recordWebhookEvent(
-  supabase: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
-  eventId: string | undefined,
-  eventType: string | undefined,
-  sessionId: string,
-) {
-  if (!eventId) {
-    return;
-  }
-
-  await supabase.from("stripe_webhook_events").upsert(
-    {
-      id: eventId,
-      event_type: eventType ?? "checkout.session.completed",
-      checkout_session_id: sessionId,
-    },
-    {
-      onConflict: "id",
-      ignoreDuplicates: true,
-    },
-  );
 }
 
 async function getExistingFulfillmentResult(
@@ -395,41 +371,6 @@ export async function fulfillCheckoutSession(
     throw new Error("Brakuje konfiguracji Stripe lub Supabase dla fulfillmentu.");
   }
 
-  if (options.eventId) {
-    const { data: existingEvent } = await supabase
-      .from("stripe_webhook_events")
-      .select("id")
-      .eq("id", options.eventId)
-      .maybeSingle();
-
-    if (existingEvent) {
-      const existingResult = await getExistingFulfillmentResult(supabase, sessionId);
-
-      if (existingResult) {
-        await ensureLibraryAccess(
-          supabase,
-          existingResult.userId,
-          existingResult.orderId,
-          existingResult.items,
-        );
-        return existingResult;
-      }
-    }
-  }
-
-  const existingOrder = await getExistingFulfillmentResult(supabase, sessionId);
-
-  if (existingOrder) {
-    await ensureLibraryAccess(
-      supabase,
-      existingOrder.userId,
-      existingOrder.orderId,
-      existingOrder.items,
-    );
-    await recordWebhookEvent(supabase, options.eventId, options.eventType, sessionId);
-    return existingOrder;
-  }
-
   const session = await stripe.checkout.sessions.retrieve(sessionId);
 
   if (session.payment_status !== "paid") {
@@ -460,120 +401,110 @@ export async function fulfillCheckoutSession(
   const customerId =
     typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
 
-  const orderPayload: TablesInsert<"orders"> & {
-    stripe_checkout_session_id: string;
-    stripe_payment_intent_id: string | null;
-    stripe_customer_id: string | null;
-  } = {
-    user_id: userId,
-    status: "fulfilled",
-    email,
-    currency: (session.currency ?? "pln").toUpperCase(),
-    subtotal,
-    total,
-    stripe_checkout_session_id: session.id,
-    stripe_payment_intent_id: paymentIntentId,
-    stripe_customer_id: customerId,
-    coupon_code:
-      getSessionMetadataValue(session.metadata, "coupon_code", 40) ??
-      getSessionMetadataValue(session.metadata, "promo_code", 40),
-    coupon_discount_amount: getSessionMetadataInteger(
-      session.metadata,
-      "coupon_discount_amount",
-    ),
-    order_bump_product_id: getSessionMetadataValue(
-      session.metadata,
-      "order_bump_product_id",
-      80,
-    ),
-    order_bump_discount_amount: getSessionMetadataInteger(
-      session.metadata,
-      "order_bump_discount_amount",
-    ),
-    utm_source: getSessionMetadataValue(session.metadata, "utm_source", 120),
-    utm_medium: getSessionMetadataValue(session.metadata, "utm_medium", 120),
-    utm_campaign: getSessionMetadataValue(session.metadata, "utm_campaign", 160),
-    utm_content: getSessionMetadataValue(session.metadata, "utm_content", 160),
-    utm_term: getSessionMetadataValue(session.metadata, "utm_term", 160),
-    referrer: getSessionMetadataValue(session.metadata, "referrer", 300),
-    landing_page: getSessionMetadataValue(session.metadata, "landing_page", 300),
-  };
+  const consentAt = getSessionMetadataValue(
+    session.metadata,
+    "digital_delivery_consent_at",
+    80,
+  );
+  const normalizedConsentAt =
+    consentAt && !Number.isNaN(Date.parse(consentAt)) ? consentAt : null;
+  const orderBumpProductId = getSessionMetadataValue(
+    session.metadata,
+    "order_bump_product_id",
+    80,
+  );
+  const couponCode =
+    getSessionMetadataValue(session.metadata, "coupon_code", 40) ??
+    getSessionMetadataValue(session.metadata, "promo_code", 40);
 
-  // We already called getExistingFulfillmentResult above and know no order
-  // exists for this session, so a plain insert is both safe and avoids
-  // depending on the ON CONFLICT arbiter for orders.stripe_checkout_session_id.
-  // Migration 20260417120000 only created a **partial** unique index there,
-  // which Postgres refuses to infer as an arbiter without the matching WHERE
-  // clause — Supabase JS doesn't emit that clause, so the upsert used to
-  // blow up with 42P10 on every successful payment. Plain insert + a
-  // race-safe re-read below is the portable fix that works whether or not
-  // migration 20260422120000 (which upgrades the partial index to a full
-  // UNIQUE constraint) has been applied against this environment.
-  const orderInsert = await supabase
-    .from("orders")
-    .insert(orderPayload)
-    .select("id")
+  const { data: fulfillment, error: fulfillmentError } = await supabase
+    .rpc("fulfill_stripe_checkout_order", {
+      p_user_id: userId,
+      p_email: email,
+      p_currency: session.currency ?? "pln",
+      p_subtotal: subtotal,
+      p_total: total,
+      p_stripe_checkout_session_id: session.id,
+      p_stripe_payment_intent_id: paymentIntentId,
+      p_stripe_customer_id: customerId,
+      p_coupon_code: couponCode,
+      p_coupon_discount_amount: getSessionMetadataInteger(
+        session.metadata,
+        "coupon_discount_amount",
+      ),
+      p_order_bump_product_id: orderBumpProductId || null,
+      p_order_bump_discount_amount: getSessionMetadataInteger(
+        session.metadata,
+        "order_bump_discount_amount",
+      ),
+      p_utm_source: getSessionMetadataValue(session.metadata, "utm_source", 120),
+      p_utm_medium: getSessionMetadataValue(session.metadata, "utm_medium", 120),
+      p_utm_campaign: getSessionMetadataValue(
+        session.metadata,
+        "utm_campaign",
+        160,
+      ),
+      p_utm_content: getSessionMetadataValue(session.metadata, "utm_content", 160),
+      p_utm_term: getSessionMetadataValue(session.metadata, "utm_term", 160),
+      p_referrer: getSessionMetadataValue(session.metadata, "referrer", 300),
+      p_landing_page: getSessionMetadataValue(
+        session.metadata,
+        "landing_page",
+        300,
+      ),
+      p_digital_delivery_consent_at: normalizedConsentAt,
+      p_terms_version: getSessionMetadataValue(
+        session.metadata,
+        "terms_version",
+        40,
+      ),
+      p_items: items.map((item) => ({
+        product_id: item.productId,
+        product_name: item.productName,
+        quantity: item.quantity,
+        unit_price: item.unitPrice,
+      })),
+      p_event_id: options.eventId ?? null,
+      p_event_type: options.eventType ?? "checkout.session.completed",
+    })
     .single();
 
-  const order = orderInsert.data;
-  const orderError = orderInsert.error;
-
-  if (orderError || !order) {
-    // Concurrent fulfillment (e.g. webhook retry firing while the success
-    // page is also being loaded) might have inserted the same session a
-    // split second earlier. Re-read and return that existing fulfillment
-    // instead of bubbling a duplicate-key error up to the UI.
-    const raced = await getExistingFulfillmentResult(supabase, sessionId);
-
-    if (raced) {
-      await recordWebhookEvent(supabase, options.eventId, options.eventType, sessionId);
-      return raced;
-    }
-
-    throw new Error(orderError?.message ?? "Nie udało się zapisać zamówienia.");
+  if (fulfillmentError || !fulfillment) {
+    throw new Error(
+      fulfillmentError?.message ??
+        "Nie udało się atomowo zapisać zamówienia i dostępu do biblioteki.",
+    );
   }
 
-  // Likewise plain insert here — order was just created above so there are no
-  // existing rows in order_items for this order_id, and we don't need the
-  // ON CONFLICT arbiter that the old upsert required.
-  const { error: orderItemsError } = await supabase.from("order_items").insert(
-    items.map((item) => ({
-      order_id: order.id,
-      product_id: item.productId,
-      product_name: item.productName,
-      unit_price: item.unitPrice,
-      quantity: item.quantity,
-    })),
-  );
+  const result = await getExistingFulfillmentResult(supabase, session.id);
 
-  if (orderItemsError) {
-    throw new Error(orderItemsError.message);
+  if (!result) {
+    throw new Error(
+      "Zamówienie zostało zapisane, ale nie udało się odczytać jego szczegółów.",
+    );
   }
 
-  // Library items may genuinely pre-exist if the user bought the same
-  // product earlier — keep the upsert so a repeat purchase just refreshes
-  // the existing row's order_id. library_items has an inline
-  //   unique (user_id, product_id)
-  // constraint declared in CREATE TABLE (migration 20260417223000), so the
-  // ON CONFLICT arbiter is valid without any follow-up migration.
-  await ensureLibraryAccess(supabase, userId, order.id, items);
+  // The database transaction already grants access. This extra pass provisions
+  // the optional per-user storage copy without putting paid access at risk.
+  try {
+    await ensureLibraryAccess(
+      supabase,
+      result.userId,
+      result.orderId,
+      result.items,
+    );
+  } catch (error) {
+    console.warn("[fulfillment] library instance provisioning failed", error);
+  }
 
-  await recordWebhookEvent(supabase, options.eventId, options.eventType, session.id);
-
-  const result: CheckoutFulfillmentResult = {
-    orderId: order.id,
-    sessionId: session.id,
-    email,
-    total,
-    subtotal,
-    userId,
-    items,
-  };
+  // Webhook retries and a simultaneous success-page fallback must not send
+  // duplicate email, coupon, gift, or affiliate side effects.
+  if (!fulfillment.was_created) {
+    return result;
+  }
 
   await recordCouponRedemption({
-    code:
-      getSessionMetadataValue(session.metadata, "coupon_code", 40) ??
-      getSessionMetadataValue(session.metadata, "promo_code", 40),
+    code: couponCode,
     orderId: result.orderId,
     userId,
     stripeCheckoutSessionId: session.id,

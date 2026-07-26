@@ -55,6 +55,7 @@ export default async function CheckoutSuccessPage({
 
   let result: CheckoutFulfillmentResult | null = null;
   let errorMessage: string | null = null;
+  let paymentPending = false;
 
   try {
     result = await fulfillCheckoutSession(sessionId);
@@ -65,10 +66,12 @@ export default async function CheckoutSuccessPage({
       message: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
-    errorMessage =
-      error instanceof Error
-        ? error.message
-        : "Powiadomienie operatora płatności powinno nadal zapisać zamówienie i bibliotekę. Odśwież konto lub bibliotekę za chwilę.";
+    const message = error instanceof Error ? error.message : "";
+    paymentPending = message.includes("nie została jeszcze oznaczona jako opłacona");
+    errorMessage = paymentPending
+      ? "Wybrana metoda wymaga dodatkowego czasu. Dostęp pojawi się automatycznie po potwierdzeniu wpłaty przez Stripe."
+      : message ||
+        "Powiadomienie Stripe powinno nadal zapisać zamówienie i bibliotekę. Odśwież konto lub bibliotekę za chwilę.";
   }
 
   if (!result) {
@@ -76,7 +79,11 @@ export default async function CheckoutSuccessPage({
       <div className="shell section-space">
         <EmptyState
           badge="Checkout"
-          title="Płatność została zakończona, ale nie udało się odświeżyć widoku"
+          title={
+            paymentPending
+              ? "Czekamy na potwierdzenie płatności"
+              : "Nie udało się jeszcze odświeżyć zamówienia"
+          }
           description={errorMessage ?? "Odśwież bibliotekę za chwilę."}
           action={{ href: "/biblioteka", label: "Przejdź do biblioteki" }}
         />

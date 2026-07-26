@@ -3,11 +3,17 @@ import { NextResponse } from "next/server";
 import { resolveCouponCode } from "@/lib/coupons";
 import { getMissingStripeCheckoutEnv, env } from "@/lib/env";
 import { lookupGiftCode } from "@/lib/gift-codes";
-import { hasCompleteSellerIdentity } from "@/lib/legal-readiness";
+import {
+  CURRENT_TERMS_VERSION,
+  hasCompleteSellerIdentity,
+} from "@/lib/legal-readiness";
 import { applyPromoPercent } from "@/lib/promo";
 import { PURCHASES_ENABLED, purchaseUnavailablePayload } from "@/lib/purchase-availability";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { getStripeServerClient } from "@/lib/stripe";
+import {
+  createCheckoutIntegrationIdentifier,
+  getStripeServerClient,
+} from "@/lib/stripe";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { checkoutSchema } from "@/lib/validations/catalog";
 
@@ -415,14 +421,10 @@ export async function POST(request: Request) {
   try {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      integration_identifier: createCheckoutIntegrationIdentifier("cart"),
       ...(giftCoupon
         ? { discounts: [{ coupon: giftCoupon.couponId }] }
         : {}),
-      // BLIK + Przelewy24 require capability activation in the Stripe
-      // dashboard. Once enabled there, switch this to ["card", "p24",
-      // "blik"] to expose them at checkout. Until then card-only avoids
-      // a Stripe "must enable in dashboard" error.
-      payment_method_types: ["card"],
       success_url: `${env.siteUrl}/checkout/sukces?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${env.siteUrl}/checkout/anulowano`,
       customer_email: user.email ?? parsed.data.email,
@@ -444,6 +446,7 @@ export async function POST(request: Request) {
         gift_code_id: giftCodeRow?.id ?? "",
         digital_delivery_consent: String(parsed.data.digitalDeliveryConsent),
         digital_delivery_consent_at: new Date().toISOString(),
+        terms_version: CURRENT_TERMS_VERSION,
         utm_source: trimMetadata(attribution?.utm_source),
         utm_medium: trimMetadata(attribution?.utm_medium),
         utm_campaign: trimMetadata(attribution?.utm_campaign),

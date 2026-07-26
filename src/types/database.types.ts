@@ -567,6 +567,7 @@ export type Database = {
           code: string
           created_at: string
           currency: string
+          digital_delivery_consent_at: string | null
           expires_at: string | null
           id: string
           message: string | null
@@ -579,6 +580,7 @@ export type Database = {
           status: Database["public"]["Enums"]["gift_code_status"]
           stripe_checkout_session_id: string | null
           stripe_payment_intent_id: string | null
+          terms_version: string | null
           updated_at: string
         }
         Insert: {
@@ -586,6 +588,7 @@ export type Database = {
           code: string
           created_at?: string
           currency?: string
+          digital_delivery_consent_at?: string | null
           expires_at?: string | null
           id?: string
           message?: string | null
@@ -598,6 +601,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["gift_code_status"]
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
+          terms_version?: string | null
           updated_at?: string
         }
         Update: {
@@ -605,6 +609,7 @@ export type Database = {
           code?: string
           created_at?: string
           currency?: string
+          digital_delivery_consent_at?: string | null
           expires_at?: string | null
           id?: string
           message?: string | null
@@ -617,6 +622,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["gift_code_status"]
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
+          terms_version?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -811,6 +817,7 @@ export type Database = {
           coupon_discount_amount: number
           created_at: string
           currency: string
+          digital_delivery_consent_at: string | null
           email: string
           id: string
           landing_page: string | null
@@ -826,6 +833,7 @@ export type Database = {
           stripe_payment_intent_id: string | null
           stripe_refund_id: string | null
           subtotal: number
+          terms_version: string | null
           total: number
           updated_at: string
           user_id: string
@@ -840,6 +848,7 @@ export type Database = {
           coupon_discount_amount?: number
           created_at?: string
           currency?: string
+          digital_delivery_consent_at?: string | null
           email: string
           id?: string
           landing_page?: string | null
@@ -855,6 +864,7 @@ export type Database = {
           stripe_payment_intent_id?: string | null
           stripe_refund_id?: string | null
           subtotal?: number
+          terms_version?: string | null
           total?: number
           updated_at?: string
           user_id: string
@@ -869,6 +879,7 @@ export type Database = {
           coupon_discount_amount?: number
           created_at?: string
           currency?: string
+          digital_delivery_consent_at?: string | null
           email?: string
           id?: string
           landing_page?: string | null
@@ -884,6 +895,7 @@ export type Database = {
           stripe_payment_intent_id?: string | null
           stripe_refund_id?: string | null
           subtotal?: number
+          terms_version?: string | null
           total?: number
           updated_at?: string
           user_id?: string
@@ -1487,11 +1499,14 @@ export type Database = {
       }
       tester_feedback: {
         Row: {
+          admin_note: string | null
           category: string
           created_at: string
           id: string
           message: string
           page_url: string
+          reviewed_at: string | null
+          reviewed_by: string | null
           screenshot_path: string | null
           status: string
           user_agent: string | null
@@ -1499,11 +1514,14 @@ export type Database = {
           viewport: string | null
         }
         Insert: {
+          admin_note?: string | null
           category?: string
           created_at?: string
           id?: string
           message: string
           page_url: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           screenshot_path?: string | null
           status?: string
           user_agent?: string | null
@@ -1511,11 +1529,14 @@ export type Database = {
           viewport?: string | null
         }
         Update: {
+          admin_note?: string | null
           category?: string
           created_at?: string
           id?: string
           message?: string
           page_url?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           screenshot_path?: string | null
           status?: string
           user_agent?: string | null
@@ -1523,6 +1544,13 @@ export type Database = {
           viewport?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "tester_feedback_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tester_feedback_user_id_fkey"
             columns: ["user_id"]
@@ -1606,6 +1634,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      fulfill_stripe_checkout_order: {
+        Args: {
+          p_coupon_code: string | null
+          p_coupon_discount_amount: number | null
+          p_currency: string
+          p_digital_delivery_consent_at: string | null
+          p_email: string
+          p_event_id: string | null
+          p_event_type: string
+          p_items: Json
+          p_landing_page: string | null
+          p_order_bump_discount_amount: number | null
+          p_order_bump_product_id: string | null
+          p_referrer: string | null
+          p_stripe_checkout_session_id: string
+          p_stripe_customer_id: string | null
+          p_stripe_payment_intent_id: string | null
+          p_subtotal: number
+          p_terms_version: string | null
+          p_total: number
+          p_user_id: string
+          p_utm_campaign: string | null
+          p_utm_content: string | null
+          p_utm_medium: string | null
+          p_utm_source: string | null
+          p_utm_term: string | null
+        }
+        Returns: {
+          order_id: string
+          was_created: boolean
+        }[]
+      }
       is_admin: { Args: never; Returns: boolean }
       record_coupon_redemption: {
         Args: {

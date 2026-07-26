@@ -155,7 +155,7 @@ export function TesterFeedbackWidget() {
             <div className="flex items-start justify-between gap-4 border-b border-border/70 p-6">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.2em] text-rose-500">
-                  Panel beta-testera
+                  Pomoc w ulepszaniu Templify
                 </p>
                 <h2
                   id="feedback-title"
@@ -259,7 +259,7 @@ export function TesterFeedbackWidget() {
                     ) : (
                       <Send className="size-4" />
                     )}
-                    Wyślij feedback
+                    Wyślij zgłoszenie
                   </Button>
                 </div>
               </div>

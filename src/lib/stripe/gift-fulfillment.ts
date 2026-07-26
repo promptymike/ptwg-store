@@ -81,6 +81,9 @@ export async function fulfillGiftPurchase(
     : null;
   const recipientName = session.metadata?.recipient_name?.trim() || null;
   const message = session.metadata?.gift_message?.trim() || null;
+  const consentAt = session.metadata?.digital_delivery_consent_at?.trim() ?? "";
+  const digitalDeliveryConsentAt =
+    consentAt && !Number.isNaN(Date.parse(consentAt)) ? consentAt : null;
 
   // Voucher is valid for one year from issuance — long enough for a real
   // gift, short enough to keep liability finite.
@@ -106,6 +109,8 @@ export async function fulfillGiftPurchase(
           typeof session.payment_intent === "string"
             ? session.payment_intent
             : session.payment_intent?.id ?? null,
+        digital_delivery_consent_at: digitalDeliveryConsentAt,
+        terms_version: session.metadata?.terms_version?.trim().slice(0, 40) || null,
         expires_at: expiresAt.toISOString(),
       })
       .select("id, code")
@@ -142,6 +147,8 @@ export async function fulfillGiftPurchase(
       { name: "type", value: "gift-purchaser" },
       { name: "amount", value: amountLabel },
     ],
+  }).catch((error) => {
+    console.error("[gift-fulfillment] purchaser email failed", error);
   });
 
   if (recipientEmail) {
@@ -163,6 +170,8 @@ export async function fulfillGiftPurchase(
         { name: "type", value: "gift-recipient" },
         { name: "amount", value: amountLabel },
       ],
+    }).catch((error) => {
+      console.error("[gift-fulfillment] recipient email failed", error);
     });
   }
 
