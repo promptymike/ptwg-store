@@ -318,6 +318,8 @@ export type Database = {
           price: number
           slug: string
           sort_order: number
+          stripe_price_id: string | null
+          stripe_product_id: string | null
           updated_at: string
         }
         Insert: {
@@ -332,6 +334,8 @@ export type Database = {
           price: number
           slug: string
           sort_order?: number
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -346,6 +350,8 @@ export type Database = {
           price?: number
           slug?: string
           sort_order?: number
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1147,6 +1153,8 @@ export type Database = {
           slug: string
           sort_order: number
           status: Database["public"]["Enums"]["product_status"]
+          stripe_price_id: string | null
+          stripe_product_id: string | null
           tags: string[]
           updated_at: string
         }
@@ -1183,6 +1191,8 @@ export type Database = {
           slug: string
           sort_order?: number
           status?: Database["public"]["Enums"]["product_status"]
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
           tags?: string[]
           updated_at?: string
         }
@@ -1219,6 +1229,8 @@ export type Database = {
           slug?: string
           sort_order?: number
           status?: Database["public"]["Enums"]["product_status"]
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
           tags?: string[]
           updated_at?: string
         }

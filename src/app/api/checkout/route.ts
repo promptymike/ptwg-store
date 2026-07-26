@@ -237,7 +237,9 @@ export async function POST(request: Request) {
 
   const { data: products, error } = await supabase
     .from("products")
-    .select("id, slug, name, short_description, price, is_active, status")
+    .select(
+      "id, slug, name, short_description, price, is_active, status, stripe_product_id, stripe_price_id",
+    )
     .in("id", checkoutProductIds)
     .eq("is_active", true);
 
@@ -268,6 +270,23 @@ export async function POST(request: Request) {
         code: "products_unavailable",
       },
       { status: 400 },
+    );
+  }
+
+  const unmappedProducts = products.filter(
+    (product) => !product.stripe_product_id || !product.stripe_price_id,
+  );
+  if (unmappedProducts.length > 0) {
+    logCheckout("stripe-catalog-unmapped", {
+      productIds: unmappedProducts.map((product) => product.id),
+    });
+    return NextResponse.json(
+      {
+        message:
+          "Ten produkt jest chwilowo synchronizowany z płatnościami. Spróbuj ponownie za moment.",
+        code: "stripe_catalog_unmapped",
+      },
+      { status: 503 },
     );
   }
 
@@ -456,26 +475,20 @@ export async function POST(request: Request) {
         landing_page: trimMetadata(attribution?.landing_page),
       },
       line_items: checkoutLines.map((line) => {
+        const usesBasePrice = line.unitAmount === line.product.price * 100;
+        if (usesBasePrice && line.product.stripe_price_id) {
+          return {
+            quantity: line.quantity,
+            price: line.product.stripe_price_id,
+          };
+        }
+
         return {
           quantity: line.quantity,
           price_data: {
             currency: "pln",
             unit_amount: line.unitAmount,
-            product_data: {
-              name: [
-                line.product.name,
-                line.kind === "order_bump" ? "oferta checkout" : null,
-                promoRule?.label ?? null,
-              ]
-                .filter(Boolean)
-                .join(" - "),
-              description: line.product.short_description,
-              metadata: {
-                product_id: line.product.id,
-                product_slug: line.product.slug,
-                checkout_line_kind: line.kind,
-              },
-            },
+            product: line.product.stripe_product_id!,
           },
         };
       }),

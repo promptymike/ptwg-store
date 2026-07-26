@@ -20,6 +20,7 @@ export const env = {
   stripePublishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   stripeSecretKey: process.env.STRIPE_SECRET_KEY,
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+  stripeAccountId: process.env.STRIPE_ACCOUNT_ID,
   // Plausible (privacy-friendly analytics). Only loaded after the user
   // grants analytics consent — see plausible-analytics.tsx.
   plausibleDomain: process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN,

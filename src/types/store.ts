@@ -53,6 +53,8 @@ export type Product = {
   seoTitle?: string | null;
   seoDescription?: string | null;
   price: number;
+  stripeProductId?: string | null;
+  stripePriceId?: string | null;
   compareAtPrice?: number;
   format: string;
   pages: number;
@@ -96,6 +98,8 @@ export type Bundle = {
   name: string;
   description: string;
   price: number;
+  stripeProductId?: string | null;
+  stripePriceId?: string | null;
   compareAtPrice: number;
   accent: string;
   productIds: string[];

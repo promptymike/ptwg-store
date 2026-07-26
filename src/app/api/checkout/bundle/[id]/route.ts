@@ -66,6 +66,8 @@ type BundleRow = {
   name: string;
   description: string;
   price: number;
+  stripe_product_id: string | null;
+  stripe_price_id: string | null;
   bundle_products: BundleProductRow[];
 };
 
@@ -162,7 +164,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   const { data, error } = await adminSupabase
     .from("bundles")
     .select(
-      "id, slug, name, description, price, is_active, bundle_products(position, products(id, slug, name, short_description, status, is_active))",
+      "id, slug, name, description, price, is_active, stripe_product_id, stripe_price_id, bundle_products(position, products(id, slug, name, short_description, status, is_active))",
     )
     .eq("id", bundleId)
     .maybeSingle();
@@ -179,6 +181,17 @@ export async function POST(request: Request, { params }: RouteProps) {
     return NextResponse.json(
       { message: "Ten pakiet jest chwilowo niedostępny.", code: "bundle_inactive" },
       { status: 410 },
+    );
+  }
+
+  if (!bundle.stripe_product_id || !bundle.stripe_price_id) {
+    return NextResponse.json(
+      {
+        message:
+          "Ten pakiet jest chwilowo synchronizowany z płatnościami. Spróbuj ponownie za moment.",
+        code: "stripe_catalog_unmapped",
+      },
+      { status: 503 },
     );
   }
 
@@ -257,21 +270,7 @@ export async function POST(request: Request, { params }: RouteProps) {
       line_items: [
         {
           quantity: 1,
-          price_data: {
-            currency: "pln",
-            unit_amount: bundle.price * 100,
-            product_data: {
-              name: bundle.name,
-              description:
-                bundle.description ||
-                `Pakiet zawiera: ${products.map((p) => p.name).join(", ")}`,
-              metadata: {
-                bundle_id: bundle.id,
-                bundle_slug: bundle.slug,
-                product_ids: products.map((p) => p.id).join(","),
-              },
-            },
-          },
+          price: bundle.stripe_price_id,
         },
       ],
     });
