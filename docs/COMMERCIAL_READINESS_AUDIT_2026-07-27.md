@@ -6,9 +6,16 @@ Vercel, prywatność/cookies, bezpieczeństwo, responsywność, testy E2E i capa
 
 ## Werdykt
 
-Kod i infrastruktura przeszły lokalną bramkę jakości. Wdrożenie produkcyjne oraz
-pomiar capacity są ostatnim etapem audytu i zostaną wpisane do tego dokumentu po
-promocji przetestowanego deploymentu preview.
+**Status techniczny: warunkowe GO do soft launchu.** Wersja z commita
+`46a41b2` została przetestowana na chronionym preview, a następnie promowana na
+produkcję jako deployment `dpl_FzHqasVQEhbvXy1NUX1iJ9vePGEr`. Domena
+`https://templify.pl` zwraca `ready: true`, a produkcyjny pakiet E2E przeszedł
+16/16 na desktopie i mobile.
+
+Przed płatną kampanią pozostają dwie decyzje biznesowe: kontrolowany prawdziwy
+zakup end-to-end oraz potwierdzenie podatkowo-prawne sprzedawcy. Nie są to
+ukryte błędy aplikacji, ale elementy, których nie da się wiarygodnie zatwierdzić
+samym testem technicznym.
 
 Nie wykonano prawdziwego obciążenia karty ani płatnego zamówienia. Taki test
 tworzy realną transakcję i powinien zostać wykonany kontrolowanym zakupem
@@ -76,6 +83,11 @@ end-to-end po akceptacji kosztu i użyciu wskazanego konta testowego.
 - Wygasłe/nieistniejące tokeny odświeżania Supabase są bezpiecznie czyszczone
   zamiast generować błąd 500.
 - Cron proszący o opinie został usunięty z harmonogramu.
+- Publiczny katalog, pakiety, snapshot homepage i licznik bloga są cache’owane
+  przez Next.js przez 60 sekund, a odczyty korzystają z klienta publicznego RLS
+  bez dostępu do cookies.
+- Anonimowe wizyty nie wykonują zbędnego, weryfikowanego zapytania do Supabase
+  Auth, jeśli przeglądarka nie ma cookie sesji.
 
 ## Nowa bramka jakości przed wdrożeniem
 
@@ -108,6 +120,9 @@ Wynik lokalny:
 - produkcyjny build Next.js z włączoną sprzedażą: PASS
 - nowy pakiet: 16/16 PASS
 - pakiet regresji: 25 PASS, 1 SKIP, 0 FAIL
+- chronione preview: 16/16 PASS
+- produkcja `https://templify.pl`: 16/16 PASS
+- manualny smoke test: homepage, produkt, koszyk, rejestracja i cookies PASS
 
 Pominięty test jest świadomie warunkowym scenariuszem wymagającym danych, których
 nie ma w pustym stanie sklepu.
@@ -121,7 +136,34 @@ wyłącznie odczytowy ramp test. Domyślne poziomy współbieżności to
 - błędy osiągną 5% albo
 - p95 przekroczy 10 sekund.
 
-Wynik produkcyjny: **oczekuje na deployment**.
+Finalny standardowy ramp test po naprawach:
+
+| Równoległe wejścia | Żądania/s | Błędy | p95 |
+|---:|---:|---:|---:|
+| 10 | 45,3 | 0% | 390 ms |
+| 25 | 128,0 | 0% | 320 ms |
+| 50 | 189,8 | 0% | 494 ms |
+| 100 | 308,1 | 0% | 1 043 ms |
+| 160 | 701,2 | 0% | 372 ms |
+| 240 | 990,0 | 0% | 379 ms |
+
+Rozszerzony, krótki test przeciążeniowy:
+
+| Równoległe wejścia | Żądania/s | Błędy | p95 |
+|---:|---:|---:|---:|
+| 320 | 79,8 | 0% | 8 006 ms |
+| 480 | 703,2 | 0% | 4 129 ms |
+| 640 | 128,8 | 16,61% | 11 510 ms |
+
+**Wniosek:** 240 równoległych pełnych renderów homepage jest potwierdzonym
+bezpiecznym maksimum tego testu. Degradacja zaczyna się powyżej 240, a testowy
+próg załamania wystąpił przy 640 klientach. Wynik 640 przekroczył obie bramki
+stopu. Brak klastrów wyjątków w logach Vercel po finalnym teście wskazuje na
+nasycenie przepustowości/połączeń, a nie błąd aplikacyjny.
+
+Przed cache’owaniem katalogu próba przy 240 klientach powodowała timeouty
+Supabase 522 i p95 25 951 ms. Po naprawie poziom 240 osiągnął p95 379 ms bez
+błędów. Test mierzy odczyt homepage, nie wydajność zapisu zamówień ani webhooków.
 
 ## Pozostałe ryzyka wymagające decyzji właściciela
 
