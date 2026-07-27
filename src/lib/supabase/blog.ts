@@ -1,7 +1,10 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
+
 import {
   createSupabaseAdminClient,
+  createSupabasePublicClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
 import { createProductCoverSignedUrl } from "@/lib/supabase/storage";
@@ -57,8 +60,8 @@ async function withCover(row: BlogRow): Promise<BlogPostDetail> {
  * showing /blog in the nav drops visitors into an empty index — better to
  * hide the entrance entirely.
  */
-export async function getPublishedBlogPostCount(): Promise<number> {
-  const supabase = await createSupabaseServerClient();
+const getCachedPublishedBlogPostCount = unstable_cache(async (): Promise<number> => {
+  const supabase = createSupabasePublicClient();
   if (!supabase) return 0;
   const { count, error } = await supabase
     .from("blog_posts")
@@ -66,6 +69,13 @@ export async function getPublishedBlogPostCount(): Promise<number> {
     .eq("status", "published");
   if (error) return 0;
   return count ?? 0;
+}, ["published-blog-post-count-v2"], {
+  revalidate: 60,
+  tags: ["published-blog-posts"],
+});
+
+export async function getPublishedBlogPostCount(): Promise<number> {
+  return getCachedPublishedBlogPostCount();
 }
 
 export async function getPublishedBlogPosts(): Promise<BlogPostSummary[]> {
