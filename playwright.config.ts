@@ -5,6 +5,26 @@ loadEnvConfig(process.cwd());
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3000';
 const usesExternalServer = Boolean(process.env.PLAYWRIGHT_BASE_URL);
+const vercelAuthCookie = process.env.PLAYWRIGHT_VERCEL_AUTH_COOKIE;
+const vercelCookieSeparator = vercelAuthCookie?.indexOf('=') ?? -1;
+const vercelStorageState =
+  vercelAuthCookie && vercelCookieSeparator > 0
+    ? {
+        cookies: [
+          {
+            name: vercelAuthCookie.slice(0, vercelCookieSeparator),
+            value: vercelAuthCookie.slice(vercelCookieSeparator + 1),
+            domain: new URL(baseURL).hostname,
+            path: '/',
+            expires: -1,
+            httpOnly: true,
+            secure: true,
+            sameSite: 'Lax' as const,
+          },
+        ],
+        origins: [],
+      }
+    : undefined;
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -26,6 +46,7 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
     baseURL,
+    storageState: vercelStorageState,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'retain-on-failure',

@@ -39,6 +39,34 @@ export async function createSupabaseServerClient() {
 }
 
 let adminClient: ReturnType<typeof createClient<Database>> | null | undefined;
+let publicClient: ReturnType<typeof createClient<Database>> | null | undefined;
+
+/**
+ * Cookie-free client for public catalogue reads. Unlike the SSR auth client,
+ * this can safely run inside Next's persistent cache because it never reads
+ * request headers or cookies. RLS still applies because it uses the public
+ * publishable key.
+ */
+export function createSupabasePublicClient() {
+  if (!env.supabaseUrl || !env.supabasePublishableKey) {
+    return null;
+  }
+
+  if (!publicClient) {
+    publicClient = createClient<Database>(
+      env.supabaseUrl,
+      env.supabasePublishableKey,
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+      },
+    );
+  }
+
+  return publicClient;
+}
 
 export function createSupabaseAdminClient() {
   if (!env.supabaseUrl || !env.supabaseSecretKey) {

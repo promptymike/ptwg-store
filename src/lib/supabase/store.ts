@@ -1,5 +1,7 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
+
 import {
   CATEGORY_OPTIONS,
   PRODUCT_PIPELINE_STATUSES,
@@ -31,6 +33,7 @@ import { formatCurrency } from "@/lib/format";
 import { normalizeCoverImageOpacity } from "@/lib/product";
 import {
   createSupabaseAdminClient,
+  createSupabasePublicClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
 import { createProductCoverSignedUrl } from "@/lib/supabase/storage";
@@ -681,12 +684,12 @@ export async function getCategoryFilterOptions() {
   return data.map((category) => normalizeCategory(category.name));
 }
 
-export async function getStoreProducts(category?: string) {
+async function loadStoreProducts(category?: string) {
   if (!hasSupabaseEnv()) {
     return getDevelopmentProducts(category);
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
 
   if (!supabase) {
     return getDevelopmentProducts(category);
@@ -732,6 +735,19 @@ export async function getStoreProducts(category?: string) {
   );
 
   return Promise.all(filteredRows.map((row) => mapProductRow(row)));
+}
+
+const getCachedStoreProducts = unstable_cache(
+  loadStoreProducts,
+  ["storefront-products-v2"],
+  {
+    revalidate: 60,
+    tags: ["storefront-products"],
+  },
+);
+
+export async function getStoreProducts(category?: string) {
+  return getCachedStoreProducts(category);
 }
 
 export async function getFeaturedStoreProducts(limit = 4) {
@@ -944,8 +960,8 @@ export async function getRelatedStoreProducts(product: Product, limit = 3) {
 // resolved + ordered. Falls back to the empty list when Supabase env is
 // missing so the BundlesSection can simply skip rendering instead of
 // crashing on a typed null. Caller stays SSR-friendly.
-export async function getBundlesSnapshot(): Promise<Bundle[]> {
-  const supabase = await createSupabaseServerClient();
+async function loadBundlesSnapshot(): Promise<Bundle[]> {
+  const supabase = createSupabasePublicClient();
   if (!supabase) return [];
 
   const { data, error } = await supabase
@@ -1037,6 +1053,19 @@ export async function getBundlesSnapshot(): Promise<Bundle[]> {
   );
 
   return resolvedBundles.filter((bundle) => bundle.products.length > 0);
+}
+
+const getCachedBundlesSnapshot = unstable_cache(
+  loadBundlesSnapshot,
+  ["storefront-bundles-v2"],
+  {
+    revalidate: 60,
+    tags: ["storefront-bundles"],
+  },
+);
+
+export async function getBundlesSnapshot(): Promise<Bundle[]> {
+  return getCachedBundlesSnapshot();
 }
 
 export type RevenuePoint = {
@@ -3148,7 +3177,7 @@ export async function getSiteSettingsSnapshot() {
     return defaults;
   }
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
 
   if (!supabase) {
     return defaults;
@@ -3193,7 +3222,7 @@ export async function getSiteSettingsSnapshot() {
   };
 }
 
-export async function getStorefrontSnapshot() {
+async function loadStorefrontSnapshot() {
   const [
     sections,
     settings,
@@ -3260,4 +3289,17 @@ export async function getStorefrontSnapshot() {
     faqs,
     categoryProductCounts,
   };
+}
+
+const getCachedStorefrontSnapshot = unstable_cache(
+  loadStorefrontSnapshot,
+  ["storefront-home-v2"],
+  {
+    revalidate: 60,
+    tags: ["storefront-home"],
+  },
+);
+
+export async function getStorefrontSnapshot() {
+  return getCachedStorefrontSnapshot();
 }
