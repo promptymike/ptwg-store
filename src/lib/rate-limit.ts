@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
 type HeaderReader = Pick<Headers, "get">;
 
 type Bucket = {
@@ -16,6 +18,7 @@ type RateLimitOptions = {
 
 const buckets = new Map<string, Bucket>();
 const MAX_BUCKETS = 10_000;
+let lastDistributedFailureLogAt = 0;
 
 export function getClientAddress(headers: HeaderReader) {
   const candidate =
@@ -38,22 +41,13 @@ function compactExpiredBuckets(now: number) {
   }
 }
 
-/**
- * Small process-local abuse guard. It protects each running instance and is
- * intentionally fail-closed at the configured limit. Production should also
- * keep provider/WAF rate limits enabled because serverless instances do not
- * share memory.
- */
-export function consumeRateLimit(
+function consumeLocalRateLimit(
   scope: string,
-  identifier: string,
+  digest: string,
   options: RateLimitOptions,
 ) {
   const now = Date.now();
   compactExpiredBuckets(now);
-  const digest = createHash("sha256")
-    .update(`${scope}:${identifier}`)
-    .digest("base64url");
   const key = `${scope}:${digest}`;
   const existing = buckets.get(key);
 
@@ -75,4 +69,54 @@ export function consumeRateLimit(
   existing.count += 1;
   buckets.set(key, existing);
   return { allowed: true, retryAfterSeconds: 0 } as const;
+}
+
+/**
+ * A shared database bucket is the production guard. The process-local bucket
+ * remains a fail-safe for local development and short database outages.
+ */
+export async function consumeRateLimit(
+  scope: string,
+  identifier: string,
+  options: RateLimitOptions,
+) {
+  const digest = createHash("sha256")
+    .update(`${scope}:${identifier}`)
+    .digest("base64url");
+  const localResult = consumeLocalRateLimit(scope, digest, options);
+
+  if (!localResult.allowed) {
+    return localResult;
+  }
+
+  const supabase = createSupabaseAdminClient();
+  if (!supabase) {
+    return localResult;
+  }
+
+  const { data, error } = await supabase.rpc("consume_rate_limit", {
+    p_scope: scope,
+    p_key_hash: digest,
+    p_limit: options.limit,
+    p_window_seconds: Math.max(1, Math.ceil(options.windowMs / 1000)),
+  });
+
+  const result = data?.[0];
+  if (!error && result) {
+    return {
+      allowed: result.allowed,
+      retryAfterSeconds: result.retry_after_seconds,
+    } as const;
+  }
+
+  const now = Date.now();
+  if (now - lastDistributedFailureLogAt > 60_000) {
+    lastDistributedFailureLogAt = now;
+    console.error("[rate-limit:distributed-fallback]", {
+      message: error?.message ?? "Missing RPC response.",
+      scope,
+    });
+  }
+
+  return localResult;
 }

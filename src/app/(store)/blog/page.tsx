@@ -21,6 +21,7 @@ export default async function BlogIndexPage() {
   return (
     <div className="shell section-space space-y-8">
       <SectionHeading
+        as="h1"
         badge="Blog"
         title="Praktyczne wskazówki, które naprawdę działają"
         description="Krótkie poradniki o pieniądzach, ciele, czasie i bliskich. Tematy bezpośrednio powiązane z naszymi ebookami — żebyś mógł testować pomysły zanim kupisz."

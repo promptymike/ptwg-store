@@ -7,7 +7,6 @@ import { AnalyticsProductView } from "@/components/analytics/analytics-product-v
 import { AddToCartButton } from "@/components/products/add-to-cart-button";
 import { ProductCard } from "@/components/products/product-card";
 import { ProductPreviewGallery } from "@/components/products/product-preview-gallery";
-import { ProductReviews } from "@/components/products/product-reviews";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ViewTransition } from "@/components/ui/view-transition";
@@ -15,11 +14,6 @@ import { formatCurrency } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
 import { getCoverImageOverlayOpacity } from "@/lib/product";
 import { getCanonicalUrl, safeJsonLd } from "@/lib/seo";
-import {
-  getApprovedReviewsForProduct,
-  getCustomerReviewForProduct,
-  summariseReviews,
-} from "@/lib/supabase/reviews";
 import {
   getFaqSnapshot,
   getCustomerOwnedProductAccess,
@@ -121,8 +115,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     faqs,
     ownedAccess,
     ownedProductIds,
-    productReviews,
-    customerReview,
   ] = await Promise.all([
     getRelatedStoreProducts(product),
     getFaqSnapshot(),
@@ -130,11 +122,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       ? getCustomerOwnedProductAccess(user.id, product.id)
       : Promise.resolve(null),
     getOwnedProductIds(user?.id ?? null),
-    getApprovedReviewsForProduct(product.id),
-    user ? getCustomerReviewForProduct(user.id, product.id) : Promise.resolve(null),
   ]);
-  const reviewSummary = summariseReviews(productReviews);
-  const canReview = Boolean(user && ownedAccess);
   const hasOwnedAccess = Boolean(ownedAccess);
   const ownedDownloadHref =
     hasOwnedAccess && ownedAccess?.filePath
@@ -142,16 +130,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       : null;
 
   const productUrl = getCanonicalUrl(`/produkty/${product.slug}`);
-  // Only real moderated reviews feed the rating — no curated-testimonial
-  // fallback, so search results never show stars this product hasn't earned.
-  const aggregateRating =
-    reviewSummary.count > 0
-      ? {
-          ratingValue: reviewSummary.average.toFixed(1),
-          reviewCount: reviewSummary.count,
-        }
-      : null;
-
   const productStructuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -167,17 +145,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       name: "Templify",
       url: getCanonicalUrl("/"),
     },
-    ...(aggregateRating
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: aggregateRating.ratingValue,
-            reviewCount: aggregateRating.reviewCount,
-            bestRating: "5",
-            worstRating: "1",
-          },
-        }
-      : {}),
     offers: {
       "@type": "Offer",
       priceCurrency: "PLN",
@@ -231,22 +198,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         }
       : null;
 
-  const reviewStructuredData = productReviews.slice(0, 10).map((review) => ({
-    "@context": "https://schema.org",
-    "@type": "Review",
-    itemReviewed: { "@type": "Product", name: product.name, url: productUrl },
-    author: { "@type": "Person", name: review.authorName },
-    reviewRating: {
-      "@type": "Rating",
-      ratingValue: review.rating,
-      bestRating: 5,
-      worstRating: 1,
-    },
-    name: review.title,
-    reviewBody: review.body,
-    datePublished: review.createdAt,
-  }));
-
   return (
     <div className="shell space-y-8 py-10 pb-28 sm:py-12 sm:pb-0 lg:py-16">
       <AnalyticsProductView
@@ -271,9 +222,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       {faqStructuredData ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqStructuredData) }} />
       ) : null}
-      {reviewStructuredData.map((review, index) => (
-        <script key={`review-schema-${index}`} type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(review) }} />
-      ))}
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
         {(() => {
@@ -545,19 +493,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         </section>
       ) : null}
 
-      {/* Only verified purchase reviews render here. No curated-testimonial
-          fallback — until real reviews exist, owners just see the form. */}
-      {productReviews.length > 0 || canReview ? (
-        <ProductReviews
-          productId={product.id}
-          productName={product.name}
-          reviews={productReviews}
-          summary={reviewSummary}
-          canReview={canReview}
-          existingReview={customerReview}
-        />
-      ) : null}
-
       {relatedProducts.length > 0 ? (
         <section className="space-y-6">
           <div className="space-y-2">
@@ -565,7 +500,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               Polecane razem
             </p>
             <h2 className="text-4xl text-foreground">
-              Klienci kupują też te ebooki
+              Może Ci się też przydać
             </h2>
           </div>
 

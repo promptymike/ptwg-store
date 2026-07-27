@@ -6,7 +6,7 @@ import { findSearchResults } from "@/lib/search";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "search",
     getClientAddress(request.headers),
     { limit: 60, windowMs: 60_000 },

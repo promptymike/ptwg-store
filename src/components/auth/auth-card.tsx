@@ -3,11 +3,13 @@
 import { useState } from "react";
 import type { AuthError } from "@supabase/supabase-js";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAuthCallbackUrl, normalizeAuthRedirectPath } from "@/lib/auth-url";
 import { getMissingSupabaseEnv } from "@/lib/env";
+import { CURRENT_TERMS_VERSION } from "@/lib/legal-readiness";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { loginSchema, registerSchema } from "@/lib/validations/auth";
 
@@ -86,6 +88,7 @@ export function AuthCard({
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(
     initialFeedback ? { message: initialFeedback, tone: "error" } : null,
   );
@@ -95,6 +98,15 @@ export function AuthCard({
 
   async function handleGoogleSignIn() {
     setFeedback(null);
+
+    if (mode === "register" && !acceptedTerms) {
+      setFeedback({
+        message:
+          "Przed utworzeniem konta zaakceptuj regulamin i potwierdź zapoznanie się z polityką prywatności.",
+        tone: "error",
+      });
+      return;
+    }
 
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
@@ -237,6 +249,15 @@ export function AuthCard({
 
       const result = registerSchema.safeParse({ fullName, email, password });
 
+      if (!acceptedTerms) {
+        setFeedback({
+          message:
+            "Przed utworzeniem konta zaakceptuj regulamin i potwierdź zapoznanie się z polityką prywatności.",
+          tone: "error",
+        });
+        return;
+      }
+
       if (!result.success) {
         setFeedback({
           message: result.error.issues[0]?.message ?? "Formularz zawiera błąd.",
@@ -251,6 +272,9 @@ export function AuthCard({
         options: {
           data: {
             full_name: result.data.fullName,
+            terms_accepted_at: new Date().toISOString(),
+            terms_version: CURRENT_TERMS_VERSION,
+            privacy_notice_acknowledged_at: new Date().toISOString(),
           },
           emailRedirectTo: getAuthCallbackUrl(nextPath),
         },
@@ -327,7 +351,11 @@ export function AuthCard({
           size="lg"
           className="w-full"
           onClick={handleGoogleSignIn}
-          disabled={isGoogleLoading || isLoading}
+          disabled={
+            isGoogleLoading ||
+            isLoading ||
+            (mode === "register" && !acceptedTerms)
+          }
         >
           {isGoogleLoading ? (
             <Loader2 className="size-4 animate-spin" />
@@ -409,6 +437,35 @@ export function AuthCard({
           />
         </label>
       </div>
+
+      {mode === "register" ? (
+        <label className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={(event) => setAcceptedTerms(event.target.checked)}
+            required
+            className="mt-1 size-4 shrink-0 accent-[var(--color-foreground)]"
+          />
+          <span>
+            Akceptuję{" "}
+            <Link
+              href="/regulamin"
+              className="font-medium text-foreground underline underline-offset-2"
+            >
+              regulamin
+            </Link>{" "}
+            i potwierdzam zapoznanie się z{" "}
+            <Link
+              href="/polityka-prywatnosci"
+              className="font-medium text-foreground underline underline-offset-2"
+            >
+              polityką prywatności
+            </Link>
+            .
+          </span>
+        </label>
+      ) : null}
 
       <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
         {isLoading ? (

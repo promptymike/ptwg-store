@@ -14,7 +14,7 @@ type NewArrivalsSectionProps = {
 /**
  * "Nowości" strip surfaces products admins have explicitly tagged with the
  * `new` badge. The storefront snapshot already de-duplicates it against the
- * bestseller section so the two lanes read as distinct merchandising choices
+ * transaction-backed ranking so the two lanes read as distinct choices
  * even when the catalog is small. Rendering is skipped entirely when the
  * snapshot returns nothing to promote — better a tight layout than an empty
  * strip with a heading and no cards.
@@ -33,7 +33,7 @@ export function NewArrivalsSection({
         <SectionHeading
           badge="Nowości"
           title="Świeże ebooki w ofercie"
-          description="Dopiero dodaliśmy je do biblioteki. Sprawdź, zanim staną się kolejnym bestsellerem."
+          description="Dopiero dodaliśmy je do biblioteki. Zobacz, co nowego pojawiło się w katalogu."
         />
 
         <div className="grid gap-5 lg:grid-cols-3">

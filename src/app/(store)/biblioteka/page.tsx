@@ -73,8 +73,8 @@ export default async function LibraryPage({ searchParams }: LibraryPageProps) {
   ]);
 
   // Recommend up to 3 unowned products from the buyer's strongest
-  // category (= category they own the most of). Falls back to bestsellers
-  // when the library is too small to derive a top category.
+  // category (= category they own the most of). Falls back to curated
+  // products when the library is too small to derive a top category.
   const ownedProducts = allProducts.filter((p) => ownedProductIds.has(p.id));
   const categoryCounts = new Map<string, number>();
   for (const owned of ownedProducts) {
@@ -100,7 +100,7 @@ export default async function LibraryPage({ searchParams }: LibraryPageProps) {
       ...ownedProductIds,
     ]);
     const filler = allProducts
-      .filter((p) => !seen.has(p.id) && p.bestseller)
+      .filter((p) => !seen.has(p.id) && p.featured)
       .slice(0, 3 - recommendations.length);
     recommendations.push(...filler);
   }

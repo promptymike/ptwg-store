@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { BestsellersSection } from "@/components/sections/bestsellers-section";
+import { FeaturedProductsSection } from "@/components/sections/featured-products-section";
 import { BundlesSection } from "@/components/sections/bundles-section";
 import { CatalogSection } from "@/components/sections/catalog-section";
 import { CtaSection } from "@/components/sections/cta-section";
@@ -9,6 +9,7 @@ import { InteractivePlannerHero } from "@/components/sections/interactive-planne
 import { NewArrivalsSection } from "@/components/sections/new-arrivals-section";
 import { NewsletterSection } from "@/components/sections/newsletter-section";
 import { OwnedProductsSection } from "@/components/sections/owned-products-section";
+import { TopSellingSection } from "@/components/sections/top-selling-section";
 import { categoryHighlights } from "@/data/mock-store";
 import { interactivePlanners } from "@/data/interactive-planners";
 import { buildCanonicalMetadata, getCanonicalUrl, safeJsonLd } from "@/lib/seo";
@@ -38,7 +39,7 @@ export default async function HomePage() {
   const {
     sections,
     featuredProducts,
-    bestsellerProducts,
+    topSellingProducts,
     newArrivalProducts,
     bundles,
     recommendedBundle,
@@ -138,9 +139,13 @@ export default async function HomePage() {
       {librarySnapshot ? (
         <OwnedProductsSection items={librarySnapshot.items} />
       ) : null}
-      <BestsellersSection
+      <FeaturedProductsSection
         content={getSectionOrFallback(sections, "featured")}
-        products={bestsellerProducts.length > 0 ? bestsellerProducts : featuredProducts}
+        products={featuredProducts}
+        ownedProductIds={ownedProductIds}
+      />
+      <TopSellingSection
+        products={topSellingProducts}
         ownedProductIds={ownedProductIds}
       />
       <NewArrivalsSection

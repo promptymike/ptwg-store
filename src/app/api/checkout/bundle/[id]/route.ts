@@ -116,7 +116,7 @@ export async function POST(request: Request, { params }: RouteProps) {
     );
   }
 
-  const rateLimit = consumeRateLimit("bundle-checkout", user.id, {
+  const rateLimit = await consumeRateLimit("bundle-checkout", user.id, {
     limit: 10,
     windowMs: 10 * 60_000,
   });

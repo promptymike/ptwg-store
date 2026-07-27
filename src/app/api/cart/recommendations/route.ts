@@ -33,13 +33,13 @@ export async function GET(request: Request) {
   const candidates = products
     .filter((p) => !cartIds.has(p.id) && !ownedIds.has(p.id))
     .sort((a, b) => {
-      // Same-category candidates surface first; bestsellers next; then any.
+      // Same-category candidates surface first; curated products next.
       const aMatch = cartCategories.has(a.category) ? 0 : 1;
       const bMatch = cartCategories.has(b.category) ? 0 : 1;
       if (aMatch !== bMatch) return aMatch - bMatch;
-      const aBest = a.bestseller ? 0 : 1;
-      const bBest = b.bestseller ? 0 : 1;
-      if (aBest !== bBest) return aBest - bBest;
+      const aFeatured = a.featured ? 0 : 1;
+      const bFeatured = b.featured ? 0 : 1;
+      if (aFeatured !== bFeatured) return aFeatured - bFeatured;
       return a.price - b.price;
     })
     .slice(0, 3)

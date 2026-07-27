@@ -673,8 +673,8 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
             <span>0,00 zł</span>
           </div>
           <div className="flex items-center justify-between gap-4 text-muted-foreground">
-            <span>Podatki i opłaty</span>
-            <span className="text-right">Wliczone w cenę</span>
+            <span>Dodatkowe opłaty w sklepie</span>
+            <span className="text-right">0 zł</span>
           </div>
           <div className="flex items-center justify-between pt-1 text-base font-semibold text-foreground">
             <span>Do zapłaty</span>

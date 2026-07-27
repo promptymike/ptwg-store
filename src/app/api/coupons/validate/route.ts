@@ -13,7 +13,7 @@ const validateCouponSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "coupon-validate",
     getClientAddress(request.headers),
     { limit: 30, windowMs: 5 * 60_000 },

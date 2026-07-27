@@ -48,7 +48,7 @@ export async function lookupPartnerStatsAction(
   formData: FormData,
 ): Promise<PartnerLookupState> {
   const requestHeaders = await headers();
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "partner-stats",
     getClientAddress(requestHeaders),
     { limit: 10, windowMs: 10 * 60_000 },

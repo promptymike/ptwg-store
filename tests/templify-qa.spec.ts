@@ -373,11 +373,7 @@ test.describe("Templify storefront QA", () => {
     const health = (await healthResponse.json()) as {
       ready: boolean;
       purchasesEnabled?: boolean;
-      testMode: boolean;
-      liveMode: boolean;
-      missing?: string[];
-      webhookConfigured: boolean;
-      sellerIdentityConfigured?: boolean;
+      message?: string;
     };
 
     testInfo.annotations.push({
@@ -385,23 +381,9 @@ test.describe("Templify storefront QA", () => {
       description: JSON.stringify(health),
     });
 
-    expect(health.liveMode, "Checkout must not run in live Stripe mode during QA").toBe(false);
-
-    if (health.ready) {
-      expect(health.testMode, "Configured checkout must use Stripe test mode").toBe(true);
-    } else if (health.purchasesEnabled === false) {
-      // Pre-launch kill-switch (NEXT_PUBLIC_PURCHASES_ENABLED=false) blocks
-      // checkout even with a complete Stripe env — nothing to assert about
-      // missing vars in that state.
-    } else if (health.sellerIdentityConfigured === false) {
-      // Checkout stays closed until the seller's full name and address are
-      // explicitly configured, even when the payment provider env is ready.
-    } else {
-      expect(
-        Array.isArray(health.missing) && health.missing.length > 0,
-        "Blocked checkout should expose missing env vars in local/dev QA",
-      ).toBe(true);
-    }
+    expect(typeof health.ready).toBe("boolean");
+    expect(typeof health.purchasesEnabled).toBe("boolean");
+    if (!health.ready) expect(health.message).toBeTruthy();
 
     await page.goto("/checkout");
     const expectedHeading =

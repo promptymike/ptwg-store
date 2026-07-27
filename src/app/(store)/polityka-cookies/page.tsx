@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 
-import { LegalPageTemplate } from "@/components/legal/legal-page-template";
+import { PolitykaCookiesContent } from "@/components/legal/polityka-cookies-content";
 import { buildCanonicalMetadata } from "@/lib/seo";
-import { getContentPageBySlug } from "@/lib/supabase/store";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const page = await getContentPageBySlug("polityka-cookies");
-
+export function generateMetadata(): Metadata {
   return buildCanonicalMetadata({
-    title: page?.title ?? "Polityka cookies",
+    title: "Polityka cookies",
     description:
-      page?.description ?? "Informacje o wykorzystaniu plików cookies i zgodach użytkownika.",
+      "Informacje o wykorzystaniu plików cookies, pamięci przeglądarki i zgodach użytkownika w templify.pl.",
     path: "/polityka-cookies",
   });
 }
 
 export default function CookiesPolicyPage() {
-  return <LegalPageTemplate slug="polityka-cookies" />;
+  return <PolitykaCookiesContent />;
 }

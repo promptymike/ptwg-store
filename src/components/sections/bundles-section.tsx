@@ -158,7 +158,9 @@ export function BundlesSection({
               const ownedCount = ownedProductIds
                 ? bundle.products.filter((p) => ownedProductIds.has(p.id)).length
                 : 0;
-              const allOwned = ownedCount === bundle.products.length;
+              const allOwned =
+                bundle.products.length > 0 &&
+                ownedCount === bundle.products.length;
 
               return (
                 <article
@@ -175,7 +177,7 @@ export function BundlesSection({
                     <div className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-gradient-to-r from-transparent via-stone-950/10 to-transparent" />
                     <div className="absolute left-5 top-5 z-30 flex flex-wrap gap-2">
                       <span className="rounded-full border border-white/60 bg-white/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-stone-800 shadow-sm backdrop-blur">
-                        {isRecommended ? "Najczęściej wybierany" : "Gotowy zestaw"}
+                        {isRecommended ? "Polecany zestaw" : "Gotowy zestaw"}
                       </span>
                       <BundleValueBadge
                         price={bundle.price}

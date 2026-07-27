@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     return NextResponse.json(purchaseUnavailablePayload(), { status: 503 });
   }
 
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "gift-checkout",
     getClientAddress(request.headers),
     { limit: 5, windowMs: 10 * 60_000 },

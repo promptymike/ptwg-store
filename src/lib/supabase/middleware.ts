@@ -29,6 +29,23 @@ function hasSupabaseAuthCookie(request: NextRequest) {
     .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token"));
 }
 
+function clearSupabaseAuthCookies(
+  request: NextRequest,
+  response: NextResponse,
+) {
+  request.cookies
+    .getAll()
+    .filter(
+      (cookie) =>
+        cookie.name.startsWith("sb-") &&
+        cookie.name.includes("-auth-token"),
+    )
+    .forEach((cookie) => {
+      request.cookies.delete(cookie.name);
+      response.cookies.delete(cookie.name);
+    });
+}
+
 function buildLoginRedirect(request: NextRequest, response: NextResponse) {
   const loginUrl = new URL("/logowanie", request.url);
   loginUrl.searchParams.set("next", request.nextUrl.pathname);
@@ -84,8 +101,20 @@ export async function updateSupabaseSession(request: NextRequest) {
     },
   );
 
-  const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub ?? null;
+  let userId: string | null = null;
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    if (error) {
+      clearSupabaseAuthCookies(request, response);
+    } else {
+      userId = data?.claims?.sub ?? null;
+    }
+  } catch {
+    // A deleted/rotated refresh token can throw instead of returning an Auth
+    // error. Treat the cookie as stale and let the browser start a clean
+    // session, without turning an expected auth condition into a 500.
+    clearSupabaseAuthCookies(request, response);
+  }
 
   if (!requiresAuth) {
     return response;

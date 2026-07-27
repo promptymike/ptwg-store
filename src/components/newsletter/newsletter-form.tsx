@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { CheckCircle2, Loader2, Mail } from "lucide-react";
+import Link from "next/link";
 
 import {
   type SubscribeNewsletterState,
@@ -55,21 +56,25 @@ export function NewsletterForm({
           aria-label="Adres e-mail"
           autoComplete="email"
         />
-        {!isCompact ? (
-          <label className="flex items-start gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
-              name="consent"
-              defaultChecked
-              required
-              className="mt-1 size-4 shrink-0 accent-[var(--color-foreground)]"
-            />
-            Zgadzam się na otrzymywanie newslettera od Templify (RODO). Możesz
-            wypisać się w każdej chwili.
-          </label>
-        ) : (
-          <input type="hidden" name="consent" value="true" />
-        )}
+        <label className="mt-2 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+          <input
+            type="checkbox"
+            name="consent"
+            required
+            className="mt-0.5 size-4 shrink-0 accent-[var(--color-foreground)]"
+          />
+          <span>
+            Chcę otrzymywać newsletter Templify. Wiem, że mogę wycofać zgodę
+            w każdej chwili.{" "}
+            <Link
+              href="/polityka-prywatnosci"
+              className="font-medium text-foreground underline underline-offset-2"
+            >
+              Zasady przetwarzania danych
+            </Link>
+            .
+          </span>
+        </label>
       </div>
 
       <Button type="submit" disabled={isPending} className={isCompact ? "" : "w-full sm:w-auto"}>

@@ -3,6 +3,10 @@
 import { useEffect } from "react";
 
 import { writeAffiliateRef } from "@/lib/affiliate";
+import {
+  CONSENT_UPDATED_EVENT,
+  hasAnalyticsConsent,
+} from "@/lib/consent";
 
 /**
  * Mounts in the (store) layout so any landing on the site captures a
@@ -13,9 +17,17 @@ import { writeAffiliateRef } from "@/lib/affiliate";
 export function AffiliateCapture() {
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("ref");
-    if (code) writeAffiliateRef(code);
+
+    function capture() {
+      if (!hasAnalyticsConsent()) return;
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("ref");
+      if (code) writeAffiliateRef(code);
+    }
+
+    capture();
+    window.addEventListener(CONSENT_UPDATED_EVENT, capture);
+    return () => window.removeEventListener(CONSENT_UPDATED_EVENT, capture);
   }, []);
   return null;
 }

@@ -13,12 +13,9 @@ import {
   type SiteSectionContent,
 } from "@/types/store";
 import {
-  bestsellerProducts as mockBestsellers,
-  bundles,
   faqItems as mockFaqItems,
   getLegalPage,
   getProductBySlug as getMockProductBySlug,
-  homeFeaturedProducts as mockFeaturedProducts,
   legalPages as mockLegalPages,
   products as mockProducts,
   siteSections as mockSiteSections,
@@ -290,9 +287,27 @@ const SECTION_ORDER = [
   "faq",
 ] as const;
 
-const mockProductsBySlug = new Map(
-  mockProducts.map((product) => [product.slug, product] as const),
-);
+const allowDevelopmentStorefrontMocks =
+  process.env.NODE_ENV !== "production" &&
+  process.env.ALLOW_STOREFRONT_MOCKS !== "false";
+
+function getDevelopmentProducts(category?: string) {
+  if (!allowDevelopmentStorefrontMocks) return [];
+  return category
+    ? mockProducts.filter((product) => product.category === category)
+    : mockProducts;
+}
+
+function logStorefrontError(scope: string, error: unknown) {
+  console.error(`[storefront:${scope}]`, {
+    message:
+      error instanceof Error
+        ? error.message
+        : typeof error === "object" && error && "message" in error
+          ? String(error.message)
+          : String(error),
+  });
+}
 
 function normalizeCategory(value: string | null | undefined): Category {
   const normalizedValue = value?.trim();
@@ -504,17 +519,16 @@ async function mapProductRow(
     }));
   }
 
-  const polishOverride = mockProductsBySlug.get(row.slug);
-
   return {
     id: row.id,
     slug: normalizeText(row.slug, row.id),
-    name: polishOverride?.name ?? normalizeText(row.name, "Bez nazwy produktu"),
+    name: normalizeText(row.name, "Bez nazwy produktu"),
     category: normalizeCategory(category?.name),
-    shortDescription:
-      polishOverride?.shortDescription ??
-      normalizeText(row.short_description, "Brak krótkiego opisu."),
-    description: polishOverride?.description ?? normalizeText(row.description),
+    shortDescription: normalizeText(
+      row.short_description,
+      "Brak krótkiego opisu.",
+    ),
+    description: normalizeText(row.description),
     seoTitle: normalizeNullableText(row.seo_title),
     seoDescription: normalizeNullableText(row.seo_description),
     price: normalizeNumber(row.price),
@@ -524,12 +538,12 @@ async function mapProductRow(
     // DB wins for format, then we translate legacy technical labels like
     // "HTML" / "ZIP (HTML)" into customer-facing language.
     format: formatCustomerFacingProductFormat(
-      normalizeText(row.format, polishOverride?.format ?? "Brak formatu"),
+      normalizeText(row.format, "Brak formatu"),
     ),
     pages: normalizeInteger(row.pages),
-    tags: polishOverride?.tags ?? normalizeStringList(row.tags),
+    tags: normalizeStringList(row.tags),
     rating: normalizeNumber(row.rating),
-    salesLabel: polishOverride?.salesLabel ?? normalizeText(row.sales_label),
+    salesLabel: normalizeText(row.sales_label),
     accent: normalizeText(row.accent),
     coverGradient: normalizeText(row.cover_gradient),
     // `normalizeCoverImageOpacity` guards against `undefined` at runtime so we
@@ -537,8 +551,8 @@ async function mapProductRow(
     // 20260422130000 hasn't been applied yet and the column is missing from
     // the PostgREST response.
     coverImageOpacity,
-    includes: polishOverride?.includes ?? normalizeStringList(row.includes),
-    heroNote: polishOverride?.heroNote ?? normalizeText(row.hero_note),
+    includes: normalizeStringList(row.includes),
+    heroNote: normalizeText(row.hero_note),
     badge: (row.badge as ProductBadge | null) ?? null,
     status: normalizeProductStatus(row.status),
     bestseller: normalizeBoolean(row.bestseller),
@@ -669,17 +683,13 @@ export async function getCategoryFilterOptions() {
 
 export async function getStoreProducts(category?: string) {
   if (!hasSupabaseEnv()) {
-    return category
-      ? mockProducts.filter((product) => product.category === category)
-      : mockProducts;
+    return getDevelopmentProducts(category);
   }
 
   const supabase = await createSupabaseServerClient();
 
   if (!supabase) {
-    return category
-      ? mockProducts.filter((product) => product.category === category)
-      : mockProducts;
+    return getDevelopmentProducts(category);
   }
 
   let query = supabase
@@ -708,10 +718,13 @@ export async function getStoreProducts(category?: string) {
 
   const { data, error } = await query;
 
-  if (error || !data || data.length === 0) {
-    return category
-      ? mockProducts.filter((product) => product.category === category)
-      : mockProducts;
+  if (error) {
+    logStorefrontError("products", error);
+    return getDevelopmentProducts(category);
+  }
+
+  if (!data || data.length === 0) {
+    return getDevelopmentProducts(category);
   }
 
   const filteredRows = (data as ProductRow[]).filter(
@@ -726,9 +739,42 @@ export async function getFeaturedStoreProducts(limit = 4) {
   return products.filter((product) => product.featured).slice(0, limit);
 }
 
-export async function getBestsellerStoreProducts(limit = 3) {
-  const products = await getStoreProducts();
-  return products.filter((product) => product.bestseller).slice(0, limit);
+export async function getTopSellingStoreProducts(limit = 3) {
+  const supabase = createSupabaseAdminClient();
+  if (!supabase) return [];
+
+  const [{ data: orders, error }, products] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("order_items(product_id, quantity)")
+      .eq("status", "fulfilled")
+      .limit(10_000),
+    getStoreProducts(),
+  ]);
+
+  if (error || !orders) {
+    if (error) logStorefrontError("top-selling-products", error);
+    return [];
+  }
+
+  const unitsByProductId = new Map<string, number>();
+  for (const order of orders) {
+    for (const item of order.order_items ?? []) {
+      unitsByProductId.set(
+        item.product_id,
+        (unitsByProductId.get(item.product_id) ?? 0) + item.quantity,
+      );
+    }
+  }
+
+  return products
+    .filter((product) => (unitsByProductId.get(product.id) ?? 0) > 0)
+    .sort(
+      (left, right) =>
+        (unitsByProductId.get(right.id) ?? 0) -
+        (unitsByProductId.get(left.id) ?? 0),
+    )
+    .slice(0, limit);
 }
 
 export async function getNewArrivalStoreProducts(limit = 3) {
@@ -739,13 +785,7 @@ export async function getNewArrivalStoreProducts(limit = 3) {
     return withNewBadge.slice(0, limit);
   }
 
-  // Fallback: if nothing is explicitly marked as new, surface featured
-  // products that aren't bestsellers so the section doesn't collapse. The
-  // homepage layout always reserves space for this block, so returning an
-  // empty array would leave a visible hole instead of a useful lineup.
-  return products
-    .filter((product) => product.featured && !product.bestseller)
-    .slice(0, limit);
+  return products.filter((product) => product.featured).slice(0, limit);
 }
 
 function clampOrderBumpPercent(value: unknown, fallback = 20) {
@@ -772,9 +812,7 @@ export async function getCheckoutOrderBumpSnapshot(): Promise<CheckoutOrderBumpS
     ? products.find((product) => product.id === settings.orderBumpProductId)
     : null;
   const fallbackProduct =
-    products.find((product) => product.bestseller || product.featured) ??
-    products[0] ??
-    null;
+    products.find((product) => product.featured) ?? products[0] ?? null;
   const product = configuredProduct ?? fallbackProduct;
 
   if (!product || product.price <= 0) {
@@ -813,13 +851,13 @@ export async function getStoreProductsByCategory(
 
 export async function getStoreProductBySlug(slug: string) {
   if (!hasSupabaseEnv()) {
-    return getMockProductBySlug(slug);
+    return allowDevelopmentStorefrontMocks ? getMockProductBySlug(slug) : null;
   }
 
   const supabase = await createSupabaseServerClient();
 
   if (!supabase) {
-    return getMockProductBySlug(slug);
+    return allowDevelopmentStorefrontMocks ? getMockProductBySlug(slug) : null;
   }
 
   const { data, error } = await supabase
@@ -830,8 +868,13 @@ export async function getStoreProductBySlug(slug: string) {
     .eq("is_active", true)
     .maybeSingle();
 
-  if (error || !data) {
-    return getMockProductBySlug(slug);
+  if (error) {
+    logStorefrontError("product-by-slug", error);
+    return allowDevelopmentStorefrontMocks ? getMockProductBySlug(slug) : null;
+  }
+
+  if (!data) {
+    return null;
   }
 
   if (looksLikeJunkProduct({ slug: data.slug, name: data.name })) {
@@ -913,7 +956,11 @@ export async function getBundlesSnapshot(): Promise<Bundle[]> {
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
 
-  if (error || !data) return [];
+  if (error) {
+    logStorefrontError("bundles", error);
+    return [];
+  }
+  if (!data) return [];
 
   type BundleRow = {
     id: string;
@@ -943,7 +990,7 @@ export async function getBundlesSnapshot(): Promise<Bundle[]> {
   // get their real cover_path signed URL if available, otherwise the dynamic
   // /api fallback — same priority order as the storefront cards so visual
   // language stays consistent.
-  return Promise.all(
+  const resolvedBundles = await Promise.all(
     (data as BundleRow[]).map(async (row) => {
       const sortedLinks = (row.bundle_products ?? [])
         .filter((bp) => bp.products)
@@ -988,6 +1035,8 @@ export async function getBundlesSnapshot(): Promise<Bundle[]> {
       };
     }),
   );
+
+  return resolvedBundles.filter((bundle) => bundle.products.length > 0);
 }
 
 export type RevenuePoint = {
@@ -1751,7 +1800,7 @@ export async function getFaqSnapshot() {
 }
 
 export async function getTestimonialsSnapshot() {
-  return mockTestimonials;
+  return [];
 }
 
 export async function getContentPageBySlug(slug: string) {
@@ -3150,37 +3199,26 @@ export async function getStorefrontSnapshot() {
     settings,
     allProducts,
     featuredProducts,
-    bestsellerProducts,
+    topSellingProducts,
     newArrivalProducts,
     faqs,
-    testimonials,
   ] = await Promise.all([
     getSiteSectionsSnapshot(),
     getSiteSettingsSnapshot(),
     getStoreProducts(),
     getFeaturedStoreProducts(),
-    getBestsellerStoreProducts(),
+    getTopSellingStoreProducts(),
     getNewArrivalStoreProducts(),
     getFaqSnapshot(),
-    getTestimonialsSnapshot(),
   ]);
 
-  // De-duplicate the "new arrivals" strip against the bestseller strip. If the
-  // database has no products explicitly tagged "new", the fallback in
-  // getNewArrivalStoreProducts promotes featured-but-not-bestseller items,
-  // which can still accidentally overlap when admins haven't separated those
-  // flags. Filtering by id keeps the two lanes visually distinct.
-  const bestsellerIds = new Set(bestsellerProducts.map((product) => product.id));
+  const topSellingIds = new Set(
+    topSellingProducts.map((product) => product.id),
+  );
   const deduplicatedNewArrivals = newArrivalProducts.filter(
-    (product) => !bestsellerIds.has(product.id),
+    (product) => !topSellingIds.has(product.id),
   );
 
-  // Mock products are kept as a last-resort fallback when the database is
-  // completely empty (fresh install / preview env without seeds). When the
-  // database has real products but admins haven't flagged any as featured or
-  // bestseller yet, we promote the real products so the storefront does not
-  // advertise mock items that fail at checkout (the checkout API only finds
-  // products that exist in Supabase by id).
   const hasRealProducts = allProducts.length > 0;
   const featuredLimit = Math.max(1, settings.homepageFeaturedLimit || 4);
 
@@ -3189,19 +3227,9 @@ export async function getStorefrontSnapshot() {
       ? featuredProducts
       : hasRealProducts
         ? allProducts.slice(0, featuredLimit)
-        : mockFeaturedProducts;
+        : [];
 
-  const resolvedBestsellers =
-    bestsellerProducts.length > 0
-      ? bestsellerProducts
-      : hasRealProducts
-        ? allProducts.slice(0, 3)
-        : mockBestsellers;
-
-  // Live bundles come from the DB; fall back to the static mock list when
-  // Supabase env is missing so previews / CI keep rendering something.
-  const liveBundles = await getBundlesSnapshot();
-  const bundlesForUi = liveBundles.length > 0 ? liveBundles : bundles;
+  const bundlesForUi = await getBundlesSnapshot();
 
   // Pre-compute per-category product counts so the homepage CatalogSection
   // can drop empty kategorie tiles (e.g. "Podróże i lifestyle" with 0 items)
@@ -3222,7 +3250,7 @@ export async function getStorefrontSnapshot() {
   return {
     sections,
     featuredProducts: resolvedFeatured.slice(0, featuredLimit),
-    bestsellerProducts: resolvedBestsellers,
+    topSellingProducts,
     newArrivalProducts: deduplicatedNewArrivals,
     bundles: bundlesForUi,
     recommendedBundle:
@@ -3230,7 +3258,6 @@ export async function getStorefrontSnapshot() {
       bundlesForUi[0] ??
       null,
     faqs,
-    testimonials,
     categoryProductCounts,
   };
 }

@@ -25,7 +25,7 @@ function summarize(report: unknown) {
 }
 
 export async function POST(request: Request) {
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "csp-report",
     getClientAddress(request.headers),
     { limit: 60, windowMs: 60_000 },

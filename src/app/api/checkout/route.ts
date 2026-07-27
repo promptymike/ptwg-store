@@ -112,7 +112,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const rateLimit = consumeRateLimit("checkout", user.id, {
+  const rateLimit = await consumeRateLimit("checkout", user.id, {
     limit: 10,
     windowMs: 10 * 60_000,
   });

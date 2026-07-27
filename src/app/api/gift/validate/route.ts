@@ -9,7 +9,7 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "gift-validate",
     getClientAddress(request.headers),
     { limit: 20, windowMs: 5 * 60_000 },

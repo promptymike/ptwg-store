@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { CookieSettingsButton } from "@/components/compliance/cookie-settings-button";
 import { getSiteSettingsSnapshot } from "@/lib/supabase/store";
 
 type FooterLink = { href: string; label: string; requiresBlog?: boolean };
@@ -11,7 +12,7 @@ const baseFooterGroups: Array<{ title: string; links: FooterLink[] }> = [
     links: [
       { href: "/planery", label: "Interaktywne planery" },
       { href: "/produkty", label: "E-booki" },
-      { href: "/#featured", label: "Bestsellery" },
+      { href: "/#featured", label: "Polecane" },
       { href: "/#bundles", label: "Pakiety" },
       { href: "/blog", label: "Blog", requiresBlog: true },
       { href: "/podarunek", label: "Voucher podarunkowy" },
@@ -125,6 +126,8 @@ export async function SiteFooter({ hasBlogPosts = false }: SiteFooterProps) {
             <span>Reklamacje rozpatrywane w 14 dni</span>
             <span aria-hidden>·</span>
             <span>Natychmiastowy dostęp do plików</span>
+            <span aria-hidden>·</span>
+            <CookieSettingsButton />
           </p>
         </div>
       </div>

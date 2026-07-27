@@ -11,10 +11,15 @@ import { getCurrentUser } from "@/lib/session";
 import { consumeRateLimit, getClientAddress } from "@/lib/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
+const NEWSLETTER_CONSENT_VERSION = "2026-07-27-v1";
+
 const subscribeSchema = z.object({
   email: z.string().trim().toLowerCase().email("Wpisz poprawny adres e-mail."),
   source: z.string().trim().max(60).optional().default("inline"),
-  consent: z.boolean().default(true),
+  consent: z
+    .boolean()
+    .default(false)
+    .refine((value) => value, "Zaznacz zgodę na newsletter."),
   // First-line spam check: any value here means a bot filled a hidden field.
   honeypot: z.string().optional().default(""),
 });
@@ -29,7 +34,7 @@ export async function subscribeToNewsletterAction(
   formData: FormData,
 ): Promise<SubscribeNewsletterState> {
   const requestHeaders = await headers();
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "newsletter-subscribe",
     getClientAddress(requestHeaders),
     { limit: 5, windowMs: 10 * 60_000 },
@@ -88,6 +93,8 @@ export async function subscribeToNewsletterAction(
         email: parsed.data.email,
         source: parsed.data.source,
         consent: true,
+        consented_at: new Date().toISOString(),
+        consent_version: NEWSLETTER_CONSENT_VERSION,
         user_id: user?.id ?? null,
         unsubscribed_at: null,
       },

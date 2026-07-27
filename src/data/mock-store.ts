@@ -26,8 +26,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 35,
     tags: ["budżet", "oszczędzanie", "finanse", "początkujący"],
-    rating: 4.9,
-    salesLabel: "Najczęściej kupowany start",
+    rating: 0,
+    salesLabel: "",
     accent: "from-stone-900 via-amber-200 to-orange-100",
     coverGradient: "from-[#f7f4ea] via-[#ece3c9] to-[#ddd1ab]",
     includes: [
@@ -37,8 +37,8 @@ export const products: Product[] = [
       "Checklisty oszczędnościowe",
     ],
     heroNote: "Pieniądze pod kontrolą w 30 dni",
-    badge: "bestseller",
-    bestseller: true,
+    badge: "featured",
+    bestseller: false,
     featured: true,
   },
   {
@@ -55,8 +55,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 17,
     tags: ["macierzyństwo", "ciąża", "poród", "mama", "połóg"],
-    rating: 5,
-    salesLabel: "Wybór mam i przyszłych mam",
+    rating: 0,
+    salesLabel: "",
     accent: "from-neutral-900 via-rose-200 to-white",
     coverGradient: "from-[#fbf1ee] via-[#efd8d1] to-[#dcc2b9]",
     includes: [
@@ -68,7 +68,7 @@ export const products: Product[] = [
     ],
     heroNote: "Ciąża, poród, połóg — wszystko w jednym miejscu",
     badge: "featured",
-    bestseller: true,
+    bestseller: false,
     featured: true,
   },
   {
@@ -85,8 +85,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 13,
     tags: ["finanse", "ekonomia", "inflacja", "kredyty", "emerytura"],
-    rating: 4.9,
-    salesLabel: "Niezbędna baza wiedzy",
+    rating: 0,
+    salesLabel: "",
     accent: "from-stone-900 via-amber-200 to-white",
     coverGradient: "from-[#f9f3eb] via-[#eadbc8] to-[#dcc4a8]",
     includes: [
@@ -113,8 +113,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 10,
     tags: ["adhd", "planer", "koncentracja", "dorośli", "neuroróżnorodność"],
-    rating: 4.9,
-    salesLabel: "Bestseller wśród planerów",
+    rating: 0,
+    salesLabel: "",
     accent: "from-neutral-900 via-emerald-200 to-white",
     coverGradient: "from-[#f8f5f0] via-[#e8dfd2] to-[#d9cebf]",
     includes: [
@@ -125,8 +125,8 @@ export const products: Product[] = [
       "Sekcja celebracji małych zwycięstw",
     ],
     heroNote: "Planer zaprojektowany pod ADHD — bez pułapek",
-    badge: "bestseller",
-    bestseller: true,
+    badge: "featured",
+    bestseller: false,
     featured: true,
   },
   {
@@ -143,8 +143,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 19,
     tags: ["czas", "produktywność", "skupienie", "rutyny"],
-    rating: 4.8,
-    salesLabel: "Najczęściej polecany na prezent",
+    rating: 0,
+    salesLabel: "",
     accent: "from-stone-900 via-violet-200 to-white",
     coverGradient: "from-[#f6f2f9] via-[#e8dff5] to-[#d5c6ef]",
     includes: [
@@ -156,7 +156,7 @@ export const products: Product[] = [
     ],
     heroNote: "Czas to Twój najcenniejszy zasób",
     badge: "featured",
-    bestseller: true,
+    bestseller: false,
   },
   {
     id: "template-06",
@@ -172,8 +172,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 68,
     tags: ["odchudzanie", "kobiety", "hormony", "metabolizm"],
-    rating: 4.9,
-    salesLabel: "Bestseller w kategorii dieta",
+    rating: 0,
+    salesLabel: "",
     accent: "from-rose-900 via-rose-200 to-white",
     coverGradient: "from-[#fdf0ec] via-[#efd9d2] to-[#e3c6bd]",
     includes: [
@@ -201,8 +201,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 27,
     tags: ["fitness", "trening", "dom", "bez sprzętu"],
-    rating: 4.8,
-    salesLabel: "Najczęściej kupowany w styczniu",
+    rating: 0,
+    salesLabel: "",
     accent: "from-zinc-900 via-lime-200 to-stone-50",
     coverGradient: "from-[#f4f6ee] via-[#dde3c7] to-[#bccfa6]",
     includes: [
@@ -230,8 +230,8 @@ export const products: Product[] = [
     format: "Dostęp online + PDF",
     pages: 37,
     tags: ["praca", "umowa", "uop", "zlecenie", "prawa"],
-    rating: 4.7,
-    salesLabel: "Niezbędne dla każdego pracującego",
+    rating: 0,
+    salesLabel: "",
     accent: "from-slate-900 via-sky-200 to-white",
     coverGradient: "from-[#eef4f6] via-[#cde0e6] to-[#a4c5cf]",
     includes: [
@@ -436,32 +436,7 @@ export const siteSections: SiteSectionContent[] = [
   },
 ];
 
-export const testimonials: Testimonial[] = [
-  {
-    id: "review-01",
-    author: "Marta K.",
-    role: "Mama dwojga, Warszawa",
-    quote:
-      "Macierzyństwo od A do Z to był mój ratunek w pierwszej ciąży. Konkretne, bez moralizowania, z prawdziwymi historiami innych mam.",
-    score: "5.0",
-  },
-  {
-    id: "review-02",
-    author: "Kasia W.",
-    role: "Freelancerka, ADHD",
-    quote:
-      "ADHD Planner naprawdę rozumie, jak działa nasz mózg. Pierwszy planer, który nie sprawił, że poczułam się gorsza po tygodniu.",
-    score: "4.9",
-  },
-  {
-    id: "review-03",
-    author: "Piotr Z.",
-    role: "Tata, finanse",
-    quote:
-      "Budżet Domowy dla Początkujących pomógł nam z żoną dogadać się co do pieniędzy. Po raz pierwszy mamy poduszkę finansową.",
-    score: "4.8",
-  },
-];
+export const testimonials: Testimonial[] = [];
 
 export const faqItems: FaqItem[] = [
   {
@@ -576,7 +551,6 @@ export const adminOrders: AdminOrderPreview[] = [
 ];
 
 export const homeFeaturedProducts = products.filter((product) => product.featured);
-export const bestsellerProducts = products.filter((product) => product.bestseller);
 
 export const storeSeed = {
   categories: CATEGORY_OPTIONS,

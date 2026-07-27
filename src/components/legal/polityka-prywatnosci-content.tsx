@@ -11,10 +11,10 @@ import {
   type LegalIdentity,
 } from "@/components/legal/legal-identity";
 
-// Final privacy policy (source: legal review, effective 2026-07-08) with two
+// Code-owned privacy policy, updated for the consent implementation.
 // factual corrections vs. the reviewed draft, both flagged to the operator:
 // - Supabase region is eu-north-1 (Stockholm), not eu-central-1 (Frankfurt);
-// - anonymous analytics run on Plausible AND Vercel Web Analytics.
+// - analytics tools run only after consent and may process technical data.
 export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdentity }) {
   const SUPPORT_EMAIL = identity.supportEmail;
   const sellerName = legalSellerName(identity);
@@ -24,7 +24,7 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
       eyebrow="Dokumenty prawne"
       title="Polityka Prywatności templify.pl"
       lead="Informacje o tym, jakie dane osobowe przetwarzamy, w jakich celach, na jakich podstawach prawnych i jakie prawa przysługują Użytkownikom Serwisu."
-      effectiveDate="8 lipca 2026 r."
+      effectiveDate="27 lipca 2026 r."
     >
       <LegalToc
         items={[
@@ -166,15 +166,15 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
         <h3>B. Dane zbierane automatycznie</h3>
         <ul>
           <li>
-            <strong>Dane techniczne:</strong> adres IP (anonimizowany), typ i wersja przeglądarki,
+            <strong>Dane techniczne:</strong> adres IP, typ i wersja przeglądarki,
             system operacyjny, rozdzielczość ekranu, język przeglądarki; cel: bezpieczeństwo i
             diagnostyka techniczna.
           </li>
           <li>
-            <strong>Dane behawioralne (anonimowe):</strong> odwiedzane strony, czas sesji, źródło
-            wejścia, kliknięcia – zbierane wyłącznie przez narzędzia analityczne niewykorzystujące
-            plików cookies i nieidentyfikujące Użytkownika: Plausible Analytics oraz Vercel Web
-            Analytics (szczegóły w §8); cel: analiza ruchu i poprawa użyteczności Serwisu.
+            <strong>Dane analityczne:</strong> odwiedzane strony, czas sesji, źródło wejścia i
+            interakcje – zbierane przez Plausible Analytics, Vercel Web Analytics oraz własny
+            pomiar zdarzeń wyłącznie po udzieleniu zgody analitycznej (szczegóły w §8); cel:
+            analiza ruchu i poprawa użyteczności Serwisu.
           </li>
           <li>
             <strong>Logi systemowe:</strong> znacznik czasu żądań HTTP, kody odpowiedzi serwera,
@@ -210,8 +210,8 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           </li>
           <li>
             <strong>Automatycznie w trakcie korzystania z Serwisu:</strong> dane techniczne zbierane
-            przez infrastrukturę serwerową (Supabase, Vercel) i zanonimizowane dane statystyczne
-            (Plausible Analytics, Vercel Web Analytics).
+            przez infrastrukturę serwerową (Supabase, Vercel) oraz — po udzieleniu zgody —
+            dane statystyczne (Plausible Analytics, Vercel Web Analytics).
           </li>
           <li>
             <strong>Od podmiotów przetwarzających:</strong> potwierdzenia transakcji i dane związane
@@ -302,10 +302,10 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
             statusie zgłoszeń.
           </li>
           <li>
-            <strong>Vercel, Inc.</strong> (hosting, CDN, anonimowa analityka Web Analytics):
+            <strong>Vercel, Inc.</strong> (hosting, CDN, Web Analytics):
             hostowanie aplikacji frontendowej Serwisu i dostarczanie treści przez sieć CDN,
-            przetwarzanie adresów IP w trakcie obsługi żądań HTTP oraz zbieranie zanonimizowanych,
-            zagregowanych statystyk odwiedzin (bez plików cookies).
+            przetwarzanie adresów IP w trakcie obsługi żądań HTTP oraz — po zgodzie — statystyk
+            odwiedzin w ramach Web Analytics.
           </li>
           <li>
             <strong>OpenRouter, Inc.</strong> (modele językowe AI): przetwarzanie danych
@@ -314,9 +314,9 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
             regulaminem OpenRouter.
           </li>
           <li>
-            <strong>Plausible Analytics OÜ</strong> (analityka bez danych osobowych): anonimowa
-            analityka ruchu w Serwisie, bez plików cookies i bez możliwości identyfikacji
-            indywidualnych Użytkowników. Dane zagregowane przechowywane w Estonii (UE).
+            <strong>Plausible Analytics OÜ</strong> (analityka ruchu): pomiar korzystania z
+            Serwisu uruchamiany po zgodzie analitycznej. Narzędzie nie korzysta z trwałych
+            cookies identyfikujących Użytkownika; dane zagregowane są przechowywane w Estonii (UE).
           </li>
         </ul>
 
@@ -449,18 +449,18 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
       </LegalSection>
 
       <LegalSection id="s8" num="§8" title="Dodatkowe informacje techniczne">
-        <h3>Analityka bez plików cookies (Plausible, Vercel Web Analytics)</h3>
+        <h3>Analityka po udzieleniu zgody (Plausible, Vercel Web Analytics)</h3>
         <p>
           Serwis korzysta z usługi <strong>Plausible Analytics</strong> świadczonej przez Plausible
           Insights OÜ (Estonia, EOG) oraz z <strong>Vercel Web Analytics</strong> świadczonej przez
-          Vercel Inc. do pomiaru ruchu i analizy sposobu korzystania z Serwisu.
+          Vercel Inc. do pomiaru ruchu i analizy sposobu korzystania z Serwisu. Narzędzia te są
+          uruchamiane dopiero po udzieleniu zgody analitycznej.
         </p>
         <LegalCallout>
           <p>
-            <strong>Narzędzia te nie używają plików cookies i nie przetwarzają danych osobowych.</strong>{" "}
-            Statystyki są gromadzone w formie w pełni anonimowej i zagregowanej. Adres IP Użytkownika
-            jest anonimizowany przed jakimkolwiek przetwarzaniem, a danych tych nie można powiązać z
-            konkretnym Użytkownikiem. Szczegóły:{" "}
+            <strong>Minimalizujemy zakres danych i nie uruchamiamy analityki bez zgody.</strong>{" "}
+            Dostawcy mogą jednak przetwarzać dane techniczne niezbędne do obsługi żądania, w tym
+            adres IP. Informacje o sposobie przetwarzania i anonimizacji opisują:{" "}
             <a
               href="https://plausible.io/privacy-focused-web-analytics"
               target="_blank"
@@ -479,9 +479,9 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           </p>
         </LegalCallout>
         <p>
-          Zbierane anonimowe dane obejmują: kraj Użytkownika, typ urządzenia, przeglądarkę, system
-          operacyjny, odwiedzone strony, czas sesji i źródło wejścia. Żadne z tych danych nie są
-          danymi osobowymi w rozumieniu RODO.
+          Zakres pomiaru może obejmować: przybliżony kraj, typ urządzenia, przeglądarkę, system
+          operacyjny, odwiedzone strony, czas sesji, źródło wejścia i losowy identyfikator
+          przeglądarki. Dane te traktujemy jako informacje wymagające ochrony i ograniczonego dostępu.
         </p>
 
         <h3>Przechowywanie danych Planerów Interaktywnych</h3>
@@ -510,8 +510,9 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
         <p>
           Administrator nie dokonuje profilowania Użytkowników w rozumieniu art. 4 pkt 4 RODO, które
           wywoływałoby wobec nich skutki prawne lub w podobny sposób istotnie na nich wpływało.
-          Analityka statystyczna (Plausible, Vercel Web Analytics) ma charakter całkowicie anonimowy
-          i zagregowany.
+          Analityka statystyczna (Plausible, Vercel Web Analytics) służy wyłącznie pomiarowi
+          działania Serwisu i nie wywołuje wobec Użytkownika skutków prawnych ani podobnie istotnych
+          skutków.
         </p>
 
         <h3>Zmiany Polityki Prywatności</h3>
@@ -524,7 +525,7 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           adresem <Link href="/polityka-prywatnosci">www.templify.pl/polityka-prywatnosci</Link>.
         </p>
         <p>
-          Niniejsza Polityka Prywatności wchodzi w życie z dniem <strong>8 lipca 2026 r.</strong>
+          Niniejsza Polityka Prywatności wchodzi w życie z dniem <strong>27 lipca 2026 r.</strong>
         </p>
       </LegalSection>
     </LegalShell>

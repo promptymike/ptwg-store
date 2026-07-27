@@ -14,7 +14,7 @@ type CookieConsentBannerProps = {
   initialHasConsent: boolean;
 };
 
-type ConsentCategory = "necessary" | "analytics" | "marketing";
+type ConsentCategory = "necessary" | "analytics";
 
 function writeConsent(consent: ConsentState) {
   const serialized = JSON.stringify(consent);
@@ -99,13 +99,11 @@ export function CookieConsentBanner({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPreviewLightboxOpen, setIsPreviewLightboxOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
-  const [marketing, setMarketing] = useState(false);
 
   useEffect(() => {
     if (consent) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync analytics/marketing checkboxes from external store
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync checkbox from external store
       setAnalytics(Boolean(consent.analytics));
-      setMarketing(Boolean(consent.marketing));
     }
   }, [consent]);
 
@@ -136,7 +134,7 @@ export function CookieConsentBanner({
       <div className="pointer-events-auto mx-auto max-w-5xl space-y-2 sm:mx-0 sm:max-w-none">
         {isSettingsOpen ? (
           <div className="rounded-[1.5rem] border border-border/80 bg-card/95 p-4 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.4)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2">
               {[
                 {
                   key: "necessary" as ConsentCategory,
@@ -150,13 +148,6 @@ export function CookieConsentBanner({
                   label: "Analityczne",
                   description: "Pomiar page view i interakcji wyłącznie po zgodzie.",
                   checked: analytics,
-                  disabled: false,
-                },
-                {
-                  key: "marketing" as ConsentCategory,
-                  label: "Marketingowe",
-                  description: "Remarketing i kampanie zgodne z udzieloną zgodą.",
-                  checked: marketing,
                   disabled: false,
                 },
               ].map((item) => (
@@ -180,9 +171,6 @@ export function CookieConsentBanner({
                       if (item.key === "analytics") {
                         setAnalytics(event.target.checked);
                       }
-                      if (item.key === "marketing") {
-                        setMarketing(event.target.checked);
-                      }
                     }}
                     className="mt-1 size-4 shrink-0 accent-[var(--color-foreground)]"
                   />
@@ -204,7 +192,9 @@ export function CookieConsentBanner({
               type="button"
               onClick={() => {
                 if (isSettingsOpen) {
-                  saveConsent(buildConsentState({ analytics, marketing }));
+                  saveConsent(
+                    buildConsentState({ analytics, marketing: false }),
+                  );
                   return;
                 }
                 setIsSettingsOpen(true);
@@ -228,7 +218,7 @@ export function CookieConsentBanner({
               type="button"
               onClick={() =>
                 saveConsent(
-                  buildConsentState({ analytics: true, marketing: true }),
+                  buildConsentState({ analytics: true, marketing: false }),
                 )
               }
               className="inline-flex h-9 shrink-0 items-center rounded-full border border-primary/40 bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-[0_12px_30px_-18px_rgba(226,188,114,0.7)] transition hover:bg-primary/90"

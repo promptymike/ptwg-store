@@ -41,7 +41,7 @@ function isRateLimited(visitorId: string) {
 }
 
 export async function POST(request: Request) {
-  const requestLimit = consumeRateLimit(
+  const requestLimit = await consumeRateLimit(
     "analytics-event",
     getClientAddress(request.headers),
     { limit: 120, windowMs: 60_000 },

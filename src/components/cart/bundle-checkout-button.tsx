@@ -144,8 +144,8 @@ export function BundleCheckoutButton({
           <span>0,00 zł</span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span>Podatki i opłaty</span>
-          <span className="text-right">Wliczone w cenę</span>
+          <span>Dodatkowe opłaty w sklepie</span>
+          <span className="text-right">0 zł</span>
         </div>
         <div className="flex items-center justify-between border-t border-stone-950/10 pt-1.5 font-semibold text-stone-950">
           <span>Do zapłaty</span>

@@ -15,7 +15,7 @@ const isDev = process.env.NODE_ENV !== "production";
 
 /**
  * Diagnostic endpoint for the checkout flow. Public clients get a
- * minimal `{ ready, testMode }` payload. Dev builds and admins
+ * minimal `{ ready, purchasesEnabled, message? }` payload. Dev builds and admins
  * additionally receive the list of missing env vars so QA can see why
  * the checkout is gated without exposing the list to random visitors.
  */
@@ -57,24 +57,33 @@ export async function GET() {
     }
   }
 
-  return NextResponse.json({
+  const publicStatus = {
     ready,
     purchasesEnabled: PURCHASES_ENABLED,
-    message: !PURCHASES_ENABLED
-      ? PURCHASES_UNAVAILABLE_MESSAGE
-      : sellerIdentityConfigured
-        ? undefined
+    message: ready
+      ? undefined
+      : !PURCHASES_ENABLED
+        ? PURCHASES_UNAVAILABLE_MESSAGE
         : "Płatności są chwilowo niedostępne.",
-    testMode,
-    liveMode,
-    siteUrl: env.siteUrl ?? null,
-    missing: revealDetails ? missing : undefined,
-    webhookConfigured,
-    accountPinned,
-    accountReady: account.ready,
-    sellerIdentityConfigured,
-    catalogReady: catalog.ready,
-    catalog,
-    diagnosticsVisible: revealDetails,
+  };
+
+  if (!revealDetails) {
+    return NextResponse.json(publicStatus);
+  }
+
+  return NextResponse.json({
+    ...publicStatus,
+    diagnostics: {
+      testMode,
+      liveMode,
+      siteUrl: env.siteUrl ?? null,
+      missing,
+      webhookConfigured,
+      accountPinned,
+      accountReady: account.ready,
+      sellerIdentityConfigured,
+      catalogReady: catalog.ready,
+      catalog,
+    },
   });
 }

@@ -3,7 +3,6 @@
 import {
   CONSENT_UPDATED_EVENT,
   hasAnalyticsConsent,
-  hasMarketingConsent,
 } from "@/lib/consent";
 
 export const ATTRIBUTION_STORAGE_KEY = "templify:attribution";
@@ -29,7 +28,7 @@ const ATTRIBUTION_KEYS = [
 ] as const;
 
 function hasAttributionConsent() {
-  return hasAnalyticsConsent() || hasMarketingConsent();
+  return hasAnalyticsConsent();
 }
 
 function sanitize(value: string | null | undefined) {

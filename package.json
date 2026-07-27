@@ -7,7 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json"
+    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
+    "test:e2e": "playwright test",
+    "test:commercial": "playwright test tests/commercial-readiness.spec.ts",
+    "test:legacy": "playwright test tests/templify-qa.spec.ts tests/security-regression.spec.ts tests/ui-regression.spec.ts",
+    "test:capacity": "node tests/load/commercial-capacity.mjs",
+    "quality:commercial": "npm run lint && npm run typecheck && npm run build && npm run test:commercial"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",

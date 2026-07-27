@@ -43,7 +43,7 @@ test("anonymous callers cannot reach privileged API operations", async ({
       pageUrl: "http://localhost:3000/",
     },
   });
-  expect(testerFeedback.status()).toBe(403);
+  expect(testerFeedback.status()).toBe(401);
 
   const ai = await request.post("/api/planner-instances/planer-finansow/ai", {
     data: { messages: [{ role: "user", content: "test" }] },
@@ -66,7 +66,7 @@ test("planner demo is sandboxed and its route has a restrictive CSP", async ({
   expect(embed.ok()).toBeTruthy();
   const embedCsp = embed.headers()["content-security-policy"];
   expect(embedCsp).toContain("default-src 'none'");
-  expect(embedCsp).toContain("connect-src http://localhost:3000");
+  expect(embedCsp).toContain("connect-src 'self'");
   expect(embedCsp).not.toContain("openrouter.ai");
 
   const openGraphImage = await request.get(
@@ -108,7 +108,7 @@ test("all planner runtime libraries are served locally", async ({ request }) => 
   }
 });
 
-test("HotPay review disclosures stay visible and checkout stays gated", async ({
+test("Stripe disclosures and digital delivery consent stay visible", async ({
   page,
 }) => {
   await page.goto("/podarunek");
@@ -116,20 +116,18 @@ test("HotPay review disclosures stay visible and checkout stays gated", async ({
     page.getByText("Dostawa cyfrowa e-mailem", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Nie doliczono (zwolnienie)", { exact: true }),
+    page.getByText("Dodatkowe opłaty w sklepie", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: /Akceptuję Regulamin/ }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Zakupy chwilowo niedostępne" }),
-  ).toBeDisabled();
+  await expect(page.getByText(/płacisz przez Stripe/i)).toBeVisible();
 
   await page.goto("/regulamin");
   await expect(
     page
       .getByText(
-        /Rozliczenia transakcji e-przelewem przeprowadzane są za pośrednictwem HotPay/,
+        /Obsługę płatności w Serwisie zapewnia zewnętrzny operator płatności Stripe/,
       )
       .first(),
   ).toBeVisible();

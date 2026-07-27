@@ -4,7 +4,7 @@ type SellerIdentity = {
   businessPhone: string | null | undefined;
 };
 
-export const CURRENT_TERMS_VERSION = "2026-07-26";
+export const CURRENT_TERMS_VERSION = "2026-07-27";
 
 export function hasCompleteSellerIdentity(identity: SellerIdentity) {
   return (

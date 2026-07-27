@@ -731,6 +731,8 @@ export type Database = {
       newsletter_subscribers: {
         Row: {
           consent: boolean
+          consent_version: string | null
+          consented_at: string | null
           created_at: string
           email: string
           id: string
@@ -742,6 +744,8 @@ export type Database = {
         }
         Insert: {
           consent?: boolean
+          consent_version?: string | null
+          consented_at?: string | null
           created_at?: string
           email: string
           id?: string
@@ -753,6 +757,8 @@ export type Database = {
         }
         Update: {
           consent?: boolean
+          consent_version?: string | null
+          consented_at?: string | null
           created_at?: string
           email?: string
           id?: string
@@ -1646,6 +1652,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_rate_limit: {
+        Args: {
+          p_key_hash: string
+          p_limit: number
+          p_scope: string
+          p_window_seconds: number
+        }
+        Returns: {
+          allowed: boolean
+          retry_after_seconds: number
+        }[]
+      }
       fulfill_stripe_checkout_order: {
         Args: {
           p_coupon_code: string | null

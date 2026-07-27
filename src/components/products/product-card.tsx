@@ -19,16 +19,12 @@ type ProductCardProps = {
 };
 
 function getBadgeLabel(product: Product) {
-  if (product.badge) {
-    return product.badge;
-  }
-
-  if (product.bestseller) {
-    return "bestseller";
-  }
+  if (product.badge === "new") return "Nowość";
+  if (product.badge === "featured") return "Polecane";
+  if (product.badge === "pack") return "Pakiet";
 
   if (product.featured) {
-    return "featured";
+    return "Polecane";
   }
 
   return null;

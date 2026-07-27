@@ -1,27 +1,21 @@
 "use client";
 
 import { useEffect } from "react";
-import { track as vercelTrack } from "@vercel/analytics";
 
-// Operational telemetry, not marketing: client-side crashes are reported
-// regardless of the analytics consent (no user identifiers beyond the
-// existing anonymous visitor id, no PII in the payload).
+// Operational telemetry, not marketing: client-side crashes use a page-scoped
+// identifier. Nothing is persisted in localStorage without analytics consent.
 
-const VISITOR_KEY = "templify:visitor-id";
 const MAX_REPORTS_PER_PAGELOAD = 5;
 
 let reportsSent = 0;
+let pageLoadId: string | null = null;
 
 function getVisitorId(): string {
-  try {
-    const existing = window.localStorage.getItem(VISITOR_KEY);
-    if (existing) return existing;
-    const next = `v-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-    window.localStorage.setItem(VISITOR_KEY, next);
-    return next;
-  } catch {
-    return "v-anon";
-  }
+  pageLoadId ??=
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? `error-${crypto.randomUUID()}`
+      : `error-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return pageLoadId;
 }
 
 export function reportClientError(input: {
@@ -45,7 +39,6 @@ export function reportClientError(input: {
       source: input.source?.slice(0, 200),
       stack: input.stack?.slice(0, 600),
       digest: input.digest,
-      userAgent: navigator.userAgent.slice(0, 200),
       viewport: `${window.innerWidth}x${window.innerHeight}`,
     },
   });
@@ -66,13 +59,6 @@ export function reportClientError(input: {
     }
   } catch {
     // never let error reporting throw
-  }
-
-  try {
-    // Also surfaces in Vercel → Analytics → Events for a quick glance.
-    vercelTrack("client_error", { message, path });
-  } catch {
-    // ignore
   }
 }
 

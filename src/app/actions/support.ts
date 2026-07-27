@@ -47,7 +47,7 @@ export async function submitSupportRequestAction(
   formData: FormData,
 ): Promise<SupportRequestState> {
   const requestHeaders = await headers();
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "support-submit",
     getClientAddress(requestHeaders),
     { limit: 5, windowMs: 10 * 60_000 },
@@ -174,7 +174,7 @@ export async function lookupSupportRequestAction(
   formData: FormData,
 ): Promise<SupportLookupState> {
   const requestHeaders = await headers();
-  const rateLimit = consumeRateLimit(
+  const rateLimit = await consumeRateLimit(
     "support-lookup",
     getClientAddress(requestHeaders),
     { limit: 10, windowMs: 10 * 60_000 },

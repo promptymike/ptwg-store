@@ -334,8 +334,8 @@ export function CartView() {
             <span>0,00 zł</span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-4 text-sm text-muted-foreground">
-            <span>Podatki i opłaty</span>
-            <span className="text-right">Wliczone w cenę</span>
+            <span>Dodatkowe opłaty w sklepie</span>
+            <span className="text-right">0 zł</span>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-border/50 pt-3 text-base font-semibold text-foreground">
             <span>Łącznie</span>

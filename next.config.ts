@@ -57,6 +57,20 @@ const cspHeaderName =
     ? "Content-Security-Policy"
     : "Content-Security-Policy-Report-Only";
 
+const plannerEmbedCsp = [
+  "default-src 'none'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https://*.basemaps.cartocdn.com",
+  "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 // Baseline security headers applied to every response. These are the
 // non-breaking, broadly-recommended defaults.
 const securityHeaders = [
@@ -83,6 +97,16 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.templify.pl" }],
+        destination: "https://templify.pl/:path*",
+        permanent: true,
+      },
+    ];
+  },
   outputFileTracingIncludes: {
     "/api/planners/*": ["./templates/interactive-planners/**/*.html"],
     // The planner-assets route readFile()s these from node_modules at runtime
@@ -118,6 +142,19 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/api/planners/:slug/embed",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: plannerEmbedCsp,
+          },
+          {
+            key: "Referrer-Policy",
+            value: "same-origin",
+          },
+        ],
       },
     ];
   },
