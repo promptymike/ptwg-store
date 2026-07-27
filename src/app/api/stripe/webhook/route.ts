@@ -5,11 +5,22 @@ import { env, getMissingStripeWebhookEnv } from "@/lib/env";
 import { getStripeServerClient } from "@/lib/stripe";
 import { fulfillCheckoutSession } from "@/lib/stripe/fulfillment";
 import { fulfillGiftPurchase } from "@/lib/stripe/gift-fulfillment";
+import { reconcileStripeRefund } from "@/lib/stripe/refunds";
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
+  const requestId = request.headers.get("x-vercel-id") ?? "local";
   const missingEnv = getMissingStripeWebhookEnv();
 
   if (missingEnv.length > 0) {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        message: "stripe_webhook_configuration_missing",
+        requestId,
+        missingCount: missingEnv.length,
+      }),
+    );
     return NextResponse.json(
       {
         message: `Brakuje konfiguracji webhooka Stripe: ${missingEnv.join(", ")}.`,
@@ -46,6 +57,15 @@ export async function POST(request: Request) {
       env.stripeWebhookSecret,
     );
   } catch (error) {
+    console.warn(
+      JSON.stringify({
+        level: "warn",
+        message: "stripe_webhook_signature_invalid",
+        requestId,
+        error: error instanceof Error ? error.message : String(error),
+        durationMs: Date.now() - startedAt,
+      }),
+    );
     return NextResponse.json(
       {
         message:
@@ -66,6 +86,18 @@ export async function POST(request: Request) {
     // Delayed methods can emit checkout.session.completed before the money
     // settles. Access is granted only after Stripe marks the Session paid.
     if (session.payment_status !== "paid") {
+      console.info(
+        JSON.stringify({
+          level: "info",
+          message: "stripe_webhook_payment_pending",
+          requestId,
+          eventId: event.id,
+          eventType: event.type,
+          sessionId: session.id,
+          paymentStatus: session.payment_status,
+          durationMs: Date.now() - startedAt,
+        }),
+      );
       return NextResponse.json({
         received: true,
         fulfillment: "awaiting_payment",
@@ -77,14 +109,53 @@ export async function POST(request: Request) {
       // bundle purchases and gift voucher purchases. The voucher flow
       // doesn't create an order, so we branch on metadata.kind.
       if (session.metadata?.kind === "gift_voucher") {
-        await fulfillGiftPurchase(session.id);
+        const gift = await fulfillGiftPurchase(session.id);
+        console.info(
+          JSON.stringify({
+            level: "info",
+            message: "stripe_webhook_gift_fulfilled",
+            requestId,
+            eventId: event.id,
+            eventType: event.type,
+            sessionId: session.id,
+            giftCodeId: gift.giftCodeId,
+            durationMs: Date.now() - startedAt,
+          }),
+        );
       } else {
-        await fulfillCheckoutSession(session.id, {
+        const order = await fulfillCheckoutSession(session.id, {
           eventId: event.id,
           eventType: event.type,
         });
+        console.info(
+          JSON.stringify({
+            level: "info",
+            message: "stripe_webhook_order_fulfilled",
+            requestId,
+            eventId: event.id,
+            eventType: event.type,
+            sessionId: session.id,
+            orderId: order.orderId,
+            userId: order.userId,
+            itemCount: order.items.length,
+            durationMs: Date.now() - startedAt,
+          }),
+        );
       }
     } catch (error) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          message: "stripe_webhook_fulfillment_failed",
+          requestId,
+          eventId: event.id,
+          eventType: event.type,
+          sessionId: session.id,
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+          durationMs: Date.now() - startedAt,
+        }),
+      );
       return NextResponse.json(
         {
           message:
@@ -105,5 +176,57 @@ export async function POST(request: Request) {
     });
   }
 
+  if (event.type === "refund.created" || event.type === "refund.updated") {
+    const refund = event.data.object as Stripe.Refund;
+
+    try {
+      const result = await reconcileStripeRefund(refund, {
+        eventId: event.id,
+        eventType: event.type,
+      });
+      console.info(
+        JSON.stringify({
+          level: "info",
+          message: "stripe_webhook_refund_reconciled",
+          requestId,
+          eventId: event.id,
+          eventType: event.type,
+          refundId: refund.id,
+          state: result.state,
+          orderId: result.orderId,
+          revokedItemCount: result.revokedItemCount,
+          durationMs: Date.now() - startedAt,
+        }),
+      );
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          message: "stripe_webhook_refund_failed",
+          requestId,
+          eventId: event.id,
+          eventType: event.type,
+          refundId: refund.id,
+          error: error instanceof Error ? error.message : String(error),
+          durationMs: Date.now() - startedAt,
+        }),
+      );
+      return NextResponse.json(
+        { message: "Nie udało się zsynchronizować refundu." },
+        { status: 500 },
+      );
+    }
+  }
+
+  console.info(
+    JSON.stringify({
+      level: "info",
+      message: "stripe_webhook_acknowledged",
+      requestId,
+      eventId: event.id,
+      eventType: event.type,
+      durationMs: Date.now() - startedAt,
+    }),
+  );
   return NextResponse.json({ received: true });
 }

@@ -118,23 +118,19 @@ export function AdminRefundButton({
                 />
               </label>
 
-              <label className="flex items-start gap-3 rounded-2xl border border-border/70 bg-background/60 p-3 text-sm">
-                <input
-                  type="checkbox"
-                  name="revokeLibrary"
-                  defaultChecked
-                  className="mt-1 size-4 shrink-0 accent-[var(--color-foreground)]"
-                />
+              <div className="flex items-start gap-3 rounded-2xl border border-border/70 bg-background/60 p-3 text-sm">
                 <span>
                   <span className="block font-medium text-foreground">
-                    Odbierz dostęp w bibliotece
+                    Dostęp zostanie odebrany automatycznie
                   </span>
                   <span className="text-muted-foreground">
-                    Zalecane przy refundzie. Klient nadal ma kopię pliku, ale
-                    nie zobaczy go w sklepie.
+                    Po pełnym refundzie produkty z tego zamówienia znikną z
+                    biblioteki klienta. Dostęp pozostanie tylko wtedy, gdy
+                    klient ma ten sam produkt także z innego opłaconego
+                    zamówienia.
                   </span>
                 </span>
-              </label>
+              </div>
 
               <div className="flex items-center gap-3 pt-1">
                 <Button type="submit" disabled={isPending}>

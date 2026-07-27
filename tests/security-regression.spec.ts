@@ -56,6 +56,42 @@ test("anonymous callers cannot reach privileged API operations", async ({
   expect(ownedEmbed.status()).toBe(401);
 });
 
+test("password recovery is available without leaking account existence", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/logowanie");
+  await expect(
+    page.getByRole("link", { name: "Nie pamiętasz hasła?" }),
+  ).toHaveAttribute("href", "/reset-hasla/zapomniane");
+
+  await page.goto("/reset-hasla/zapomniane");
+  await expect(
+    page.getByRole("heading", { name: "Ustaw nowe hasło" }),
+  ).toBeVisible();
+
+  const invalid = await request.post("/api/auth/password-reset/request", {
+    data: { email: "to-nie-jest-email" },
+  });
+  expect(invalid.status()).toBe(400);
+
+  const unknown = await request.post("/api/auth/password-reset/request", {
+    data: { email: `security-${Date.now()}@example.invalid` },
+  });
+  expect(unknown.status()).toBe(200);
+  await expect(unknown.json()).resolves.toMatchObject({
+    ok: true,
+  });
+
+    await page.goto("/reset-hasla");
+    await expect(page).toHaveURL(/\/reset-hasla\/zapomniane/);
+
+  await page.goto("/reset-hasla/potwierdz?token_hash=invalid");
+  await expect(
+    page.getByRole("heading", { name: "Link jest nieważny" }),
+  ).toBeVisible();
+});
+
 test("planner demo is sandboxed and its route has a restrictive CSP", async ({
   page,
   request,

@@ -29,6 +29,7 @@ type FulfilledLineItem = {
 
 type ExistingOrderRow = {
   id: string;
+  status: "new" | "paid" | "fulfilled" | "cancelled" | "refunded";
   stripe_checkout_session_id: string | null;
   email: string;
   total: number;
@@ -44,6 +45,7 @@ type ExistingOrderRow = {
 
 export type CheckoutFulfillmentResult = {
   orderId: string;
+  status: ExistingOrderRow["status"];
   sessionId: string;
   email: string;
   total: number;
@@ -182,7 +184,7 @@ async function getExistingFulfillmentResult(
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, stripe_checkout_session_id, email, total, subtotal, user_id, order_items(product_id, product_name, quantity, unit_price)",
+      "id, status, stripe_checkout_session_id, email, total, subtotal, user_id, order_items(product_id, product_name, quantity, unit_price)",
     )
     .eq("stripe_checkout_session_id", sessionId)
     .maybeSingle();
@@ -195,6 +197,7 @@ async function getExistingFulfillmentResult(
 
   return {
     orderId: order.id,
+    status: order.status,
     sessionId: order.stripe_checkout_session_id ?? sessionId,
     email: order.email,
     total: order.total,
@@ -377,6 +380,22 @@ export async function fulfillCheckoutSession(
     throw new Error("Płatność dla tej sesji nie została jeszcze oznaczona jako opłacona.");
   }
 
+  const existingOrder = await getExistingFulfillmentResult(
+    supabase,
+    sessionId,
+  );
+  if (existingOrder?.status === "refunded") {
+    console.info(
+      JSON.stringify({
+        level: "info",
+        message: "stripe_fulfillment_skipped_refunded_order",
+        sessionId,
+        orderId: existingOrder.orderId,
+      }),
+    );
+    return existingOrder;
+  }
+
   const userId = session.client_reference_id ?? session.metadata?.user_id;
   const email =
     session.customer_details?.email ??
@@ -482,6 +501,10 @@ export async function fulfillCheckoutSession(
     throw new Error(
       "Zamówienie zostało zapisane, ale nie udało się odczytać jego szczegółów.",
     );
+  }
+
+  if (result.status === "refunded") {
+    return result;
   }
 
   // The database transaction already grants access. This extra pass provisions

@@ -425,7 +425,17 @@ export function AuthCard({
         </label>
 
         <label className="space-y-2" htmlFor="auth-password">
-          <span className="text-sm font-medium text-foreground">Hasło</span>
+          <span className="flex items-center justify-between gap-3 text-sm font-medium text-foreground">
+            <span>Hasło</span>
+            {mode === "login" ? (
+              <Link
+                href="/reset-hasla/zapomniane"
+                className="font-normal text-primary underline-offset-4 hover:underline"
+              >
+                Nie pamiętasz hasła?
+              </Link>
+            ) : null}
+          </span>
           <Input
             id="auth-password"
             name="password"

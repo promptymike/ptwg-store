@@ -26,6 +26,11 @@ type LibraryReadyInput = {
   libraryUrl: string;
 };
 
+type PasswordResetInput = {
+  resetUrl: string;
+  expiresInMinutes?: number;
+};
+
 const ACCENT = "#b9763a";
 const BG = "#faf6f0";
 const PANEL = "#ffffff";
@@ -33,7 +38,11 @@ const TEXT = "#1a1612";
 const MUTED = "#6b6256";
 const BORDER = "#e9e1d4";
 
-function wrap(title: string, body: string) {
+function wrap(
+  title: string,
+  body: string,
+  footerNote = "Ten e-mail dotyczy Twojego zamówienia w sklepie templify.pl.",
+) {
   return `<!doctype html>
 <html lang="pl">
   <head>
@@ -65,7 +74,7 @@ function wrap(title: string, body: string) {
               <td style="padding:24px 32px;border-top:1px solid ${BORDER};color:${MUTED};font-size:12px;">
                 Templify — praktyczne ebooki i planery dla codziennego życia.<br/>
                 Masz pytania? Napisz na <a href="mailto:ptwgadmin@gmail.com" style="color:${ACCENT};text-decoration:none;">ptwgadmin@gmail.com</a>.<br/>
-                <span style="color:#9a8e7c;">Ten e-mail dotyczy Twojego zamówienia w sklepie templify.pl.</span>
+                <span style="color:#9a8e7c;">${escape(footerNote)}</span>
               </td>
             </tr>
           </table>
@@ -157,6 +166,48 @@ ptwgadmin@gmail.com
 `;
 
   return { html, text, subject: `Zamówienie ${input.orderNumber} — potwierdzone` };
+}
+
+export function renderPasswordResetEmail(input: PasswordResetInput) {
+  const expiresInMinutes = input.expiresInMinutes ?? 60;
+  const subject = "Ustaw nowe hasło do Templify";
+  const html = wrap(
+    subject,
+    `
+      <p style="font-size:16px;margin:0 0 12px;">Cześć,</p>
+      <p style="font-size:15px;margin:0 0 16px;color:${MUTED};">
+        Otrzymaliśmy prośbę o ustawienie nowego hasła do Twojego konta Templify.
+        Kliknij przycisk poniżej, a następnie potwierdź operację na naszej stronie.
+      </p>
+
+      <div style="margin:24px 0 16px;">
+        ${button("Ustaw nowe hasło", input.resetUrl)}
+      </div>
+
+      <p style="margin:0 0 10px;font-size:13px;color:${MUTED};">
+        Link jest jednorazowy i wygaśnie po ${expiresInMinutes} minutach.
+      </p>
+      <p style="margin:0 0 20px;font-size:13px;color:${MUTED};">
+        Jeśli to nie Ty wysłałeś prośbę, zignoruj tę wiadomość. Twoje hasło nie zostanie zmienione.
+      </p>
+    `,
+    "Ten e-mail dotyczy bezpieczeństwa Twojego konta Templify.",
+  );
+
+  const text = `Cześć,
+
+Otrzymaliśmy prośbę o ustawienie nowego hasła do Twojego konta Templify.
+
+Ustaw nowe hasło: ${input.resetUrl}
+
+Link jest jednorazowy i wygaśnie po ${expiresInMinutes} minutach.
+Jeśli to nie Ty wysłałeś prośbę, zignoruj tę wiadomość. Twoje hasło nie zostanie zmienione.
+
+Templify
+ptwgadmin@gmail.com
+`;
+
+  return { html, text, subject };
 }
 
 export function renderLibraryReadyEmail(input: LibraryReadyInput) {

@@ -1652,6 +1652,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_stripe_refund: {
+        Args: {
+          p_event_id: string | null
+          p_event_type: string | null
+          p_fully_refunded: boolean
+          p_payment_intent_id: string
+          p_refund_amount: number
+          p_refund_id: string
+          p_refund_reason: string | null
+          p_refunded_at: string | null
+        }
+        Returns: {
+          order_id: string
+          revoked_instance_paths: string[]
+          revoked_item_count: number
+          user_id: string
+        }[]
+      }
       consume_rate_limit: {
         Args: {
           p_key_hash: string
