@@ -8,6 +8,13 @@ function copyCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach((cookie) => {
     to.cookies.set(cookie);
   });
+
+  ["cache-control", "expires", "pragma"].forEach((header) => {
+    const value = from.headers.get(header);
+    if (value) {
+      to.headers.set(header, value);
+    }
+  });
 }
 
 function hasSupabaseAuthCookie(request: NextRequest) {
@@ -16,7 +23,7 @@ function hasSupabaseAuthCookie(request: NextRequest) {
   // misses those, which bounced logged-in users into a /biblioteka ⇄
   // /logowanie redirect loop. `includes` also matches the PKCE
   // code-verifier cookie, which is fine: this is only a fast-path gate and
-  // getUser() below still decides for real.
+  // getClaims() below still decides for real.
   return request.cookies
     .getAll()
     .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("-auth-token"));
@@ -40,11 +47,15 @@ export async function updateSupabaseSession(request: NextRequest) {
   const requiresUser =
     pathname.startsWith("/konto") || pathname.startsWith("/biblioteka");
   const requiresAuth = requiresAdmin || requiresUser;
+  const hasAuthCookie = hasSupabaseAuthCookie(request);
 
   let response = NextResponse.next({ request });
 
-  if (requiresAuth && !hasSupabaseAuthCookie(request)) {
+  if (requiresAuth && !hasAuthCookie) {
     return buildLoginRedirect(request, response);
+  }
+  if (!hasAuthCookie) {
+    return response;
   }
 
   const supabase = createServerClient<Database>(
@@ -55,7 +66,7 @@ export async function updateSupabaseSession(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value),
           );
@@ -65,20 +76,22 @@ export async function updateSupabaseSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
+          Object.entries(headers).forEach(([key, value]) =>
+            response.headers.set(key, value),
+          );
         },
       },
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub ?? null;
 
   if (!requiresAuth) {
     return response;
   }
 
-  if (!user) {
+  if (!userId) {
     return buildLoginRedirect(request, response);
   }
 
@@ -89,7 +102,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   const { data: profile } = await supabase
     .from("profiles")
     .select("role")
-    .eq("id", user.id)
+    .eq("id", userId)
     .maybeSingle();
 
   if (profile?.role !== "admin") {
