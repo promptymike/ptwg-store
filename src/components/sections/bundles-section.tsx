@@ -255,6 +255,7 @@ export function BundlesSection({
                       ) : null}
                       <BundleCheckoutButton
                         bundleId={bundle.id}
+                        bundleSlug={bundle.slug}
                         bundleName={bundle.name}
                         price={bundle.price}
                         allOwned={allOwned}

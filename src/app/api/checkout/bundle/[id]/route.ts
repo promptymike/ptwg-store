@@ -255,7 +255,7 @@ export async function POST(request: Request, { params }: RouteProps) {
       mode: "payment",
       integration_identifier: createCheckoutIntegrationIdentifier("bundle"),
       success_url: `${env.siteUrl}/checkout/sukces?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${env.siteUrl}/#bundles`,
+      cancel_url: `${env.siteUrl}/koszyk/pakiet/${encodeURIComponent(bundle.slug)}`,
       customer_email: user.email ?? undefined,
       client_reference_id: user.id,
       locale: "pl",

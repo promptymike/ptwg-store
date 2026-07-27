@@ -11,6 +11,12 @@ type PublicProduct = {
   price: number;
 };
 
+type PublicBundle = {
+  id: string;
+  slug: string;
+  bundle_products: Array<{ product_id: string }>;
+};
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
@@ -38,6 +44,15 @@ async function readPublicProducts(
   return (await response.json()) as PublicProduct[];
 }
 
+async function readPublicBundles(request: APIRequestContext) {
+  const response = await request.get(
+    `${supabaseUrl}/rest/v1/bundles?select=id,slug,bundle_products(product_id)&is_active=eq.true`,
+    { headers: publicHeaders() },
+  );
+  expect(response.status(), await response.text()).toBe(200);
+  return (await response.json()) as PublicBundle[];
+}
+
 test("anonimowy kontrakt katalogu zwraca wyłącznie prawdziwe dane", async ({
   request,
 }) => {
@@ -48,15 +63,7 @@ test("anonimowy kontrakt katalogu zwraca wyłącznie prawdziwe dane", async ({
     true,
   );
 
-  const bundles = await request.get(
-    `${supabaseUrl}/rest/v1/bundles?select=id,slug,bundle_products(product_id)&is_active=eq.true`,
-    { headers: publicHeaders() },
-  );
-  expect(bundles.status(), await bundles.text()).toBe(200);
-  const bundleRows = (await bundles.json()) as Array<{
-    id: string;
-    bundle_products: Array<{ product_id: string }>;
-  }>;
+  const bundleRows = await readPublicBundles(request);
   expect(bundleRows.length).toBeGreaterThan(0);
   expect(bundleRows.every((bundle) => bundle.bundle_products.length > 0)).toBe(
     true,
@@ -135,6 +142,65 @@ test("pakiety nie udają posiadanych i zawierają realne pozycje", async ({
     cards.first().getByText("W zestawie", { exact: true }),
   ).toBeVisible();
   expect((await cards.first().innerText()).trim().length).toBeGreaterThan(40);
+});
+
+test("zgoda dla pakietu jest dopiero w koszyku, nie na stronie głównej", async ({
+  page,
+  request,
+}) => {
+  const [bundle] = await readPublicBundles(request);
+  expect(bundle).toBeTruthy();
+
+  await page.goto("/");
+  const firstBundle = page.locator("#bundles article").first();
+  await expect(firstBundle).toBeVisible();
+  await expect(firstBundle.getByRole("checkbox")).toHaveCount(0);
+  await expect(firstBundle).not.toContainText(/Akceptuję.*Regulamin/i);
+
+  const cartLink = firstBundle.getByRole("link", {
+    name: /Dodaj pakiet .* do koszyka/i,
+  });
+  if ((await cartLink.count()) > 0) {
+    await expect(cartLink).toBeVisible();
+    const href = await cartLink.getAttribute("href");
+    expect(href).toMatch(/^\/koszyk\/pakiet\/[^/]+$/);
+    await cartLink.click();
+  } else {
+    await expect(
+      firstBundle.getByRole("button", {
+        name: "Zakupy chwilowo niedostępne",
+      }),
+    ).toBeDisabled();
+    await page.goto(`/koszyk/pakiet/${bundle.slug}`);
+  }
+
+  await expect(page).toHaveURL(/\/koszyk\/pakiet\/[^/]+$/);
+  await expect(
+    page.getByRole("heading", {
+      name: /Pakiet wybrany.*spokojnie sprawdź szczegóły/i,
+    }),
+  ).toBeVisible();
+
+  const consent = page.getByRole("checkbox", {
+    name: /Akceptuję.*Regulamin/i,
+  });
+  await expect(consent).toBeVisible();
+  await expect(consent).not.toBeChecked();
+
+  const payButton = page.getByRole("button", {
+    name: /Kup pakiet/i,
+  });
+  if ((await payButton.count()) > 0) {
+    await expect(payButton).toBeDisabled();
+    await consent.check();
+    await expect(payButton).toBeEnabled();
+  } else {
+    await expect(
+      page.getByRole("button", {
+        name: "Zakupy chwilowo niedostępne",
+      }),
+    ).toBeDisabled();
+  }
 });
 
 test("newsletter i rejestracja wymagają świadomej, pustej domyślnie zgody", async ({
