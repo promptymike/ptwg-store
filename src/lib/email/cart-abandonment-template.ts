@@ -21,6 +21,7 @@ export type CartAbandonmentInput = {
   cartUrl: string;
   promoCode?: string;
   percentOff?: number;
+  unsubscribeUrl?: string;
 };
 
 export function renderCartAbandonmentEmail(input: CartAbandonmentInput) {
@@ -29,7 +30,7 @@ export function renderCartAbandonmentEmail(input: CartAbandonmentInput) {
       ? `<div style="margin:20px 0;padding:18px;border:1px dashed ${ACCENT};border-radius:14px;background:#fff8ec;text-align:center;">
           <p style="margin:0 0 6px;font-size:13px;color:${MUTED};text-transform:uppercase;letter-spacing:2px;">Twój kod</p>
           <p style="margin:0 0 6px;font-size:28px;font-weight:700;letter-spacing:2px;color:${ACCENT};">${escape(input.promoCode)}</p>
-          <p style="margin:0;font-size:13px;color:${MUTED};">−${input.percentOff}% przy finalizacji koszyka, ważny 48h.</p>
+          <p style="margin:0;font-size:13px;color:${MUTED};">−${input.percentOff}% przy finalizacji, gdy kampania jest aktywna.</p>
         </div>`
       : "";
 
@@ -56,16 +57,16 @@ ${promoBlock}
 <p style="margin:24px 0 0;font-size:13px;color:${MUTED};">Jeśli zmieniłaś/eś zdanie — bez nacisków. To ostatnie przypomnienie z naszej strony.</p>
 </td></tr>
 <tr><td style="padding:24px 32px;border-top:1px solid ${BORDER};color:${MUTED};font-size:12px;">
-Dostajesz tę wiadomość, bo zacząłeś/aś checkout w sklepie Templify.<br/>
-Jeśli to nie ma sensu — odpowiedz „STOP", a wyłączymy te przypomnienia dla Twojego konta.
+Dostajesz tę wiadomość, bo zacząłeś/aś checkout i masz aktywną zgodę marketingową.<br/>
+${input.unsubscribeUrl ? `<a href="${escape(input.unsubscribeUrl)}" style="color:${ACCENT};">Wypisz się jednym kliknięciem</a>` : "Zgodę możesz wycofać w każdej chwili."}
 </td></tr></table></td></tr></table></body></html>`;
 
   const text = `Twój koszyk czeka — produkty są zapisane.
 
-${input.promoCode ? `Kod ${input.promoCode} — −${input.percentOff}% przy finalizacji, ważny 48h.\n\n` : ""}Wróć do koszyka: ${input.cartUrl}
+${input.promoCode ? `Kod ${input.promoCode} — −${input.percentOff}% przy finalizacji, gdy kampania jest aktywna.\n\n` : ""}Wróć do koszyka: ${input.cartUrl}
 
-Templify
-ptwgadmin@gmail.com`;
+${input.unsubscribeUrl ? `Wypisz się: ${input.unsubscribeUrl}\n\n` : ""}Templify.pl
+kontakt@templify.pl`;
 
   return { subject, html, text };
 }

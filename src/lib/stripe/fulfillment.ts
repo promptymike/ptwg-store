@@ -35,6 +35,9 @@ type ExistingOrderRow = {
   total: number;
   subtotal: number;
   user_id: string;
+  created_at: string;
+  digital_delivery_consent_at: string | null;
+  terms_version: string | null;
   order_items: Array<{
     product_id: string;
     product_name: string;
@@ -51,6 +54,9 @@ export type CheckoutFulfillmentResult = {
   total: number;
   subtotal: number;
   userId: string;
+  createdAt: string;
+  digitalDeliveryConsentAt: string | null;
+  termsVersion: string | null;
   items: FulfilledLineItem[];
 };
 
@@ -184,7 +190,7 @@ async function getExistingFulfillmentResult(
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, status, stripe_checkout_session_id, email, total, subtotal, user_id, order_items(product_id, product_name, quantity, unit_price)",
+      "id, status, stripe_checkout_session_id, email, total, subtotal, user_id, created_at, digital_delivery_consent_at, terms_version, order_items(product_id, product_name, quantity, unit_price)",
     )
     .eq("stripe_checkout_session_id", sessionId)
     .maybeSingle();
@@ -203,6 +209,9 @@ async function getExistingFulfillmentResult(
     total: order.total,
     subtotal: order.subtotal,
     userId: order.user_id,
+    createdAt: order.created_at,
+    digitalDeliveryConsentAt: order.digital_delivery_consent_at,
+    termsVersion: order.terms_version,
     items: order.order_items.map((item) => ({
       productId: item.product_id,
       productName: item.product_name,
@@ -228,7 +237,7 @@ async function sendOrderConfirmationEmail(
   result: CheckoutFulfillmentResult,
   customerName: string | null,
 ) {
-  const orderNumber = formatOrderNumber(result.orderId, new Date().toISOString());
+  const orderNumber = formatOrderNumber(result.orderId, result.createdAt);
   const message = renderOrderConfirmationEmail({
     customerName,
     email: result.email,
@@ -240,6 +249,11 @@ async function sendOrderConfirmationEmail(
     })),
     total: result.total,
     libraryUrl: getCanonicalUrl("/biblioteka"),
+    orderDate: result.createdAt,
+    digitalDeliveryConsentAt: result.digitalDeliveryConsentAt,
+    termsVersion: result.termsVersion,
+    termsUrl: getCanonicalUrl("/regulamin"),
+    supportUrl: getCanonicalUrl("/pomoc"),
   });
 
   try {
@@ -252,6 +266,10 @@ async function sendOrderConfirmationEmail(
         { name: "type", value: "order-confirmation" },
         { name: "order_id", value: result.orderId },
       ],
+      messageKey: `order-confirmation:${result.orderId}`,
+      messageType: "order-confirmation",
+      recipientUserId: result.userId,
+      orderId: result.orderId,
     });
     if (send.skipped) {
       console.info("[fulfillment] order confirmation email skipped (Resend disabled)");
@@ -485,7 +503,7 @@ export async function fulfillCheckoutSession(
       })),
       p_event_id: options.eventId ?? null,
       p_event_type: options.eventType ?? "checkout.session.completed",
-    })
+    } as never)
     .single();
 
   if (fulfillmentError || !fulfillment) {
@@ -520,11 +538,14 @@ export async function fulfillCheckoutSession(
     console.warn("[fulfillment] library instance provisioning failed", error);
   }
 
-  // Webhook retries and a simultaneous success-page fallback must not send
-  // duplicate email, coupon, gift, or affiliate side effects.
-  if (!fulfillment.was_created) {
-    return result;
-  }
+  // The outbox key makes this safe on every webhook retry. If the original
+  // provider call failed, a repeated Stripe event can now recover the e-mail.
+  const customerName = await getCustomerName(supabase, userId);
+  await sendOrderConfirmationEmail(result, customerName);
+
+  // Webhook retries and a simultaneous success-page fallback must not repeat
+  // coupon, gift, or affiliate side effects.
+  if (!fulfillment.was_created) return result;
 
   await recordCouponRedemption({
     code: couponCode,
@@ -536,10 +557,6 @@ export async function fulfillCheckoutSession(
       "coupon_discount_amount",
     ),
   });
-
-  // Best-effort post-purchase confirmation email.
-  const customerName = await getCustomerName(supabase, userId);
-  await sendOrderConfirmationEmail(result, customerName);
 
   // Mark a redeemed voucher: if the buyer applied one, the checkout API
   // attached its id to the session metadata. Done before affiliate logic

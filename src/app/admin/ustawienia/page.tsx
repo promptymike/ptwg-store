@@ -182,7 +182,7 @@ export default async function AdminSettingsPage({
               name="supportEmail"
               type="email"
               defaultValue={settings.supportEmail}
-              placeholder="ptwgadmin@gmail.com"
+              placeholder="kontakt@templify.pl"
             />
           </label>
 

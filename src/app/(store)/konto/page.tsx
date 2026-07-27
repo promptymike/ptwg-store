@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { CircleAlert, Receipt } from "lucide-react";
 
 import { AccountQuickLinks } from "@/components/account/account-quick-links";
+import { AccountSettings } from "@/components/account/account-settings";
 import { ContinueReadingHero } from "@/components/account/continue-reading-hero";
 import { PushNotificationsCard } from "@/components/account/push-notifications-card";
 import { LogoutButton } from "@/components/auth/logout-button";
@@ -20,6 +21,7 @@ import {
   getAccountSnapshot,
   getCustomerLibrarySnapshot,
 } from "@/lib/supabase/store";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Konto",
@@ -56,13 +58,30 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           icon={CircleAlert}
           badge="Konto użytkownika"
           title="Nie udało się pobrać profilu"
-          description="Nie udało się wczytać Twojego profilu. Odśwież stronę lub zaloguj się ponownie. Jeśli problem wróci, napisz do nas na ptwgadmin@gmail.com."
+          description="Nie udało się wczytać Twojego profilu. Odśwież stronę lub zaloguj się ponownie. Jeśli problem wróci, napisz do nas na kontakt@templify.pl."
           action={{ href: "/produkty", label: "Wróć do sklepu" }}
           secondaryAction={{ href: "/kontakt", label: "Napisz do nas" }}
         />
       </div>
     );
   }
+
+  const admin = createSupabaseAdminClient();
+  const [marketingResult, deletionResult] = admin
+    ? await Promise.all([
+        admin
+          .from("newsletter_subscribers")
+          .select("consent, unsubscribed_at")
+          .eq("email", profile.email.toLowerCase())
+          .maybeSingle(),
+        admin
+          .from("account_deletion_requests")
+          .select("id")
+          .eq("user_id", user.id)
+          .in("status", ["requested", "processing"])
+          .maybeSingle(),
+      ])
+    : [{ data: null }, { data: null }];
 
   return (
     <div className="shell section-space space-y-6">
@@ -109,7 +128,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         {resolvedSearchParams.denied ? (
           <div className="rounded-[1.4rem] border border-primary/20 bg-primary/10 p-4 text-sm text-muted-foreground">
             To konto nie ma uprawnień administracyjnych. Jeśli uważasz, że to pomyłka, napisz do
-            nas na ptwgadmin@gmail.com.
+            nas na kontakt@templify.pl.
           </div>
         ) : null}
 
@@ -132,6 +151,19 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       </section>
 
       <PushNotificationsCard vapidPublicKey={env.vapidPublicKey} />
+
+      <AccountSettings
+        fullName={profile.full_name ?? ""}
+        email={profile.email}
+        marketingEnabled={Boolean(
+          marketingResult.data?.consent &&
+            !marketingResult.data?.unsubscribed_at,
+        )}
+        deletionPending={Boolean(deletionResult.data)}
+        hasPasswordIdentity={Boolean(
+          user.identities?.some((identity) => identity.provider === "email"),
+        )}
+      />
 
       <section id="zamowienia" className="surface-panel space-y-5 p-6">
         <div className="space-y-2">

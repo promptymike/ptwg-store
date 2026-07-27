@@ -169,10 +169,10 @@ export default async function TicketStatusPage({ params }: TicketPageProps) {
           Chcesz coś dodać do zgłoszenia? Odpowiedz na e-mail z potwierdzeniem
           (podając numer {request.ticket_number}) albo napisz na{" "}
           <a
-            href="mailto:ptwgadmin@gmail.com"
+            href="mailto:kontakt@templify.pl"
             className="font-medium text-primary underline underline-offset-2"
           >
-            ptwgadmin@gmail.com
+            kontakt@templify.pl
           </a>
           . Wszystkie zasady rozpatrywania reklamacji znajdziesz w{" "}
           <Link href="/regulamin#s7" className="font-medium text-primary underline underline-offset-2">

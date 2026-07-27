@@ -17,6 +17,7 @@ import {
   type ConsentState,
 } from "@/lib/consent";
 import { captureAttributionFromLocation, readAttribution } from "@/lib/attribution";
+import { sanitizeAnalyticsProperties } from "@/lib/analytics/privacy";
 
 export type AnalyticsEventName =
   | "page_view"
@@ -313,7 +314,7 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
 
       pushAnalyticsEvent({
         name,
-        properties: attributedProperties,
+        properties: sanitizeAnalyticsProperties(attributedProperties),
         timestamp: new Date().toISOString(),
       });
     },

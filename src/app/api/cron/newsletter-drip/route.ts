@@ -6,6 +6,10 @@ import {
   renderDripTipEmail,
 } from "@/lib/email/drip-templates";
 import { env } from "@/lib/env";
+import {
+  buildNewsletterUnsubscribeUrl,
+  newsletterUnsubscribeHeaders,
+} from "@/lib/newsletter/unsubscribe";
 import { getCanonicalUrl } from "@/lib/seo";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -23,6 +27,7 @@ type SubscriberRow = {
   id: string;
   email: string;
   created_at: string;
+  unsubscribe_token: string;
 };
 
 function unauthorized() {
@@ -80,7 +85,7 @@ async function handleCron(request: Request) {
     // getting both day-3 and day-4 mail if the cron stalls.
     const { data: candidates } = await supabase
       .from("newsletter_subscribers")
-      .select("id, email, created_at")
+      .select("id, email, created_at, unsubscribe_token")
       .lte("created_at", cutoffIso)
       .gte("created_at", upperBoundIso)
       .is("unsubscribed_at", null)
@@ -106,11 +111,17 @@ async function handleCron(request: Request) {
           ? renderDripTipEmail({
               sampleUrl,
               sampleTitle: sampleProduct?.name,
+              unsubscribeUrl: buildNewsletterUnsubscribeUrl(
+                row.unsubscribe_token,
+              ),
             })
           : renderDripOfferEmail({
               promoCode: PROMO_CODE_FOR_DRIP,
               percentOff: PROMO_PERCENT_OFF,
               productsUrl: getCanonicalUrl("/produkty"),
+              unsubscribeUrl: buildNewsletterUnsubscribeUrl(
+                row.unsubscribe_token,
+              ),
             });
 
       try {
@@ -123,19 +134,25 @@ async function handleCron(request: Request) {
             { name: "type", value: "newsletter-drip" },
             { name: "campaign", value: campaign.id },
           ],
+          headers: newsletterUnsubscribeHeaders(row.unsubscribe_token),
+          messageKey: `newsletter-drip:${row.id}:${campaign.id}`,
+          messageType: "newsletter-drip",
         });
-        if (result.skipped) {
+        if (result.skipped || result.error) {
           skipped++;
           continue;
         }
         await supabase.from("newsletter_sends").insert({
           subscriber_id: row.id,
           campaign: campaign.id,
-          resend_message_id: "id" in result ? result.id ?? null : null,
+          resend_message_id: result.id,
         });
         sent++;
       } catch (error) {
-        console.error("[drip] send failed", row.email, error);
+        console.error("[drip] send failed", {
+          subscriberId: row.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
         skipped++;
       }
     }

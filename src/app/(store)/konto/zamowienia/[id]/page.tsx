@@ -158,6 +158,14 @@ export default async function OrderDetailsPage({ params }: OrderDetailsPageProps
             ))}
           </div>
         )}
+
+        <div className="rounded-[1.35rem] border border-border/70 bg-background/65 p-4 text-sm text-muted-foreground">
+          Potrzebujesz dokumentu sprzedaży? Wydajemy go na żądanie.{" "}
+          <Link href="/pomoc" className="font-medium text-primary hover:underline">
+            Wyślij zgłoszenie przez formularz pomocy
+          </Link>
+          , podając numer zamówienia {orderNumber}.
+        </div>
       </section>
     </div>
   );

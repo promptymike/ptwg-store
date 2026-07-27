@@ -13,6 +13,8 @@ const REQUIRED_WEBHOOK_EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[]
   "checkout.session.async_payment_failed",
   "refund.created",
   "refund.updated",
+  "charge.dispute.created",
+  "charge.dispute.closed",
 ];
 
 const LEGACY_PRODUCT_NAMES = new Map([

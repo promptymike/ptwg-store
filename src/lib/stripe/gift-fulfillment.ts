@@ -20,6 +20,61 @@ export type GiftFulfillmentResult = {
   recipientEmail: string | null;
 };
 
+type GiftEmailPayload = GiftFulfillmentResult & {
+  recipientName: string | null;
+  message: string | null;
+  expiresAt: Date;
+};
+
+async function deliverGiftEmails(gift: GiftEmailPayload) {
+  const cartUrl = getCanonicalUrl("/koszyk");
+  const amountLabel = `${Math.round(gift.amountMinor / 100)} zł`;
+  const purchaserContent = renderGiftCodePurchaserEmail({
+    code: gift.code,
+    amountLabel,
+    recipientEmail: gift.recipientEmail,
+    expiresAt: gift.expiresAt,
+    cartUrl,
+  });
+
+  await sendEmail({
+    to: gift.purchaserEmail,
+    subject: purchaserContent.subject,
+    html: purchaserContent.html,
+    text: purchaserContent.text,
+    tags: [
+      { name: "type", value: "gift-purchaser" },
+      { name: "amount", value: amountLabel },
+    ],
+    messageKey: `gift-purchaser:${gift.giftCodeId}`,
+    messageType: "gift-purchaser",
+  });
+
+  if (!gift.recipientEmail) return;
+
+  const recipientContent = renderGiftCodeRecipientEmail({
+    code: gift.code,
+    amountLabel,
+    recipientName: gift.recipientName,
+    message: gift.message,
+    cartUrl,
+    expiresAt: gift.expiresAt,
+  });
+  await sendEmail({
+    to: gift.recipientEmail,
+    subject: recipientContent.subject,
+    html: recipientContent.html,
+    text: recipientContent.text,
+    replyTo: gift.purchaserEmail,
+    tags: [
+      { name: "type", value: "gift-recipient" },
+      { name: "amount", value: amountLabel },
+    ],
+    messageKey: `gift-recipient:${gift.giftCodeId}`,
+    messageType: "gift-recipient",
+  });
+}
+
 export async function fulfillGiftPurchase(
   sessionId: string,
 ): Promise<GiftFulfillmentResult> {
@@ -35,18 +90,27 @@ export async function fulfillGiftPurchase(
   const { data: existing } = await supabase
     .from("gift_codes")
     .select(
-      "id, code, amount_minor, purchaser_email, recipient_email",
+      "id, code, amount_minor, purchaser_email, recipient_email, recipient_name, message, expires_at",
     )
     .eq("stripe_checkout_session_id", sessionId)
     .maybeSingle();
   if (existing) {
-    return {
+    const result = {
       giftCodeId: existing.id,
       code: existing.code,
       amountMinor: existing.amount_minor,
       purchaserEmail: existing.purchaser_email,
       recipientEmail: existing.recipient_email,
     };
+    await deliverGiftEmails({
+      ...result,
+      recipientName: existing.recipient_name,
+      message: existing.message,
+      expiresAt: new Date(
+        existing.expires_at ?? Date.now() + 365 * 24 * 60 * 60 * 1000,
+      ),
+    });
+    return result;
   }
 
   const session: Stripe.Checkout.Session =
@@ -128,58 +192,18 @@ export async function fulfillGiftPurchase(
     throw new Error("Nie udało się wygenerować unikalnego kodu po 5 próbach.");
   }
 
-  const cartUrl = getCanonicalUrl("/koszyk");
-  const amountLabel = `${Math.round(amountMinor / 100)} zł`;
-
-  const purchaserContent = renderGiftCodePurchaserEmail({
-    code: inserted.code,
-    amountLabel,
-    recipientEmail,
-    expiresAt,
-    cartUrl,
-  });
-  await sendEmail({
-    to: purchaserEmail,
-    subject: purchaserContent.subject,
-    html: purchaserContent.html,
-    text: purchaserContent.text,
-    tags: [
-      { name: "type", value: "gift-purchaser" },
-      { name: "amount", value: amountLabel },
-    ],
-  }).catch((error) => {
-    console.error("[gift-fulfillment] purchaser email failed", error);
-  });
-
-  if (recipientEmail) {
-    const recipientContent = renderGiftCodeRecipientEmail({
-      code: inserted.code,
-      amountLabel,
-      recipientName,
-      message,
-      cartUrl,
-      expiresAt,
-    });
-    await sendEmail({
-      to: recipientEmail,
-      subject: recipientContent.subject,
-      html: recipientContent.html,
-      text: recipientContent.text,
-      replyTo: purchaserEmail,
-      tags: [
-        { name: "type", value: "gift-recipient" },
-        { name: "amount", value: amountLabel },
-      ],
-    }).catch((error) => {
-      console.error("[gift-fulfillment] recipient email failed", error);
-    });
-  }
-
-  return {
+  const result = {
     giftCodeId: inserted.id,
     code: inserted.code,
     amountMinor,
     purchaserEmail,
     recipientEmail,
   };
+  await deliverGiftEmails({
+    ...result,
+    recipientName,
+    message,
+    expiresAt,
+  });
+  return result;
 }

@@ -147,6 +147,9 @@ export async function updateSupportTicketAction(formData: FormData) {
       html: update.html,
       text: update.text,
       tags: [{ name: "type", value: "support-update" }],
+      messageKey: `support-update:${request.id}:${now}`,
+      messageType: "support-update",
+      supportRequestId: request.id,
     }).catch((error) => {
       console.error("[support] update email failed", {
         message: error instanceof Error ? error.message : String(error),

@@ -37,6 +37,15 @@ type TicketEventRow = {
   new_status: string | null;
 };
 
+type InboundEmailRow = {
+  id: string;
+  support_request_id: string | null;
+  created_at: string;
+  sender_email: string;
+  subject: string;
+  attachments: unknown;
+};
+
 const FILTERS = [
   { value: "wszystkie", label: "Wszystkie" },
   ...SUPPORT_STATUSES.map((status) => ({ value: status.value, label: status.label })),
@@ -87,6 +96,25 @@ export default async function AdminTicketsPage({ searchParams }: AdminTicketsPag
     const list = eventsByRequest.get(event.request_id) ?? [];
     list.push(event);
     eventsByRequest.set(event.request_id, list);
+  }
+
+  const { data: inboundData } =
+    admin && ticketIds.length > 0
+      ? await admin
+          .from("inbound_emails")
+          .select(
+            "id, support_request_id, created_at, sender_email, subject, attachments",
+          )
+          .in("support_request_id", ticketIds)
+          .order("created_at", { ascending: true })
+      : { data: [] };
+
+  const inboundByRequest = new Map<string, InboundEmailRow[]>();
+  for (const email of (inboundData ?? []) as InboundEmailRow[]) {
+    if (!email.support_request_id) continue;
+    const list = inboundByRequest.get(email.support_request_id) ?? [];
+    list.push(email);
+    inboundByRequest.set(email.support_request_id, list);
   }
 
   const openCount = tickets.filter(
@@ -140,6 +168,7 @@ export default async function AdminTicketsPage({ searchParams }: AdminTicketsPag
         <div className="space-y-5">
           {tickets.map((ticket) => {
             const events = eventsByRequest.get(ticket.id) ?? [];
+            const inboundEmails = inboundByRequest.get(ticket.id) ?? [];
             return (
               <article key={ticket.id} className="surface-panel space-y-4 p-6">
                 <div className="flex flex-wrap items-center gap-3">
@@ -196,6 +225,13 @@ export default async function AdminTicketsPage({ searchParams }: AdminTicketsPag
                               — <em>notatka wewnętrzna:</em>{" "}
                               <span className="whitespace-pre-wrap">{event.body}</span>
                             </span>
+                          ) : event.author === "customer" ? (
+                            <span>
+                              — wiadomość od klienta:{" "}
+                              <span className="whitespace-pre-wrap text-foreground">
+                                {event.body}
+                              </span>
+                            </span>
                           ) : (
                             <span>
                               — odpowiedź do klienta:{" "}
@@ -206,6 +242,45 @@ export default async function AdminTicketsPage({ searchParams }: AdminTicketsPag
                           )}
                         </li>
                       ))}
+                    </ul>
+                  </details>
+                ) : null}
+
+                {inboundEmails.length > 0 ? (
+                  <details className="rounded-xl border border-border/60 bg-background/50 p-4">
+                    <summary className="cursor-pointer text-sm font-medium text-foreground">
+                      E-maile przychodzące ({inboundEmails.length})
+                    </summary>
+                    <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                      {inboundEmails.map((email) => {
+                        const attachments = Array.isArray(email.attachments)
+                          ? (email.attachments as {
+                              filename?: string | null;
+                              size?: number;
+                            }[])
+                          : [];
+                        return (
+                          <li key={email.id} className="border-l-2 border-border/70 pl-3">
+                            <span className="text-xs">
+                              {formatDateTime(email.created_at)}
+                            </span>{" "}
+                            —{" "}
+                            <span className="text-foreground">
+                              {email.subject || "(bez tematu)"}
+                            </span>
+                            {" · "}
+                            {email.sender_email}
+                            {attachments.length > 0 ? (
+                              <span>
+                                {" · załączniki: "}
+                                {attachments
+                                  .map((attachment) => attachment.filename || "plik")
+                                  .join(", ")}
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </details>
                 ) : null}

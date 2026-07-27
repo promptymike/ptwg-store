@@ -18,7 +18,7 @@ function escape(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-function wrap(title: string, body: string) {
+function wrap(title: string, body: string, unsubscribeUrl?: string) {
   return `<!doctype html>
 <html lang="pl"><head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,13 +34,14 @@ function wrap(title: string, body: string) {
 <tr><td style="padding:28px 32px 8px;">${body}</td></tr>
 <tr><td style="padding:24px 32px;border-top:1px solid ${BORDER};color:${MUTED};font-size:12px;">
 Dostajesz tę wiadomość, bo zapisałaś/eś się na newsletter Templify.<br/>
-Nie chcesz więcej? Odpowiedz „WYPISZ" — wykreślimy Cię w 24h.
+${unsubscribeUrl ? `<a href="${escape(unsubscribeUrl)}" style="color:${ACCENT};">Wypisz się jednym kliknięciem</a>` : "Zgodę możesz wycofać w każdej chwili."}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
 export type DripTipInput = {
   sampleUrl?: string;
   sampleTitle?: string;
+  unsubscribeUrl?: string;
 };
 
 export function renderDripTipEmail(input: DripTipInput = {}) {
@@ -62,14 +63,15 @@ export function renderDripTipEmail(input: DripTipInput = {}) {
       ${sampleBlock}
       <p style="margin:24px 0 0;font-size:13px;color:${MUTED};">Jutro / pojutrze przyślemy ofertę startową dla nowych zapisów. Z naszej strony tylko praktyczne treści — nigdy spam.</p>
     `,
+    input.unsubscribeUrl,
   );
 
   const text = `90 sekund, jedna zasada — przed zakupem powyżej 100 zł odczekaj dobę. Jeśli nadal chcesz, kup. Jeśli nie, oszczędziłeś.
 
 Pełny system w "Budżet Domowy dla Początkujących" — krótkie, działa w 1-2 wieczory.
 
-${input.sampleUrl ? `Bezpłatna próbka: ${input.sampleUrl}\n\n` : ""}Templify
-ptwgadmin@gmail.com`;
+${input.sampleUrl ? `Bezpłatna próbka: ${input.sampleUrl}\n\n` : ""}${input.unsubscribeUrl ? `Wypisz się: ${input.unsubscribeUrl}\n\n` : ""}Templify.pl
+kontakt@templify.pl`;
 
   return {
     subject: "1 prosta zasada budżetu, która zmienia wszystko",
@@ -82,6 +84,7 @@ export type DripOfferInput = {
   promoCode: string;
   percentOff: number;
   productsUrl: string;
+  unsubscribeUrl?: string;
 };
 
 export function renderDripOfferEmail(input: DripOfferInput) {
@@ -102,16 +105,17 @@ export function renderDripOfferEmail(input: DripOfferInput) {
         <li>Pakiet 2-3 ebooków — średnio -25% w stosunku do pojedynczych zakupów</li>
         <li>Każdy produkt kupujesz z natychmiastowym dostępem, a obsługa klienta odpowiada w 1 dzień roboczy</li>
       </ul>
-      <p style="margin:24px 0 0;font-size:13px;color:${MUTED};">Kod ważny przez 7 dni. Bez „kruczków". Bez auto-odnowienia.</p>
+      <p style="margin:24px 0 0;font-size:13px;color:${MUTED};">Kod działa, dopóki kampania jest aktywna. Bez auto-odnowienia i bez ukrytej subskrypcji.</p>
     `,
+    input.unsubscribeUrl,
   );
 
-  const text = `Twój kod: ${input.promoCode} (-${input.percentOff}% na pierwszy zakup, ważny 7 dni)
+  const text = `Twój kod: ${input.promoCode} (-${input.percentOff}% na pierwszy zakup)
 
 Otwórz katalog: ${input.productsUrl}
 
-Templify
-ptwgadmin@gmail.com`;
+${input.unsubscribeUrl ? `Wypisz się: ${input.unsubscribeUrl}\n\n` : ""}Templify.pl
+kontakt@templify.pl`;
 
   return {
     subject: `Tylko dla Ciebie: -${input.percentOff}% na pierwszy ebook`,

@@ -2,6 +2,10 @@ import "server-only";
 
 import type Stripe from "stripe";
 
+import { sendEmail } from "@/lib/email/client";
+import { renderRefundConfirmationEmail } from "@/lib/email/templates";
+import { formatOrderNumber } from "@/lib/format";
+import { getCanonicalUrl } from "@/lib/seo";
 import { getStripeServerClient } from "@/lib/stripe";
 import {
   isFullyRefunded,
@@ -84,7 +88,7 @@ export async function reconcileStripeRefund(
       p_fully_refunded: fullyRefunded,
       p_event_id: options.eventId ?? null,
       p_event_type: options.eventType ?? "refund.created",
-    })
+    } as never)
     .maybeSingle();
 
   if (error) {
@@ -128,6 +132,34 @@ export async function reconcileStripeRefund(
         }),
       );
     }
+  }
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("email, user_id, created_at, refund_amount")
+    .eq("id", data.order_id)
+    .maybeSingle();
+  if (order?.email) {
+    const message = renderRefundConfirmationEmail({
+      orderNumber: formatOrderNumber(data.order_id, order.created_at),
+      amount: order.refund_amount ?? toStoredCurrencyAmount(charge.amount_refunded),
+      fullyRefunded,
+      ordersUrl: getCanonicalUrl(`/konto/zamowienia/${data.order_id}`),
+    });
+    await sendEmail({
+      to: order.email,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      tags: [
+        { name: "type", value: "refund-confirmation" },
+        { name: "order_id", value: data.order_id },
+      ],
+      messageKey: `refund-confirmation:${refund.id}:${fullyRefunded ? "full" : "partial"}`,
+      messageType: "refund-confirmation",
+      recipientUserId: order.user_id,
+      orderId: data.order_id,
+    });
   }
 
   return {

@@ -321,6 +321,12 @@ test.describe("komercyjne przepływy zalogowanego użytkownika", () => {
     await page.goto("/admin/ustawienia");
     await expect(page.locator("body")).not.toContainText(/bestseller/i);
 
+    await page.goto("/admin/maile");
+    await expect(
+      page.getByRole("heading", { name: "Historia i ponowienia" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/maile$/);
+
     const removedReviewsRoute = await page.goto("/admin/recenzje");
     expect(removedReviewsRoute?.status()).toBe(404);
 

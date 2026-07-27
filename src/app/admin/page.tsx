@@ -16,6 +16,7 @@ import type { ComponentType } from "react";
 import { AdminRevenueDashboard } from "@/components/admin/admin-revenue-dashboard";
 import { AdminTrends } from "@/components/admin/admin-trends";
 import { getMissingLaunchCriticalEnv } from "@/lib/env";
+import { getEmailOperationsSnapshot } from "@/lib/email/operations";
 import { formatAdminDate } from "@/lib/format";
 import {
   getAdminDashboardSnapshot,
@@ -34,11 +35,12 @@ const ACTIVITY_ICONS: Record<string, ComponentType<ActivityIconProps>> = {
 
 export default async function AdminDashboardPage() {
   const missingLaunchEnv = getMissingLaunchCriticalEnv();
-  const [snapshot, activity, trends, revenueSnapshot] = await Promise.all([
+  const [snapshot, activity, trends, revenueSnapshot, emailSnapshot] = await Promise.all([
     getAdminDashboardSnapshot(),
     getAdminRecentActivity(12),
     getAdminTrendsSnapshot(30),
     getAdminRevenueSnapshot(30),
+    getEmailOperationsSnapshot(200),
   ]);
 
   const heroCards = [
@@ -157,6 +159,31 @@ export default async function AdminDashboardPage() {
           );
         })}
       </section>
+
+      {emailSnapshot.attentionCount > 0 ? (
+        <Link
+          href="/admin/maile?filter=uwaga"
+          className="surface-panel flex flex-col gap-3 border-amber-500/40 bg-amber-500/8 p-5 transition hover:border-amber-500/60 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-500">
+              <Mail className="size-4" />
+            </span>
+            <div>
+              <p className="font-semibold text-foreground">
+                {emailSnapshot.attentionCount} wiadomości wymaga uwagi
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {emailSnapshot.criticalAttentionCount} dotyczy zakupu, płatności
+                albo zwrotu. Sprawdź błąd lub wyślij wiadomość ponownie.
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-2 text-sm text-foreground">
+            Otwórz kolejkę <ArrowUpRight className="size-4" />
+          </span>
+        </Link>
+      ) : null}
 
       <AdminTrends daily={trends.daily} topProducts={trends.topProducts} />
 

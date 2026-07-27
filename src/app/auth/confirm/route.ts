@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { normalizeAuthRedirectPath } from "@/lib/auth-url";
 import { env } from "@/lib/env";
 import {
   isValidRecoveryTokenHash,
@@ -12,12 +14,27 @@ import type { Database } from "@/types/database.types";
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const tokenHash = url.searchParams.get("token_hash");
-  const type = url.searchParams.get("type");
-  const failure = new URL("/reset-hasla/potwierdz", url.origin);
+  const requestedType = url.searchParams.get("type");
+  const type: EmailOtpType | null =
+    requestedType === "recovery" ||
+    requestedType === "signup" ||
+    requestedType === "magiclink" ||
+    requestedType === "email_change"
+      ? requestedType
+      : null;
+  const isRecovery = type === "recovery";
+  const failure = new URL(
+    isRecovery
+      ? "/reset-hasla/potwierdz"
+      : type === "email_change"
+        ? "/potwierdz-email"
+        : "/aktywuj-konto",
+    url.origin,
+  );
   failure.searchParams.set("error", "invalid_or_expired");
 
   if (
-    type !== "recovery" ||
+    !type ||
     !isValidRecoveryTokenHash(tokenHash) ||
     !env.supabaseUrl ||
     !env.supabasePublishableKey
@@ -25,7 +42,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(failure);
   }
 
-  const success = NextResponse.redirect(new URL("/reset-hasla", url.origin));
+  const destination = isRecovery
+    ? "/reset-hasla"
+    : normalizeAuthRedirectPath(url.searchParams.get("next") ?? "/konto");
+  const success = NextResponse.redirect(new URL(destination, url.origin));
   const supabase = createServerClient<Database>(
     env.supabaseUrl,
     env.supabasePublishableKey,
@@ -44,7 +64,7 @@ export async function GET(request: NextRequest) {
   );
 
   const { error } = await supabase.auth.verifyOtp({
-    type: "recovery",
+    type,
     token_hash: tokenHash!,
   });
 
@@ -56,13 +76,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(failure);
   }
 
-  success.cookies.set(PASSWORD_RECOVERY_COOKIE, "1", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: PASSWORD_RECOVERY_MAX_AGE_SECONDS,
-  });
+  if (isRecovery) {
+    success.cookies.set(PASSWORD_RECOVERY_COOKIE, "1", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: PASSWORD_RECOVERY_MAX_AGE_SECONDS,
+    });
+  }
 
   return success;
 }

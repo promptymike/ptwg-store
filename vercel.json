@@ -13,6 +13,14 @@
     {
       "path": "/api/cron/reconcile-stripe-orders",
       "schedule": "15 3 * * *"
+    },
+    {
+      "path": "/api/cron/email-outbox",
+      "schedule": "25 2 * * *"
+    },
+    {
+      "path": "/api/cron/account-deletion",
+      "schedule": "17 3 * * *"
     }
   ]
 }

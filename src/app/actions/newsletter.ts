@@ -6,6 +6,10 @@ import { z } from "zod";
 import { sendEmail } from "@/lib/email/client";
 import { renderNewsletterWelcomeEmail } from "@/lib/email/newsletter-templates";
 import { env } from "@/lib/env";
+import {
+  buildNewsletterUnsubscribeUrl,
+  newsletterUnsubscribeHeaders,
+} from "@/lib/newsletter/unsubscribe";
 import { getCanonicalUrl } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
 import { consumeRateLimit, getClientAddress } from "@/lib/rate-limit";
@@ -86,22 +90,25 @@ export async function subscribeToNewsletterAction(
   // Upsert by email so re-submitting an existing address is a no-op rather
   // than a duplicate-key error. unsubscribed_at gets reset so a previously
   // unsubscribed person can opt back in.
-  const { error: upsertError } = await supabase
+  const consentedAt = new Date().toISOString();
+  const { data: subscriber, error: upsertError } = await supabase
     .from("newsletter_subscribers")
     .upsert(
       {
         email: parsed.data.email,
         source: parsed.data.source,
         consent: true,
-        consented_at: new Date().toISOString(),
+        consented_at: consentedAt,
         consent_version: NEWSLETTER_CONSENT_VERSION,
         user_id: user?.id ?? null,
         unsubscribed_at: null,
       },
       { onConflict: "email" },
-    );
+    )
+    .select("id, unsubscribe_token")
+    .single();
 
-  if (upsertError) {
+  if (upsertError || !subscriber) {
     return {
       status: "error",
       message: "Nie udało się zapisać. Spróbuj ponownie za chwilę.",
@@ -128,6 +135,9 @@ export async function subscribeToNewsletterAction(
     const message = renderNewsletterWelcomeEmail({
       sampleUrl,
       sampleTitle: sampleProduct?.name,
+      unsubscribeUrl: buildNewsletterUnsubscribeUrl(
+        subscriber.unsubscribe_token,
+      ),
     });
     await sendEmail({
       to: parsed.data.email,
@@ -138,6 +148,10 @@ export async function subscribeToNewsletterAction(
         { name: "type", value: "newsletter-welcome" },
         { name: "source", value: parsed.data.source.replace(/[^a-zA-Z0-9_-]/g, "_") },
       ],
+      headers: newsletterUnsubscribeHeaders(subscriber.unsubscribe_token),
+      messageKey: `newsletter-welcome:${subscriber.id}:${consentedAt}`,
+      messageType: "newsletter-welcome",
+      recipientUserId: user?.id ?? null,
     });
   } catch (error) {
     console.warn("[newsletter] welcome send failed", error);

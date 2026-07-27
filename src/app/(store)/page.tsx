@@ -75,7 +75,7 @@ export default async function HomePage() {
       {
         "@type": "ContactPoint",
         contactType: "customer support",
-        email: "ptwgadmin@gmail.com",
+        email: "kontakt@templify.pl",
         availableLanguage: ["Polish"],
       },
     ],

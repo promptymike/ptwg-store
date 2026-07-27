@@ -33,9 +33,9 @@ export default function GiftSuccessPage() {
             Sprawdź folder spam / oferty. Jeśli dalej brak — napisz na{" "}
             <a
               className="text-primary underline-offset-4 hover:underline"
-              href="mailto:ptwgadmin@gmail.com"
+              href="mailto:kontakt@templify.pl"
             >
-              ptwgadmin@gmail.com
+              kontakt@templify.pl
             </a>
             , odsyłamy kod ręcznie.
           </p>

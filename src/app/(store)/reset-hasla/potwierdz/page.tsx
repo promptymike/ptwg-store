@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { TokenConfirmationButton } from "@/components/auth/token-confirmation-button";
 import { Button } from "@/components/ui/button";
 import { isValidRecoveryTokenHash } from "@/lib/password-recovery";
 
@@ -46,13 +47,11 @@ export default async function ConfirmResetPage({
         </div>
 
         {!hasError ? (
-          <form action="/auth/confirm" method="get">
-            <input type="hidden" name="token_hash" value={tokenHash} />
-            <input type="hidden" name="type" value="recovery" />
-            <Button type="submit" size="lg" className="w-full">
-              Potwierdź i ustaw nowe hasło
-            </Button>
-          </form>
+          <TokenConfirmationButton
+            tokenHash={tokenHash}
+            type="recovery"
+            label="Potwierdź i ustaw nowe hasło"
+          />
         ) : (
           <Button
             size="lg"

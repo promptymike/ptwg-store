@@ -1960,7 +1960,7 @@ export async function updateSiteSettingsAction(formData: FormData) {
       businessAddress: parseNullableString(formData.get("businessAddress")) ?? "",
       businessPhone: parseNullableString(formData.get("businessPhone")) ?? "",
       supportEmail:
-        parseNullableString(formData.get("supportEmail")) ?? "ptwgadmin@gmail.com",
+        parseNullableString(formData.get("supportEmail")) ?? "kontakt@templify.pl",
     });
 
     if (!parsed.success) {

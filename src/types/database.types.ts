@@ -1,4 +1,4 @@
-export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
@@ -12,33 +12,53 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          anonymized_subject: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          created_at: string
+          email: string
+          id: string
+          reason: string | null
+          requested_at: string
+          scheduled_for: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          anonymized_subject?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          reason?: string | null
+          requested_at?: string
+          scheduled_for?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          anonymized_subject?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          reason?: string | null
+          requested_at?: string
+          scheduled_for?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admin_allowlist: {
         Row: {
           created_at: string
@@ -537,6 +557,135 @@ export type Database = {
           },
         ]
       }
+      email_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          delivered_at: string | null
+          expires_at: string | null
+          headers: Json
+          html_body: string
+          id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          max_attempts: number
+          message_key: string
+          message_type: string
+          next_attempt_at: string
+          order_id: string | null
+          provider_event_at: string | null
+          recipient_email: string
+          recipient_user_id: string | null
+          reply_to: string | null
+          resend_email_id: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+          support_request_id: string | null
+          tags: Json
+          text_body: string | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          expires_at?: string | null
+          headers?: Json
+          html_body: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          max_attempts?: number
+          message_key: string
+          message_type: string
+          next_attempt_at?: string
+          order_id?: string | null
+          provider_event_at?: string | null
+          recipient_email: string
+          recipient_user_id?: string | null
+          reply_to?: string | null
+          resend_email_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject: string
+          support_request_id?: string | null
+          tags?: Json
+          text_body?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          delivered_at?: string | null
+          expires_at?: string | null
+          headers?: Json
+          html_body?: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          max_attempts?: number
+          message_key?: string
+          message_type?: string
+          next_attempt_at?: string
+          order_id?: string | null
+          provider_event_at?: string | null
+          recipient_email?: string
+          recipient_user_id?: string | null
+          reply_to?: string | null
+          resend_email_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          support_request_id?: string | null
+          tags?: Json
+          text_body?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_outbox_support_request_id_fkey"
+            columns: ["support_request_id"]
+            isOneToOne: false
+            referencedRelation: "support_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_webhook_events: {
+        Row: {
+          event_type: string
+          id: string
+          payload: Json
+          processed_at: string
+          provider_event_id: string
+          resend_email_id: string | null
+        }
+        Insert: {
+          event_type: string
+          id?: string
+          payload: Json
+          processed_at?: string
+          provider_event_id: string
+          resend_email_id?: string | null
+        }
+        Update: {
+          event_type?: string
+          id?: string
+          payload?: Json
+          processed_at?: string
+          provider_event_id?: string
+          resend_email_id?: string | null
+        }
+        Relationships: []
+      }
       faq_items: {
         Row: {
           answer: string
@@ -641,6 +790,77 @@ export type Database = {
           },
         ]
       }
+      inbound_emails: {
+        Row: {
+          attachments: Json
+          created_at: string
+          headers: Json
+          html_body: string | null
+          id: string
+          message_id: string | null
+          processed_at: string | null
+          processing_error: string | null
+          processing_status: string
+          provider_event_id: string
+          recipients: string[]
+          resend_email_id: string
+          sender_email: string
+          sender_name: string | null
+          subject: string
+          support_request_id: string | null
+          text_body: string | null
+          updated_at: string
+        }
+        Insert: {
+          attachments?: Json
+          created_at?: string
+          headers?: Json
+          html_body?: string | null
+          id?: string
+          message_id?: string | null
+          processed_at?: string | null
+          processing_error?: string | null
+          processing_status?: string
+          provider_event_id: string
+          recipients?: string[]
+          resend_email_id: string
+          sender_email: string
+          sender_name?: string | null
+          subject?: string
+          support_request_id?: string | null
+          text_body?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attachments?: Json
+          created_at?: string
+          headers?: Json
+          html_body?: string | null
+          id?: string
+          message_id?: string | null
+          processed_at?: string | null
+          processing_error?: string | null
+          processing_status?: string
+          provider_event_id?: string
+          recipients?: string[]
+          resend_email_id?: string
+          sender_email?: string
+          sender_name?: string | null
+          subject?: string
+          support_request_id?: string | null
+          text_body?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbound_emails_support_request_id_fkey"
+            columns: ["support_request_id"]
+            isOneToOne: false
+            referencedRelation: "support_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_items: {
         Row: {
           created_at: string
@@ -738,6 +958,7 @@ export type Database = {
           id: string
           resend_contact_id: string | null
           source: string
+          unsubscribe_token: string
           unsubscribed_at: string | null
           updated_at: string
           user_id: string | null
@@ -751,6 +972,7 @@ export type Database = {
           id?: string
           resend_contact_id?: string | null
           source?: string
+          unsubscribe_token?: string
           unsubscribed_at?: string | null
           updated_at?: string
           user_id?: string | null
@@ -764,6 +986,7 @@ export type Database = {
           id?: string
           resend_contact_id?: string | null
           source?: string
+          unsubscribe_token?: string
           unsubscribed_at?: string | null
           updated_at?: string
           user_id?: string | null
@@ -830,11 +1053,16 @@ export type Database = {
           created_at: string
           currency: string
           digital_delivery_consent_at: string | null
+          dispute_resolved_at: string | null
+          dispute_status: string | null
+          disputed_at: string | null
           email: string
           id: string
           landing_page: string | null
           order_bump_discount_amount: number
           order_bump_product_id: string | null
+          payment_failed_at: string | null
+          payment_failure_reason: string | null
           referrer: string | null
           refund_amount: number | null
           refund_reason: string | null
@@ -842,13 +1070,14 @@ export type Database = {
           status: Database["public"]["Enums"]["order_status"]
           stripe_checkout_session_id: string | null
           stripe_customer_id: string | null
+          stripe_dispute_id: string | null
           stripe_payment_intent_id: string | null
           stripe_refund_id: string | null
           subtotal: number
           terms_version: string | null
           total: number
           updated_at: string
-          user_id: string
+          user_id: string | null
           utm_campaign: string | null
           utm_content: string | null
           utm_medium: string | null
@@ -861,11 +1090,16 @@ export type Database = {
           created_at?: string
           currency?: string
           digital_delivery_consent_at?: string | null
+          dispute_resolved_at?: string | null
+          dispute_status?: string | null
+          disputed_at?: string | null
           email: string
           id?: string
           landing_page?: string | null
           order_bump_discount_amount?: number
           order_bump_product_id?: string | null
+          payment_failed_at?: string | null
+          payment_failure_reason?: string | null
           referrer?: string | null
           refund_amount?: number | null
           refund_reason?: string | null
@@ -873,13 +1107,14 @@ export type Database = {
           status?: Database["public"]["Enums"]["order_status"]
           stripe_checkout_session_id?: string | null
           stripe_customer_id?: string | null
+          stripe_dispute_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_refund_id?: string | null
           subtotal?: number
           terms_version?: string | null
           total?: number
           updated_at?: string
-          user_id: string
+          user_id?: string | null
           utm_campaign?: string | null
           utm_content?: string | null
           utm_medium?: string | null
@@ -892,11 +1127,16 @@ export type Database = {
           created_at?: string
           currency?: string
           digital_delivery_consent_at?: string | null
+          dispute_resolved_at?: string | null
+          dispute_status?: string | null
+          disputed_at?: string | null
           email?: string
           id?: string
           landing_page?: string | null
           order_bump_discount_amount?: number
           order_bump_product_id?: string | null
+          payment_failed_at?: string | null
+          payment_failure_reason?: string | null
           referrer?: string | null
           refund_amount?: number | null
           refund_reason?: string | null
@@ -904,13 +1144,14 @@ export type Database = {
           status?: Database["public"]["Enums"]["order_status"]
           stripe_checkout_session_id?: string | null
           stripe_customer_id?: string | null
+          stripe_dispute_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_refund_id?: string | null
           subtotal?: number
           terms_version?: string | null
           total?: number
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
           utm_campaign?: string | null
           utm_content?: string | null
           utm_medium?: string | null
@@ -1310,6 +1551,27 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limit_buckets: {
+        Row: {
+          key_hash: string
+          request_count: number
+          scope: string
+          window_started_at: string
+        }
+        Insert: {
+          key_hash: string
+          request_count?: number
+          scope: string
+          window_started_at?: string
+        }
+        Update: {
+          key_hash?: string
+          request_count?: number
+          scope?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       review_request_sends: {
         Row: {
           email: string
@@ -1654,14 +1916,14 @@ export type Database = {
     Functions: {
       apply_stripe_refund: {
         Args: {
-          p_event_id: string | null
-          p_event_type: string | null
+          p_event_id: string
+          p_event_type: string
           p_fully_refunded: boolean
           p_payment_intent_id: string
           p_refund_amount: number
           p_refund_id: string
-          p_refund_reason: string | null
-          p_refunded_at: string | null
+          p_refund_reason: string
+          p_refunded_at: string
         }
         Returns: {
           order_id: string
@@ -1684,30 +1946,30 @@ export type Database = {
       }
       fulfill_stripe_checkout_order: {
         Args: {
-          p_coupon_code: string | null
-          p_coupon_discount_amount: number | null
+          p_coupon_code: string
+          p_coupon_discount_amount: number
           p_currency: string
-          p_digital_delivery_consent_at: string | null
+          p_digital_delivery_consent_at: string
           p_email: string
-          p_event_id: string | null
+          p_event_id: string
           p_event_type: string
           p_items: Json
-          p_landing_page: string | null
-          p_order_bump_discount_amount: number | null
-          p_order_bump_product_id: string | null
-          p_referrer: string | null
+          p_landing_page: string
+          p_order_bump_discount_amount: number
+          p_order_bump_product_id: string
+          p_referrer: string
           p_stripe_checkout_session_id: string
-          p_stripe_customer_id: string | null
-          p_stripe_payment_intent_id: string | null
+          p_stripe_customer_id: string
+          p_stripe_payment_intent_id: string
           p_subtotal: number
-          p_terms_version: string | null
+          p_terms_version: string
           p_total: number
           p_user_id: string
-          p_utm_campaign: string | null
-          p_utm_content: string | null
-          p_utm_medium: string | null
-          p_utm_source: string | null
-          p_utm_term: string | null
+          p_utm_campaign: string
+          p_utm_content: string
+          p_utm_medium: string
+          p_utm_source: string
+          p_utm_term: string
         }
         Returns: {
           order_id: string
@@ -1864,9 +2126,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       blog_post_status: ["draft", "published", "archived"],

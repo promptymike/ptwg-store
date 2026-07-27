@@ -3107,7 +3107,7 @@ export async function getSiteSettingsSnapshot() {
     businessName: "",
     businessAddress: "",
     businessPhone: "",
-    supportEmail: "ptwgadmin@gmail.com",
+    supportEmail: "kontakt@templify.pl",
   };
 
   if (!hasSupabaseEnv()) {

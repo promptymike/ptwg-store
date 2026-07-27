@@ -18,7 +18,7 @@ function escape(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-function wrap(title: string, body: string) {
+function wrap(title: string, body: string, unsubscribeUrl?: string) {
   return `<!doctype html>
 <html lang="pl">
   <head>
@@ -40,7 +40,7 @@ function wrap(title: string, body: string) {
           <tr><td style="padding:28px 32px 8px;">${body}</td></tr>
           <tr><td style="padding:24px 32px;border-top:1px solid ${BORDER};color:${MUTED};font-size:12px;">
             Dostajesz tę wiadomość, bo zapisałaś/eś się na newsletter Templify.<br/>
-            Nie chcesz więcej? Odpowiedz „WYPISZ" i wykreślimy Cię w 24h.
+            ${unsubscribeUrl ? `<a href="${escape(unsubscribeUrl)}" style="color:${ACCENT};">Wypisz się jednym kliknięciem</a>` : "Możesz w każdej chwili wycofać zgodę."}
           </td></tr>
         </table>
       </td></tr>
@@ -53,6 +53,7 @@ type WelcomeInput = {
   /** Optional sample preview deep link to surface as a "spróbuj próbkę" CTA. */
   sampleUrl?: string;
   sampleTitle?: string;
+  unsubscribeUrl?: string;
 };
 
 export function renderNewsletterWelcomeEmail(input: WelcomeInput = {}) {
@@ -73,13 +74,14 @@ export function renderNewsletterWelcomeEmail(input: WelcomeInput = {}) {
       </p>
       <p style="margin:0 0 8px;font-size:15px;">Co znajdziesz w newsletterze:</p>
       <ul style="margin:0 0 16px;padding-left:18px;color:${MUTED};font-size:14px;">
-        <li>1 króciutki insight tygodniowo (na 90 sek.)</li>
+        <li>Krótkie, praktyczne wskazówki wysyłane nie częściej niż raz w tygodniu</li>
         <li>Wczesny dostęp do nowych ebooków + zniżka -15% na start</li>
         <li>Zero spamu — tylko realne, użyteczne treści</li>
       </ul>
       ${sampleBlock}
-      <p style="margin:24px 0 0;font-size:13px;color:${MUTED};">Jeśli kiedyś chcesz przestać dostawać te wiadomości, po prostu odpowiedz „WYPISZ" — to wystarczy.</p>
+      <p style="margin:24px 0 0;font-size:13px;color:${MUTED};">${input.unsubscribeUrl ? `<a href="${escape(input.unsubscribeUrl)}" style="color:${ACCENT};">Wypisz się z newslettera</a> — bez logowania i dodatkowych pytań.` : "Zgodę możesz wycofać w każdej chwili."}</p>
     `,
+    input.unsubscribeUrl,
   );
 
   const text = `Cześć i dzięki, że jesteś z nami!
@@ -87,12 +89,12 @@ export function renderNewsletterWelcomeEmail(input: WelcomeInput = {}) {
 Templify to praktyczne ebooki i planery: finanse, zdrowie, macierzyństwo, produktywność.
 
 Co znajdziesz w newsletterze:
-- 1 króciutki insight tygodniowo
+- Krótkie wskazówki, nie częściej niż raz w tygodniu
 - Wczesny dostęp do nowych ebooków + -15% na start
 - Zero spamu
 
-${input.sampleUrl ? `Bezpłatna próbka: ${input.sampleUrl}\n\n` : ""}Templify
-ptwgadmin@gmail.com
+${input.sampleUrl ? `Bezpłatna próbka: ${input.sampleUrl}\n\n` : ""}${input.unsubscribeUrl ? `Wypisz się: ${input.unsubscribeUrl}\n\n` : ""}Templify.pl
+kontakt@templify.pl
 `;
 
   return {

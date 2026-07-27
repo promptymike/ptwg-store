@@ -472,7 +472,7 @@ export const faqItems: FaqItem[] = [
     id: "faq-07",
     question: "Co jeśli produkt nie działa albo jest niezgodny z opisem?",
     answer:
-      "Zgłoś reklamację przez formularz w sekcji Pomoc albo na ptwgadmin@gmail.com — rozpatrujemy ją maksymalnie w 14 dni. Dostaniesz numer zgłoszenia i możesz na bieżąco śledzić jego status.",
+      "Zgłoś reklamację przez formularz w sekcji Pomoc albo na kontakt@templify.pl — rozpatrujemy ją maksymalnie w 14 dni. Dostaniesz numer zgłoszenia i możesz na bieżąco śledzić jego status.",
   },
   {
     id: "faq-08",
@@ -509,7 +509,7 @@ export const legalPages: ContentPage[] = [
     title: "Kontakt",
     description: "Skontaktuj się z zespołem Templify.",
     body:
-      "Masz pytania dotyczące zamówień, dostępu do biblioteki albo współpracy? Napisz do nas na adres ptwgadmin@gmail.com — odpisujemy w ciągu jednego dnia roboczego.",
+      "Masz pytania dotyczące zamówień, dostępu do biblioteki albo współpracy? Napisz do nas na adres kontakt@templify.pl — odpisujemy w ciągu jednego dnia roboczego.",
   },
 ];
 

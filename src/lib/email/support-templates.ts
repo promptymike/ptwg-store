@@ -119,7 +119,7 @@ function wrap(title: string, body: string) {
             <tr>
               <td style="padding:24px 32px;border-top:1px solid ${BORDER};color:${MUTED};font-size:12px;">
                 Templify — interaktywne planery i ebooki dla codziennego życia.<br/>
-                Obsługa klienta i reklamacje: <a href="mailto:ptwgadmin@gmail.com" style="color:${ACCENT};text-decoration:none;">ptwgadmin@gmail.com</a>
+                Obsługa klienta i reklamacje: <a href="mailto:kontakt@templify.pl" style="color:${ACCENT};text-decoration:none;">kontakt@templify.pl</a>
               </td>
             </tr>
           </table>
@@ -203,7 +203,7 @@ Twoja wiadomość:
 ${input.message}
 
 Zespół Templify
-ptwgadmin@gmail.com`;
+kontakt@templify.pl`;
 
   return { subject, html, text };
 }
@@ -253,7 +253,7 @@ ${statusLabel ? `Status: ${statusLabel}${input.newStatus ? ` — ${supportStatus
 Pełna historia zgłoszenia: ${input.trackingUrl}
 
 Zespół Templify
-ptwgadmin@gmail.com`;
+kontakt@templify.pl`;
 
   return { subject, html, text };
 }

@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
+import { sendEmail } from "@/lib/email/client";
+import { renderPaymentFailedEmail } from "@/lib/email/templates";
 import { env, getMissingStripeWebhookEnv } from "@/lib/env";
 import { getStripeServerClient } from "@/lib/stripe";
 import { fulfillCheckoutSession } from "@/lib/stripe/fulfillment";
 import { fulfillGiftPurchase } from "@/lib/stripe/gift-fulfillment";
 import { reconcileStripeRefund } from "@/lib/stripe/refunds";
+import { getCanonicalUrl } from "@/lib/seo";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
@@ -170,10 +174,62 @@ export async function POST(request: Request) {
 
   if (event.type === "checkout.session.async_payment_failed") {
     const session = event.data.object as Stripe.Checkout.Session;
-    console.warn("[stripe-webhook] asynchronous payment failed", {
-      eventId: event.id,
-      sessionId: session.id,
-    });
+    const email =
+      session.customer_details?.email ??
+      session.customer_email ??
+      session.metadata?.user_email;
+    if (email) {
+      const message = renderPaymentFailedEmail({
+        retryUrl: getCanonicalUrl("/koszyk"),
+      });
+      await sendEmail({
+        to: email,
+        subject: message.subject,
+        html: message.html,
+        text: message.text,
+        tags: [{ name: "type", value: "payment-failed" }],
+        messageKey: `payment-failed:${session.id}`,
+        messageType: "payment-failed",
+        recipientUserId: session.metadata?.user_id ?? null,
+      });
+    }
+    console.warn(
+      JSON.stringify({
+        level: "warn",
+        message: "stripe_async_payment_failed",
+        eventId: event.id,
+        sessionId: session.id,
+      }),
+    );
+  }
+
+  if (
+    event.type === "charge.dispute.created" ||
+    event.type === "charge.dispute.closed"
+  ) {
+    const dispute = event.data.object as Stripe.Dispute;
+    const paymentIntentId =
+      typeof dispute.payment_intent === "string"
+        ? dispute.payment_intent
+        : dispute.payment_intent?.id;
+    const supabase = createSupabaseAdminClient();
+    if (paymentIntentId && supabase) {
+      await supabase
+        .from("orders")
+        .update({
+          stripe_dispute_id: dispute.id,
+          dispute_status: dispute.status,
+          disputed_at:
+            event.type === "charge.dispute.created"
+              ? new Date(dispute.created * 1000).toISOString()
+              : undefined,
+          dispute_resolved_at:
+            event.type === "charge.dispute.closed"
+              ? new Date().toISOString()
+              : undefined,
+        })
+        .eq("stripe_payment_intent_id", paymentIntentId);
+    }
   }
 
   if (event.type === "refund.created" || event.type === "refund.updated") {

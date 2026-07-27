@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/email/client";
 import { renderCartAbandonmentEmail } from "@/lib/email/cart-abandonment-template";
 import { env } from "@/lib/env";
+import {
+  buildNewsletterUnsubscribeUrl,
+  newsletterUnsubscribeHeaders,
+} from "@/lib/newsletter/unsubscribe";
 import { sendPushToUser } from "@/lib/push";
 import { getCanonicalUrl } from "@/lib/seo";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -123,12 +127,19 @@ async function handleCron(request: Request) {
     .select("id, email")
     .in("id", finalCandidates);
 
+  const { data: marketingSubscribers } = await supabase
+    .from("newsletter_subscribers")
+    .select("user_id, email, unsubscribe_token")
+    .in("user_id", finalCandidates)
+    .eq("consent", true)
+    .is("unsubscribed_at", null);
+  const marketingByUser = new Map(
+    (marketingSubscribers ?? [])
+      .filter((subscriber) => subscriber.user_id)
+      .map((subscriber) => [subscriber.user_id!, subscriber]),
+  );
+
   const cartUrl = getCanonicalUrl("/koszyk");
-  const emailContent = renderCartAbandonmentEmail({
-    cartUrl,
-    promoCode: PROMO_CODE,
-    percentOff: PROMO_PERCENT_OFF,
-  });
 
   let emailSent = 0;
   let pushSent = 0;
@@ -136,25 +147,43 @@ async function handleCron(request: Request) {
   for (const profile of profiles ?? []) {
     if (!profile.email) continue;
 
-    const emailResult = await sendEmail({
-      to: profile.email,
-      subject: emailContent.subject,
-      html: emailContent.html,
-      text: emailContent.text,
-      tags: [{ name: "type", value: "cart-abandonment" }],
-    });
-    if (!emailResult.skipped && !("error" in emailResult)) {
-      emailSent += 1;
-      await supabase.from("cart_abandonment_sends").insert({
-        user_id: profile.id,
-        email: profile.email,
-        channel: "email",
+    const marketingSubscriber = marketingByUser.get(profile.id);
+    if (marketingSubscriber) {
+      const unsubscribeUrl = buildNewsletterUnsubscribeUrl(
+        marketingSubscriber.unsubscribe_token,
+      );
+      const emailContent = renderCartAbandonmentEmail({
+        cartUrl,
+        promoCode: PROMO_CODE,
+        percentOff: PROMO_PERCENT_OFF,
+        unsubscribeUrl,
       });
+      const emailResult = await sendEmail({
+        to: marketingSubscriber.email,
+        subject: emailContent.subject,
+        html: emailContent.html,
+        text: emailContent.text,
+        tags: [{ name: "type", value: "cart-abandonment" }],
+        headers: newsletterUnsubscribeHeaders(
+          marketingSubscriber.unsubscribe_token,
+        ),
+        messageKey: `cart-abandonment:${profile.id}:${windowStart.slice(0, 10)}`,
+        messageType: "cart-abandonment",
+        recipientUserId: profile.id,
+      });
+      if (!emailResult.skipped && !emailResult.error) {
+        emailSent += 1;
+        await supabase.from("cart_abandonment_sends").insert({
+          user_id: profile.id,
+          email: marketingSubscriber.email,
+          channel: "email",
+        });
+      }
     }
 
     const pushResult = await sendPushToUser(profile.id, {
       title: "Twój koszyk wciąż czeka",
-      body: `Wróć i dokończ zakup — kod ${PROMO_CODE} daje −${PROMO_PERCENT_OFF}% na 48h.`,
+      body: `Wróć i dokończ zakup — kod ${PROMO_CODE} daje −${PROMO_PERCENT_OFF}%, gdy kampania jest aktywna.`,
       url: "/koszyk",
       tag: "cart-abandonment",
     });

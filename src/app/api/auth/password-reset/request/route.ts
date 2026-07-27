@@ -131,6 +131,9 @@ export async function POST(request: Request) {
       { name: "type", value: "password-reset" },
       { name: "recipient", value: emailDigest },
     ],
+    messageKey: `password-reset:${emailDigest}:${createHash("sha256").update(data.properties.hashed_token).digest("hex").slice(0, 16)}`,
+    messageType: "password-reset",
+    expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
   });
 
   if (sent.skipped || sent.error) {

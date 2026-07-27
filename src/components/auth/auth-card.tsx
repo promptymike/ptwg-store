@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAuthCallbackUrl, normalizeAuthRedirectPath } from "@/lib/auth-url";
 import { getMissingSupabaseEnv } from "@/lib/env";
-import { CURRENT_TERMS_VERSION } from "@/lib/legal-readiness";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { loginSchema, registerSchema } from "@/lib/validations/auth";
 
@@ -113,7 +112,7 @@ export function AuthCard({
       console.warn("Auth missing env:", getMissingSupabaseEnv().join(", "));
       setFeedback({
         message:
-          "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę lub napisz na ptwgadmin@gmail.com.",
+          "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę lub napisz na kontakt@templify.pl.",
         tone: "error",
       });
       return;
@@ -160,30 +159,28 @@ export function AuthCard({
       return;
     }
 
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      return;
-    }
-
     setIsResending(true);
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email,
-        options: {
-          emailRedirectTo: getAuthCallbackUrl(nextPath),
-        },
+      const response = await fetch("/api/auth/resend-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, nextPath }),
       });
-
-      if (error) {
-        const { message } = categorizeAuthError(error);
-        setFeedback({ message, tone: "error" });
+      const payload = (await response.json().catch(() => null)) as
+        | { message?: string }
+        | null;
+      if (!response.ok) {
+        setFeedback({
+          message: payload?.message ?? "Nie udało się wysłać linku.",
+          tone: "error",
+        });
         return;
       }
 
       setFeedback({
         message:
-          "Wysłaliśmy nowy link aktywacyjny. Sprawdź skrzynkę (także folder Spam).",
+          payload?.message ??
+          "Jeśli konto oczekuje na aktywację, wysłaliśmy nowy link.",
         tone: "success",
       });
     } catch (error) {
@@ -202,13 +199,13 @@ export function AuthCard({
   async function handleSubmit() {
     setFeedback(null);
 
-    const supabase = createSupabaseBrowserClient();
+    const supabase = mode === "login" ? createSupabaseBrowserClient() : null;
 
-    if (!supabase) {
+    if (mode === "login" && !supabase) {
       console.warn("Auth missing env:", getMissingSupabaseEnv().join(", "));
       setFeedback({
         message:
-          "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę lub napisz na ptwgadmin@gmail.com.",
+          "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę lub napisz na kontakt@templify.pl.",
         tone: "error",
       });
       return;
@@ -218,6 +215,7 @@ export function AuthCard({
 
     try {
       if (mode === "login") {
+        if (!supabase) return;
         const result = loginSchema.safeParse({ email, password });
 
         if (!result.success) {
@@ -266,34 +264,35 @@ export function AuthCard({
         return;
       }
 
-      const { data, error } = await supabase.auth.signUp({
-        email: result.data.email,
-        password: result.data.password,
-        options: {
-          data: {
-            full_name: result.data.fullName,
-            terms_accepted_at: new Date().toISOString(),
-            terms_version: CURRENT_TERMS_VERSION,
-            privacy_notice_acknowledged_at: new Date().toISOString(),
-          },
-          emailRedirectTo: getAuthCallbackUrl(nextPath),
-        },
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: result.data.email,
+          password: result.data.password,
+          fullName: result.data.fullName,
+          acceptedTerms: true,
+          nextPath,
+        }),
       });
-
-      if (error) {
-        const { message } = categorizeAuthError(error);
-        setFeedback({ message, tone: "error" });
-        return;
-      }
-
-      if (data.session) {
-        redirectAfterAuth(nextPath);
+      const payload = (await response.json().catch(() => null)) as
+        | { message?: string; code?: string }
+        | null;
+      if (!response.ok) {
+        setFeedback({
+          message:
+            payload?.message ??
+            "Nie udało się utworzyć konta. Spróbuj ponownie.",
+          tone: "error",
+          showResend: payload?.code === "user_already_registered",
+        });
         return;
       }
 
       setFeedback({
         message:
-          "Konto zostało utworzone. Sprawdź skrzynkę e-mail i kliknij w link aktywacyjny, aby zalogować się po raz pierwszy.",
+          payload?.message ??
+          "Konto zostało utworzone. Sprawdź skrzynkę i kliknij link aktywacyjny.",
         tone: "success",
       });
     } catch (error) {

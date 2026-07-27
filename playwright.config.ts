@@ -3,7 +3,7 @@ import { loadEnvConfig } from '@next/env';
 
 loadEnvConfig(process.cwd());
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3000';
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
 const usesExternalServer = Boolean(process.env.PLAYWRIGHT_BASE_URL);
 const vercelAuthCookie = process.env.PLAYWRIGHT_VERCEL_AUTH_COOKIE;
 const vercelCookieSeparator = vercelAuthCookie?.indexOf('=') ?? -1;

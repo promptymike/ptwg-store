@@ -90,7 +90,7 @@ export async function submitSupportRequestAction(
     return {
       status: "error",
       message:
-        "Formularz jest chwilowo niedostępny. Napisz do nas bezpośrednio: ptwgadmin@gmail.com.",
+        "Formularz jest chwilowo niedostępny. Napisz do nas bezpośrednio: kontakt@templify.pl.",
     };
   }
 
@@ -106,7 +106,7 @@ export async function submitSupportRequestAction(
       order_ref: orderRef || null,
       message,
     })
-    .select("ticket_number, public_token")
+    .select("id, ticket_number, public_token")
     .single();
 
   if (error || !created) {
@@ -114,7 +114,7 @@ export async function submitSupportRequestAction(
     return {
       status: "error",
       message:
-        "Nie udało się zapisać zgłoszenia. Spróbuj ponownie albo napisz na ptwgadmin@gmail.com.",
+        "Nie udało się zapisać zgłoszenia. Spróbuj ponownie albo napisz na kontakt@templify.pl.",
     };
   }
 
@@ -136,6 +136,9 @@ export async function submitSupportRequestAction(
       text: notification.text,
       replyTo: email,
       tags: [{ name: "type", value: "support-notification" }],
+      messageKey: `support-notification:${created.id}`,
+      messageType: "support-notification",
+      supportRequestId: created.id,
     }),
     sendEmail({
       to: email,
@@ -143,6 +146,10 @@ export async function submitSupportRequestAction(
       html: ack.html,
       text: ack.text,
       tags: [{ name: "type", value: "support-ack" }],
+      messageKey: `support-ack:${created.id}`,
+      messageType: "support-ack",
+      recipientUserId: user?.id ?? null,
+      supportRequestId: created.id,
     }),
   ]).catch((error) => {
     console.error("[support] email send failed", {
@@ -202,7 +209,7 @@ export async function lookupSupportRequestAction(
   if (!supabase) {
     return {
       status: "error",
-      message: "Sprawdzanie statusu jest chwilowo niedostępne. Napisz na ptwgadmin@gmail.com.",
+      message: "Sprawdzanie statusu jest chwilowo niedostępne. Napisz na kontakt@templify.pl.",
     };
   }
 
@@ -218,7 +225,7 @@ export async function lookupSupportRequestAction(
     return {
       status: "error",
       message:
-        "Sprawdzanie statusu jest chwilowo niedostępne. Spróbuj ponownie albo napisz na ptwgadmin@gmail.com.",
+        "Sprawdzanie statusu jest chwilowo niedostępne. Spróbuj ponownie albo napisz na kontakt@templify.pl.",
     };
   }
 

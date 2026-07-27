@@ -1,31 +1,42 @@
-import "dotenv/config";
 import Stripe from "stripe";
-import fs from "node:fs";
 
-const env = Object.fromEntries(
-  fs
-    .readFileSync(".env.vercel.tmp", "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => {
-      const idx = line.indexOf("=");
-      const key = line.slice(0, idx);
-      let value = line.slice(idx + 1);
-      if (value.startsWith('"') && value.endsWith('"')) {
-        value = value.slice(1, -1);
-      }
-      return [key, value];
-    }),
-);
-
-const sk = env.STRIPE_SECRET_KEY;
-if (!sk) throw new Error("STRIPE_SECRET_KEY missing in .env.vercel.tmp");
+const sk = process.env.STRIPE_SECRET_KEY;
+if (!sk) {
+  throw new Error(
+    "STRIPE_SECRET_KEY is missing. Run with `vercel env run -- node scripts/stripe-webhook-setup.mjs ensure` or Node's `--env-file` flag.",
+  );
+}
 
 const stripe = new Stripe(sk);
-const target = "https://templify.pl/api/stripe/webhook";
-const events = ["checkout.session.completed"];
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  process.env.NEXT_PUBLIC_APP_URL ??
+  "https://templify.pl";
+const target = `${siteUrl.replace(/\/+$/, "")}/api/stripe/webhook`;
+const events = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
+  "refund.created",
+  "refund.updated",
+  "charge.dispute.created",
+  "charge.dispute.closed",
+];
 
 const action = process.argv[2] ?? "list";
+const account = await stripe.accounts.retrieve();
+const expectedAccount = process.env.STRIPE_ACCOUNT_ID;
+if (expectedAccount && account.id !== expectedAccount) {
+  throw new Error(
+    `Stripe account mismatch: key belongs to ${account.id}, expected ${expectedAccount}.`,
+  );
+}
+if (
+  target === "https://templify.pl/api/stripe/webhook" &&
+  !sk.startsWith("sk_live_")
+) {
+  throw new Error("Refusing to configure templify.pl with a Stripe test key.");
+}
 
 if (action === "list") {
   const list = await stripe.webhookEndpoints.list({ limit: 100 });
@@ -40,15 +51,20 @@ if (action === "list") {
   const match = list.data.find((w) => w.url === target);
   if (match) {
     console.log(`Already exists: ${match.id} (status=${match.status})`);
-    if (
-      JSON.stringify((match.enabled_events ?? []).sort()) !==
-      JSON.stringify(events.slice().sort())
-    ) {
-      console.log("Updating events to:", events);
+    const configured = new Set(match.enabled_events ?? []);
+    const acceptsAll = configured.has("*");
+    const missing = events.filter(
+      (event) => !acceptsAll && !configured.has(event),
+    );
+    if (missing.length > 0) {
+      const merged = [...configured, ...missing];
+      console.log("Adding missing events:", missing);
       const updated = await stripe.webhookEndpoints.update(match.id, {
-        enabled_events: events,
+        enabled_events: merged,
       });
       console.log(`Updated. status=${updated.status}`);
+    } else {
+      console.log("All required events are already configured.");
     }
     console.log(
       "NOTE: secret cannot be re-read from API — keep your existing STRIPE_WEBHOOK_SECRET.",

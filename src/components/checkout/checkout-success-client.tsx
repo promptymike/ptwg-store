@@ -81,7 +81,6 @@ export function CheckoutSuccessClient({
       amount,
       order_total: orderTotal,
       currency: "PLN",
-      email,
       itemCount,
       items: items.map((item) => ({
         productId: item.productId,
@@ -94,7 +93,7 @@ export function CheckoutSuccessClient({
     });
 
     trackedPurchaseRef.current = true;
-  }, [amount, email, itemCount, items, orderId, orderTotal, track]);
+  }, [amount, itemCount, items, orderId, orderTotal, track]);
 
   return (
     <section className="surface-panel space-y-6 p-6 sm:p-8">
@@ -132,7 +131,7 @@ export function CheckoutSuccessClient({
             Potwierdzenie zakupu wysyłamy na adres{" "}
             <span className="font-medium text-foreground">{email}</span>. Jeśli e-mail nie dotrze
             w ciągu kilku minut, sprawdź folder „Oferty” lub napisz do nas na{" "}
-            <span className="text-foreground">ptwgadmin@gmail.com</span>.
+            <span className="text-foreground">kontakt@templify.pl</span>.
           </p>
         </div>
       </div>
