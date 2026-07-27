@@ -73,7 +73,6 @@ type ProductRecord = {
   badge?: string | null;
   status?: string | null;
   pipelineStatus?: string | null;
-  bestseller?: boolean | null;
   featured?: boolean | null;
   sortOrder?: number | null;
   featuredOrder?: number | null;
@@ -490,7 +489,9 @@ export function AdminProductManager({
                             }
                             tone={storefrontReady ? "positive" : "default"}
                           />
-                          {product.badge ? <Chip label={product.badge} tone="warning" /> : null}
+                          {product.badge && product.badge !== "bestseller" ? (
+                            <Chip label={product.badge} tone="warning" />
+                          ) : null}
                         </div>
 
                         <p className="truncate text-sm text-muted-foreground">

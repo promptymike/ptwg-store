@@ -17,7 +17,6 @@ export const ORDER_STATUSES = [
   "Anulowane",
 ] as const;
 export const PRODUCT_BADGES = [
-  "bestseller",
   "new",
   "featured",
   "pack",
@@ -77,7 +76,6 @@ export type Product = {
   badge?: ProductBadge | null;
   status?: ProductStatus;
   pipelineStatus?: ProductPipelineStatus;
-  bestseller?: boolean;
   featured?: boolean;
   coverImageUrl?: string | null;
   hasUploadedCover?: boolean;
@@ -117,14 +115,6 @@ export type Bundle = {
      *  an empty gradient placeholder. */
     coverImageUrl: string | null;
   }>;
-};
-
-export type Testimonial = {
-  id: string;
-  author: string;
-  role: string;
-  quote: string;
-  score: string;
 };
 
 export type FaqItem = {

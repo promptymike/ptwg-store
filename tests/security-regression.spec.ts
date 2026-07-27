@@ -113,15 +113,15 @@ test("Stripe disclosures and digital delivery consent stay visible", async ({
 }) => {
   await page.goto("/podarunek");
   await expect(
-    page.getByText("Dostawa cyfrowa e-mailem", { exact: true }),
+    page.getByText("Dostawa cyfrowa e-mailem", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Dodatkowe opłaty w sklepie", { exact: true }),
+    page.getByText("Dodatkowe opłaty w sklepie", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByRole("checkbox", { name: /Akceptuję Regulamin/ }),
+    page.getByRole("checkbox", { name: /Akceptuję Regulamin/ }).first(),
   ).toBeVisible();
-  await expect(page.getByText(/płacisz przez Stripe/i)).toBeVisible();
+  await expect(page.getByText(/płacisz przez Stripe/i).first()).toBeVisible();
 
   await page.goto("/regulamin");
   await expect(
@@ -132,7 +132,11 @@ test("Stripe disclosures and digital delivery consent stay visible", async ({
       .first(),
   ).toBeVisible();
   await expect(
-    page.getByText(/Dostawa wszystkich Produktów odbywa się wyłącznie cyfrowo/),
+    page
+      .getByText(/Dostawa wszystkich Produktów odbywa się wyłącznie cyfrowo/)
+      .first(),
   ).toBeVisible();
-  await expect(page.getByText("Gwarancja i odpowiedzialność ustawowa")).toBeVisible();
+  await expect(
+    page.getByText("Gwarancja i odpowiedzialność ustawowa").first(),
+  ).toBeVisible();
 });

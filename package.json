@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test:e2e": "playwright test",
     "test:commercial": "playwright test tests/commercial-readiness.spec.ts",
+    "test:commercial:auth": "playwright test tests/commercial-authenticated.spec.ts",
     "test:legacy": "playwright test tests/templify-qa.spec.ts tests/security-regression.spec.ts tests/ui-regression.spec.ts",
     "test:capacity": "node tests/load/commercial-capacity.mjs",
     "quality:commercial": "npm run lint && npm run typecheck && npm run build && npm run test:commercial"

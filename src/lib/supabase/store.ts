@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 
 import {
   CATEGORY_OPTIONS,
+  PRODUCT_BADGES,
   PRODUCT_PIPELINE_STATUSES,
   PRODUCT_STATUSES,
   type Category,
@@ -21,7 +22,6 @@ import {
   legalPages as mockLegalPages,
   products as mockProducts,
   siteSections as mockSiteSections,
-  testimonials as mockTestimonials,
 } from "@/data/mock-store";
 import { getInteractivePlanner } from "@/data/interactive-planners";
 import {
@@ -465,7 +465,7 @@ async function mapProductRow(
   const isImagePath = (path: string) =>
     /\.(png|jpe?g|webp|avif|gif)$/i.test(path);
 
-  // Cover URLs are needed by EVERY storefront card (homepage bestsellers,
+  // Cover URLs are needed by EVERY storefront card (homepage highlights,
   // /produkty, wishlist, library), not just the product detail page. Resolving
   // them only when `includeAssets` was set caused the whole homepage to fall
   // back to the dynamic /api cover even when admins had uploaded real artwork
@@ -556,9 +556,12 @@ async function mapProductRow(
     coverImageOpacity,
     includes: normalizeStringList(row.includes),
     heroNote: normalizeText(row.hero_note),
-    badge: (row.badge as ProductBadge | null) ?? null,
+    badge:
+      typeof row.badge === "string" &&
+      PRODUCT_BADGES.includes(row.badge as ProductBadge)
+        ? (row.badge as ProductBadge)
+        : null,
     status: normalizeProductStatus(row.status),
-    bestseller: normalizeBoolean(row.bestseller),
     featured: normalizeBoolean(row.featured),
     coverImageUrl,
     hasUploadedCover: Boolean(coverPath),
@@ -1664,14 +1667,14 @@ export async function getAdminRevenueSnapshot(
 
 export type AdminActivityEvent = {
   id: string;
-  type: "order" | "review" | "subscriber" | "blog";
+  type: "order" | "subscriber" | "blog";
   title: string;
   detail: string;
   href: string;
   createdAt: string;
 };
 
-// Returns the latest activity across orders / reviews / subscribers / blog
+// Returns the latest activity across orders / subscribers / blog
 // publishes, merged into one timeline so the admin dashboard has a single
 // "what happened lately" widget instead of four sub-widgets.
 export async function getAdminRecentActivity(
@@ -1682,17 +1685,10 @@ export async function getAdminRecentActivity(
 
   const events: AdminActivityEvent[] = [];
 
-  const [orders, reviews, subscribers, posts] = await Promise.all([
+  const [orders, subscribers, posts] = await Promise.all([
     supabase
       .from("orders")
       .select("id, email, total, created_at")
-      .order("created_at", { ascending: false })
-      .limit(8),
-    supabase
-      .from("product_reviews")
-      .select(
-        "id, rating, status, created_at, products(name), profiles(full_name, email)",
-      )
       .order("created_at", { ascending: false })
       .limit(8),
     supabase
@@ -1714,27 +1710,6 @@ export async function getAdminRecentActivity(
       title: `Zamówienie ${formatCurrency(row.total)}`,
       detail: row.email,
       href: `/admin/zamowienia`,
-      createdAt: row.created_at,
-    });
-  }
-
-  type ReviewRow = {
-    id: string;
-    rating: number;
-    status: string;
-    created_at: string;
-    products: { name: string } | { name: string }[] | null;
-    profiles: { full_name: string | null; email: string } | null;
-  };
-  for (const row of (reviews.data ?? []) as ReviewRow[]) {
-    const product = Array.isArray(row.products) ? row.products[0] : row.products;
-    const author = row.profiles?.full_name ?? row.profiles?.email ?? "Anonim";
-    events.push({
-      id: `review-${row.id}`,
-      type: "review",
-      title: `${row.rating}★ ${row.status === "pending" ? "(do moderacji)" : row.status === "approved" ? "(opublikowana)" : "(odrzucona)"}`,
-      detail: `${author} → ${product?.name ?? "produkt"}`,
-      href: "/admin/recenzje",
       createdAt: row.created_at,
     });
   }
@@ -1826,10 +1801,6 @@ export async function getFaqSnapshot() {
         }
       : faq,
   );
-}
-
-export async function getTestimonialsSnapshot() {
-  return [];
 }
 
 export async function getContentPageBySlug(slug: string) {
@@ -2296,8 +2267,6 @@ export async function getAdminDashboardSnapshot() {
       revenueRaw: 0,
       contentCount: 0,
       adminCount: 0,
-      pendingReviewCount: 0,
-      approvedReviewCount: 0,
       subscriberCount: 0,
       blogPublishedCount: 0,
       bundleCount: 0,
@@ -2315,8 +2284,6 @@ export async function getAdminDashboardSnapshot() {
       { data: totals, error: totalsError },
       { count: contentCount },
       { count: adminCount },
-      { count: pendingReviewCount },
-      { count: approvedReviewCount },
       { count: subscriberCount },
       { count: blogPublishedCount },
       { count: bundleCount },
@@ -2345,14 +2312,6 @@ export async function getAdminDashboardSnapshot() {
         .from("admin_allowlist")
         .select("*", { count: "exact", head: true })
         .eq("is_active", true),
-      supabase
-        .from("product_reviews")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "pending"),
-      supabase
-        .from("product_reviews")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "approved"),
       supabase
         .from("newsletter_subscribers")
         .select("*", { count: "exact", head: true })
@@ -2386,8 +2345,6 @@ export async function getAdminDashboardSnapshot() {
       revenueRaw: revenueTotal,
       contentCount: normalizeInteger(contentCount),
       adminCount: normalizeInteger(adminCount),
-      pendingReviewCount: normalizeInteger(pendingReviewCount),
-      approvedReviewCount: normalizeInteger(approvedReviewCount),
       subscriberCount: normalizeInteger(subscriberCount),
       blogPublishedCount: normalizeInteger(blogPublishedCount),
       bundleCount: normalizeInteger(bundleCount),
@@ -2406,8 +2363,6 @@ export async function getAdminDashboardSnapshot() {
       revenueRaw: 0,
       contentCount: 0,
       adminCount: 0,
-      pendingReviewCount: 0,
-      approvedReviewCount: 0,
       subscriberCount: 0,
       blogPublishedCount: 0,
       bundleCount: 0,
@@ -3044,11 +2999,6 @@ export async function getAdminContentSnapshot() {
         sortOrder: index,
         isPublished: true,
       })),
-      testimonials: mockTestimonials.map((testimonial, index) => ({
-        ...testimonial,
-        sortOrder: index,
-        isPublished: true,
-      })),
       pages: mockLegalPages.map((page) => ({
         ...page,
         id: page.slug,
@@ -3058,7 +3008,7 @@ export async function getAdminContentSnapshot() {
     };
   }
 
-  const [{ data: sections }, { data: faqs }, { data: testimonials }, { data: pages }] =
+  const [{ data: sections }, { data: faqs }, { data: pages }] =
     await Promise.all([
       supabase
         .from("site_sections")
@@ -3066,10 +3016,6 @@ export async function getAdminContentSnapshot() {
       supabase
         .from("faq_items")
         .select("id, question, answer, sort_order, is_published")
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("testimonials")
-        .select("id, author, role, quote, score, sort_order, is_published")
         .order("sort_order", { ascending: true }),
       supabase
         .from("content_pages")
@@ -3097,15 +3043,6 @@ export async function getAdminContentSnapshot() {
       answer: faq.answer,
       sortOrder: faq.sort_order,
       isPublished: faq.is_published,
-    })),
-    testimonials: (testimonials ?? []).map((testimonial) => ({
-      id: testimonial.id,
-      author: testimonial.author,
-      role: testimonial.role,
-      quote: testimonial.quote,
-      score: Number(testimonial.score).toFixed(1),
-      sortOrder: testimonial.sort_order,
-      isPublished: testimonial.is_published,
     })),
     pages: (pages ?? []).map((page) => ({
       id: page.id,

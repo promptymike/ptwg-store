@@ -13,7 +13,7 @@ type AdminContentPageProps = {
 export default async function AdminContentPage({
   searchParams,
 }: AdminContentPageProps) {
-  const [{ sections, faqs, testimonials, pages, error }, status] = await Promise.all([
+  const [{ sections, faqs, pages, error }, status] = await Promise.all([
     getAdminContentSnapshot(),
     searchParams,
   ]);
@@ -29,13 +29,12 @@ export default async function AdminContentPage({
         <EmptyState
           badge="Content"
           title="Nie udało się pobrać treści storefrontu"
-          description="Sprawdź tabele `site_sections`, `faq_items`, `testimonials` i `content_pages` w Supabase."
+          description="Sprawdź tabele `site_sections`, `faq_items` i `content_pages` w Supabase."
         />
       ) : (
         <AdminContentManager
           sections={sections}
           faqs={faqs}
-          testimonials={testimonials}
           pages={pages}
         />
       )}

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentProfile } from "@/lib/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 const MAX_REQUEST_BYTES = 4_250_000;
@@ -19,9 +19,12 @@ const feedbackSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
+  const profile = await getCurrentProfile();
+  if (!profile) {
     return NextResponse.json({ error: "Zaloguj się, aby wysłać zgłoszenie." }, { status: 401 });
+  }
+  if (!profile.is_tester) {
+    return NextResponse.json({ error: "Ten formularz jest dostępny tylko dla testerów." }, { status: 403 });
   }
 
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
       const bytes = Buffer.from(match[2], "base64");
       if (bytes.byteLength <= MAX_SCREENSHOT_BYTES) {
         const extension = match[1] === "image/png" ? "png" : match[1] === "image/webp" ? "webp" : "jpg";
-        screenshotPath = `${user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+        screenshotPath = `${profile.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
         const { error } = await admin.storage.from("tester-feedback").upload(screenshotPath, bytes, { contentType: match[1], upsert: false });
         if (error) screenshotPath = null;
       }
@@ -55,7 +58,7 @@ export async function POST(request: Request) {
   }
 
   const { error } = await admin.from("tester_feedback").insert({
-    user_id: user.id,
+    user_id: profile.id,
     category: body.category,
     message: body.message,
     page_url: body.pageUrl,

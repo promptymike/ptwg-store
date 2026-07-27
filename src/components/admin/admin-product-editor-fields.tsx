@@ -53,7 +53,6 @@ type ProductRecord = {
   badge?: string | null;
   status?: string | null;
   pipelineStatus?: string | null;
-  bestseller?: boolean | null;
   featured?: boolean | null;
   sortOrder?: number | null;
   featuredOrder?: number | null;
@@ -96,7 +95,6 @@ type ProductFormState = {
   accent: string;
   coverGradient: string;
   coverImageOpacity: number;
-  bestseller: boolean;
   featured: boolean;
   isActive: boolean;
 };
@@ -111,7 +109,6 @@ type GradientPreset = {
 
 const BADGE_OPTIONS: Array<{ value: "" | ProductBadge; label: string }> = [
   { value: "", label: "Brak" },
-  { value: "bestseller", label: "Bestseller" },
   { value: "new", label: "Nowość" },
   { value: "featured", label: "Featured" },
   { value: "pack", label: "Pakiet" },
@@ -248,7 +245,7 @@ function getInitialFormState(
     tags: safeStringArray(product?.tags).join(", "),
     includes: safeStringArray(product?.includes).join("\n"),
     salesLabel: safeText(product?.salesLabel),
-    badge: safeText(product?.badge),
+    badge: product?.badge === "bestseller" ? "" : safeText(product?.badge),
     status: (product?.status as ProductStatus | undefined) ?? "draft",
     pipelineStatus: (product?.pipelineStatus as ProductPipelineStatus | undefined) ?? "working",
     pages: safeNumberString(product?.pages, "0"),
@@ -262,7 +259,6 @@ function getInitialFormState(
       typeof product?.coverImageOpacity === "number"
         ? normalizeCoverImageOpacity(product.coverImageOpacity)
         : DEFAULT_COVER_IMAGE_OPACITY,
-    bestseller: product?.bestseller === true,
     featured: product?.featured === true,
     isActive: product?.isActive !== false,
   };
@@ -750,7 +746,7 @@ export function AdminProductEditorFields({
                   </option>
                 ))}
               </select>
-              <HelperText>Mały wyróżnik na karcie produktu: bestseller, nowość, featured lub pakiet.</HelperText>
+              <HelperText>Mały wyróżnik na karcie produktu: nowość, featured lub pakiet.</HelperText>
             </label>
 
             <label className="space-y-2 xl:col-span-2">
@@ -1012,17 +1008,7 @@ export function AdminProductEditorFields({
                 name="storefrontVisibility"
                 value={formState.isActive ? "visible" : "hidden"}
               />
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="flex items-center gap-3 rounded-[1.2rem] border border-border/70 bg-background/60 px-4 py-3 text-sm text-foreground">
-                  <input
-                    name="bestseller"
-                    type="checkbox"
-                    checked={formState.bestseller}
-                    onChange={(event) => updateField("bestseller", event.target.checked)}
-                    className="size-4 accent-[var(--color-primary)]"
-                  />
-                  Bestseller
-                </label>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex items-center gap-3 rounded-[1.2rem] border border-border/70 bg-background/60 px-4 py-3 text-sm text-foreground">
                   <input
                     name="featured"

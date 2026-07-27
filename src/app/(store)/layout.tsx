@@ -59,7 +59,7 @@ export default async function StoreLayout({
           instead and see the product cards work without a modal. */}
       {profileSummary && !profileSummary.isTester ? <StoreOnboardingTour /> : null}
       {profileSummary ? <WishlistSync /> : null}
-      {profileSummary ? <TesterFeedbackWidget /> : null}
+      {profileSummary?.isTester ? <TesterFeedbackWidget /> : null}
       <TestNudge />
       <AffiliateCapture />
       <CampaignAttributionCapture />

@@ -332,7 +332,7 @@ export function parseProductMasterCsv(input: {
       warnings.push("compare_at_price should usually be higher than price.");
     }
     if (badge && !PRODUCT_BADGES.includes(badge as (typeof PRODUCT_BADGES)[number])) {
-      errors.push("badge must be empty, bestseller, new, featured or pack.");
+      errors.push("badge must be empty, new, featured or pack.");
     }
     if (!PRODUCT_STATUSES.includes(status as (typeof PRODUCT_STATUSES)[number])) {
       errors.push("status must be draft, published or archived.");

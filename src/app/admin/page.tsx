@@ -9,7 +9,6 @@ import {
   Package,
   Receipt,
   Sparkles,
-  Star,
   Users,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -29,7 +28,6 @@ type ActivityIconProps = { className?: string };
 
 const ACTIVITY_ICONS: Record<string, ComponentType<ActivityIconProps>> = {
   order: Receipt,
-  review: Star,
   subscriber: Mail,
   blog: NotebookText,
 };
@@ -59,15 +57,6 @@ export default async function AdminDashboardPage() {
       Icon: Users,
       href: "/admin/ustawienia",
       tone: "default" as const,
-    },
-    {
-      label: "Recenzje do moderacji",
-      value: String(snapshot.pendingReviewCount),
-      detail: `${snapshot.approvedReviewCount} opublikowanych`,
-      Icon: Star,
-      href: "/admin/recenzje",
-      tone:
-        snapshot.pendingReviewCount > 0 ? ("warning" as const) : ("default" as const),
     },
     {
       label: "Niepodpięte pliki",
@@ -183,7 +172,7 @@ export default async function AdminDashboardPage() {
           </div>
           {activity.length === 0 ? (
             <p className="rounded-2xl border border-border/70 bg-background/60 p-4 text-sm text-muted-foreground">
-              Tu pojawi się zamówienie / opinia / zapis na newsletter / nowy wpis
+              Tu pojawi się zamówienie / zapis na newsletter / nowy wpis
               z chwilą gdy ktoś coś zrobi w sklepie.
             </p>
           ) : (
@@ -241,15 +230,6 @@ export default async function AdminDashboardPage() {
               >
                 Napisz wpis na blogu
               </Link>
-              {snapshot.pendingReviewCount > 0 ? (
-                <Link
-                  href="/admin/recenzje?status=pending"
-                  className="rounded-[1.2rem] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground transition hover:border-amber-500/50"
-                >
-                  Zmoderuj {snapshot.pendingReviewCount}{" "}
-                  {snapshot.pendingReviewCount === 1 ? "opinię" : "opinii"}
-                </Link>
-              ) : null}
             </div>
           </div>
 

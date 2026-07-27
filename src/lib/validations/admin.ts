@@ -97,7 +97,6 @@ export const productFormSchema = z.object({
     .min(0, "Kolejnosc featured nie moze byc ujemna."),
   tags: z.preprocess(normalizeOptionalString, z.string().optional()),
   includes: z.preprocess(normalizeOptionalString, z.string().optional()),
-  bestseller: z.boolean().optional(),
   featured: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
@@ -147,16 +146,6 @@ export const faqFormSchema = z.object({
   faqId: z.string().uuid("Brak wpisu FAQ.").optional(),
   question: z.string().min(8, "Pytanie jest za krotkie."),
   answer: z.string().min(12, "Odpowiedz jest za krotka."),
-  sortOrder: z.coerce.number().int().min(0, "Sortowanie nie moze byc ujemne."),
-  isPublished: z.boolean().optional(),
-});
-
-export const testimonialFormSchema = z.object({
-  testimonialId: z.string().uuid("Brak opinii.").optional(),
-  author: z.string().min(2, "Podaj autora opinii."),
-  role: z.string().min(2, "Podaj role lub firme."),
-  quote: z.string().min(12, "Cytat jest za krotki."),
-  score: z.coerce.number().min(0).max(5),
   sortOrder: z.coerce.number().int().min(0, "Sortowanie nie moze byc ujemne."),
   isPublished: z.boolean().optional(),
 });

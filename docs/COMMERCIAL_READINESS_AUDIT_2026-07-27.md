@@ -6,11 +6,11 @@ Vercel, prywatność/cookies, bezpieczeństwo, responsywność, testy E2E i capa
 
 ## Werdykt
 
-**Status techniczny: warunkowe GO do soft launchu.** Wersja z commita
-`46a41b2` została przetestowana na chronionym preview, a następnie promowana na
-produkcję jako deployment `dpl_FzHqasVQEhbvXy1NUX1iJ9vePGEr`. Domena
-`https://templify.pl` zwraca `ready: true`, a produkcyjny pakiet E2E przeszedł
-16/16 na desktopie i mobile.
+**Status techniczny: warunkowe GO do soft launchu.** Finalna wersja została
+zbudowana na chronionym preview i wdrożona na produkcję jako deployment
+`dpl_8EF3gz2N4EFBXm4aSRUVkgcUzrEi`. Domena `https://templify.pl` zwraca
+`ready: true`; produkcyjny pakiet anonimowy przeszedł 16/16, a nowy pakiet
+autoryzowany 4/4 na desktopie i mobile.
 
 Przed płatną kampanią pozostają dwie decyzje biznesowe: kontrolowany prawdziwy
 zakup end-to-end oraz potwierdzenie podatkowo-prawne sprzedawcy. Nie są to
@@ -59,6 +59,39 @@ end-to-end po akceptacji kosztu i użyciu wskazanego konta testowego.
 - Politykę cookies powiązano z faktycznym zachowaniem aplikacji.
 - Reporter błędów nie utrwala identyfikatora użytkownika w `localStorage` i nie
   wysyła user-agenta w payloadzie aplikacyjnym.
+- Widget „Zgłoś błąd” jest renderowany wyłącznie użytkownikom z
+  `is_tester = true`.
+- Endpoint zgłoszeń weryfikuje rolę testera również po stronie serwera:
+  zwykły klient otrzymuje 403, więc ukrycie przycisku nie jest jedyną ochroną.
+
+### Konta klienta, administratora i testera
+
+- Dodano `tests/commercial-authenticated.spec.ts`, który tworzy dwa tymczasowe,
+  potwierdzone konta Supabase na każdy profil Playwright.
+- Konto klienta sprawdza: logowanie, profil, pustą bibliotekę, odmowę dostępu do
+  admina, koszyk, checkout, prefill e-maila, wymaganą zgodę dostawy cyfrowej,
+  ochronę API oraz wylogowanie.
+- Konto administratora jest tworzone przez rzeczywisty mechanizm
+  `admin_allowlist`, a nie przez obejście triggera chroniącego pole `role`.
+- To samo konto ma chwilowo `is_tester = true`; test sprawdza panel admina,
+  widget testera, zapis kontrolnego zgłoszenia i jego stan w bazie.
+- Test nie klika finalnego przycisku Stripe i nie obciąża karty.
+- `afterAll` usuwa konta Auth, profile, kontrolne zgłoszenie i tymczasowy wpis
+  allowlisty. Kontrola po testach wykazała 0 kont `codex-audit+` i 0 wpisów
+  allowlisty.
+
+### Usunięcie fikcyjnego social proof
+
+- Usunięto z aplikacji moduł wystawiania i moderacji recenzji, endpoint
+  przypomnień, szablon e-maila, stronę `/admin/recenzje` i zarządzanie
+  testimonials w CMS.
+- Usunięto linki, karty dashboardu, onboarding i szybkie akcje dotyczące
+  recenzji.
+- Usunięto ręczny wybór badge’a i checkboxa „bestseller” z edytora oraz importu
+  Product Master. Historyczne kolumny bazy pozostają dla zgodności migracji,
+  ale nie są eksponowane użytkownikom.
+- Ranking sprzedażowy nadal może powstać wyłącznie z pozycji rzeczywiście
+  zrealizowanych zamówień.
 
 ### Checkout, Stripe i warstwa prawna
 
@@ -98,8 +131,21 @@ npm run lint
 npm run typecheck
 npm run build
 npm run test:commercial
+npm run test:commercial:auth
 npm run test:legacy
 ```
+
+Test autoryzowany jest domyślnie opt-in, ponieważ wykonuje kontrolowane mutacje
+w Supabase. Uruchomienie:
+
+```text
+E2E_CREATE_EPHEMERAL_USER=true npm run test:commercial:auth
+```
+
+W PowerShell należy ustawić zmienną przez
+`$env:E2E_CREATE_EPHEMERAL_USER='true'` przed poleceniem. Test wymaga
+`SUPABASE_SECRET_KEY` lub `SUPABASE_SERVICE_ROLE_KEY` i nigdy nie wypisuje
+sekretu ani hasła konta.
 
 Nowy pakiet `tests/commercial-readiness.spec.ts` wykonuje 16 scenariuszy na
 desktopie 1440 px i mobile 390 px:
@@ -119,9 +165,13 @@ Wynik lokalny:
 - TypeScript: PASS
 - produkcyjny build Next.js z włączoną sprzedażą: PASS
 - nowy pakiet: 16/16 PASS
-- pakiet regresji: 25 PASS, 1 SKIP, 0 FAIL
+- nowy pakiet autoryzowany: 4/4 PASS lokalnie i 4/4 PASS na produkcji
+- pakiet regresji: 23 PASS, 3 warunkowe SKIP, 0 FAIL przy lokalnie wyłączonych
+  zakupach
 - chronione preview: 16/16 PASS
 - produkcja `https://templify.pl`: 16/16 PASS
+- produkcja po testach: 0 odpowiedzi 5xx w logach Vercel
+- Supabase po testach: 0 tymczasowych kont i 0 tymczasowych wpisów allowlisty
 - manualny smoke test: homepage, produkt, koszyk, rejestracja i cookies PASS
 
 Pominięty test jest świadomie warunkowym scenariuszem wymagającym danych, których
@@ -184,5 +234,7 @@ błędów. Test mierzy odczyt homepage, nie wydajność zapisu zamówień ani we
 3. Uruchomić `test:commercial` przeciwko URL preview.
 4. Promować dokładnie ten sam deployment na produkcję.
 5. Uruchomić `test:commercial` przeciwko `https://templify.pl`.
-6. Sprawdzić healthcheck, logi Vercel, webhook Stripe i alerty Supabase.
-7. Wykonać capacity test przed kampanią o istotnie większym ruchu.
+6. Uruchomić opt-in `test:commercial:auth` przeciwko produkcji lub
+   niechronionemu preview i potwierdzić automatyczne sprzątnięcie danych.
+7. Sprawdzić healthcheck, logi Vercel, webhook Stripe i alerty Supabase.
+8. Wykonać capacity test przed kampanią o istotnie większym ruchu.

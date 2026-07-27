@@ -52,7 +52,7 @@ export default async function AdminSettingsPage({
           <article className="rounded-[1.4rem] border border-border/70 bg-background/60 p-5">
             <p className="text-sm font-medium text-foreground">Merchandising</p>
             <p className="mt-2 text-sm text-muted-foreground">
-              Ustaw rekomendowany pakiet i limit bestsellerów na homepage, żeby landing był
+              Ustaw rekomendowany pakiet i limit wyróżnionych produktów na homepage, żeby landing był
               krótszy i bardziej sprzedażowy.
             </p>
           </article>
@@ -136,7 +136,7 @@ export default async function AdminSettingsPage({
               defaultValue={settings.orderBumpProductId}
               className="flex h-12 w-full rounded-2xl border border-border bg-input px-4 text-sm text-foreground"
             >
-              <option value="">Automatycznie: bestseller / featured</option>
+              <option value="">Automatycznie: produkt polecany</option>
               {products.map((product) => (
                 <option key={product.id} value={product.id}>
                   {product.name}

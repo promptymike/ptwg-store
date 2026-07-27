@@ -8,7 +8,7 @@ import {
 const ADMIN_STEPS: OnboardingStep[] = [
   {
     title: "Dashboard — wszystko co dzieje się dziś",
-    body: "Karty z przychodem, subskrybentami, opiniami do moderacji, brakami w katalogu + feed ostatnich zdarzeń. Tu wracasz pierwszą rzeczą rano.",
+    body: "Karty z przychodem, subskrybentami, brakami w katalogu + feed ostatnich zdarzeń. Tu wracasz pierwszą rzeczą rano.",
     href: "/admin",
     hrefLabel: "Otwórz dashboard",
   },
@@ -43,12 +43,6 @@ const ADMIN_STEPS: OnboardingStep[] = [
     hrefLabel: "Otwórz Zamówienia",
   },
   {
-    title: "Recenzje — moderacja opinii",
-    body: "Tylko właściciele produktu mogą napisać opinię (RLS). Filtrujesz po pending / approved / rejected, zatwierdzasz jednym kliknięciem. Opinie zasilają gwiazdki w Google.",
-    href: "/admin/recenzje",
-    hrefLabel: "Otwórz Recenzje",
-  },
-  {
     title: "Newsletter — lista subskrybentów",
     body: "Adresy zapisane przez formularz w stopce + na home. Eksport do CSV jednym kliknięciem (możesz przenieść gdziekolwiek). Welcome email leci automatycznie z linkiem do bezpłatnej próbki.",
     href: "/admin/newsletter",
@@ -81,14 +75,13 @@ const ADMIN_STEPS: OnboardingStep[] = [
 ];
 
 export function AdminOnboardingTour() {
-  // Bumped to v2 so anyone who already saw v1 (without Pakiety / Recenzje
-  // / Newsletter / Blog) gets the refreshed walkthrough exactly once.
+  // Bumped so existing admins also receive the streamlined commercial walkthrough.
   return (
     <OnboardingTour
-      id="admin-tour-v2"
+      id="admin-tour-v3"
       intro={{
         eyebrow: "Witaj w panelu admina",
-        title: "Pokażę Ci panel w 12 krokach",
+        title: "Pokażę Ci panel w 11 krokach",
         body: "Każdy moduł w 1-2 zdaniach — wiedz gdzie co kliknąć. Możesz pominąć w każdej chwili (Esc albo X), samouczek pokazuje się tylko raz.",
       }}
       steps={ADMIN_STEPS}

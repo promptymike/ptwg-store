@@ -1,14 +1,11 @@
 import {
   createContentPageAction,
   createFaqAction,
-  createTestimonialAction,
   deleteContentPageAction,
   deleteFaqAction,
-  deleteTestimonialAction,
   updateContentPageAction,
   updateFaqAction,
   updateSiteSectionAction,
-  updateTestimonialAction,
 } from "@/app/admin/actions";
 import { AdminSubmitButton } from "@/components/admin/admin-submit-button";
 import { Input } from "@/components/ui/input";
@@ -34,16 +31,6 @@ type FaqRecord = {
   isPublished: boolean;
 };
 
-type TestimonialRecord = {
-  id: string;
-  author: string;
-  role: string;
-  quote: string;
-  score: string;
-  sortOrder: number;
-  isPublished: boolean;
-};
-
 type ContentPageRecord = {
   id: string;
   slug: string;
@@ -56,14 +43,12 @@ type ContentPageRecord = {
 type AdminContentManagerProps = {
   sections: SectionRecord[];
   faqs: FaqRecord[];
-  testimonials: TestimonialRecord[];
   pages: ContentPageRecord[];
 };
 
 export function AdminContentManager({
   sections,
   faqs,
-  testimonials,
   pages,
 }: AdminContentManagerProps) {
   return (
@@ -199,77 +184,6 @@ export function AdminContentManager({
                 <input type="hidden" name="faqId" value={faq.id} />
                 <AdminSubmitButton
                   idleLabel="Usuń FAQ"
-                  pendingLabel="Usuwanie..."
-                  variant="destructive"
-                />
-              </form>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="surface-panel space-y-5 p-6">
-        <div className="space-y-2">
-          <h2 className="text-2xl text-foreground">Testimonials</h2>
-          <p className="text-sm text-muted-foreground">
-            Opinie i proof points dla sekcji społecznego dowodu.
-          </p>
-        </div>
-
-        <form action={createTestimonialAction} className="grid gap-4 rounded-[1.4rem] border border-border/70 bg-background/60 p-4 xl:grid-cols-2">
-          <Input name="author" placeholder="Marta" />
-          <Input name="role" placeholder="studio brandingowe" />
-          <Textarea name="quote" className="min-h-24 xl:col-span-2" placeholder="Ta templatyzacja..." />
-          <Input name="score" type="number" step="0.1" min="0" max="5" defaultValue="5.0" />
-          <Input name="sortOrder" type="number" defaultValue="0" />
-          <label className="flex items-center gap-3 rounded-[1.2rem] border border-border/70 bg-background/80 px-4 py-3 text-sm text-foreground xl:col-span-2">
-            <input
-              name="isPublished"
-              type="checkbox"
-              defaultChecked
-              className="size-4 accent-[var(--color-primary)]"
-            />
-            Opublikowane
-          </label>
-          <AdminSubmitButton idleLabel="Dodaj opinię" pendingLabel="Dodawanie..." className="xl:col-span-2" />
-        </form>
-
-        <div className="grid gap-4">
-          {testimonials.map((testimonial) => (
-            <article
-              key={testimonial.id}
-              className="rounded-[1.4rem] border border-border/70 bg-background/60 p-4"
-            >
-              <form action={updateTestimonialAction} className="grid gap-4 xl:grid-cols-2">
-                <input type="hidden" name="testimonialId" value={testimonial.id} />
-                <Input name="author" defaultValue={testimonial.author} />
-                <Input name="role" defaultValue={testimonial.role} />
-                <Textarea
-                  name="quote"
-                  defaultValue={testimonial.quote}
-                  className="min-h-24 xl:col-span-2"
-                />
-                <Input name="score" type="number" step="0.1" min="0" max="5" defaultValue={testimonial.score} />
-                <Input name="sortOrder" type="number" defaultValue={testimonial.sortOrder} />
-                <label className="flex items-center gap-3 rounded-[1.2rem] border border-border/70 bg-background/80 px-4 py-3 text-sm text-foreground xl:col-span-2">
-                  <input
-                    name="isPublished"
-                    type="checkbox"
-                    defaultChecked={testimonial.isPublished}
-                    className="size-4 accent-[var(--color-primary)]"
-                  />
-                  Opublikowane
-                </label>
-                <AdminSubmitButton
-                  idleLabel="Zapisz opinię"
-                  pendingLabel="Zapisywanie..."
-                  className="xl:col-span-2"
-                />
-              </form>
-              <form action={deleteTestimonialAction} className="mt-3">
-                <input type="hidden" name="testimonialId" value={testimonial.id} />
-                <AdminSubmitButton
-                  idleLabel="Usuń opinię"
                   pendingLabel="Usuwanie..."
                   variant="destructive"
                 />

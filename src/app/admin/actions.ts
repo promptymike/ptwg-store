@@ -29,7 +29,6 @@ import {
   previewFormSchema,
   productFormSchema,
   siteSettingsFormSchema,
-  testimonialFormSchema,
 } from "@/lib/validations/admin";
 import { PRODUCT_BADGES, PRODUCT_STATUSES } from "@/types/store";
 
@@ -552,7 +551,6 @@ export async function createProductAction(formData: FormData) {
       featuredOrder: getRequiredString(formData, "featuredOrder"),
       tags: getOptionalString(formData, "tags", { trim: false }),
       includes: getOptionalString(formData, "includes", { trim: false }),
-      bestseller: parseCheckbox(formData.get("bestseller")),
       featured: parseCheckbox(formData.get("featured")),
       isActive: parseStorefrontVisibility(storefrontVisibility),
       storefrontVisibility: storefrontVisibility ?? "visible",
@@ -593,7 +591,7 @@ export async function createProductAction(formData: FormData) {
         featured_order: parsed.data.featured ? parsed.data.featuredOrder : 0,
         tags: parseList(parsed.data.tags),
         includes: parseList(parsed.data.includes),
-        bestseller: parsed.data.bestseller ?? false,
+        bestseller: false,
         featured: parsed.data.featured ?? false,
         is_active:
           parsed.data.status === "published" && (parsed.data.isActive ?? true),
@@ -780,7 +778,6 @@ export async function updateProductAction(formData: FormData) {
       featuredOrder: getRequiredString(formData, "featuredOrder"),
       tags: getOptionalString(formData, "tags", { trim: false }),
       includes: getOptionalString(formData, "includes", { trim: false }),
-      bestseller: parseCheckbox(formData.get("bestseller")),
       featured: parseCheckbox(formData.get("featured")),
       isActive: parseStorefrontVisibility(storefrontVisibility),
       storefrontVisibility: storefrontVisibility ?? "visible",
@@ -848,7 +845,7 @@ export async function updateProductAction(formData: FormData) {
         featured_order: parsed.data.featured ? parsed.data.featuredOrder : 0,
         tags: parseList(parsed.data.tags),
         includes: parseList(parsed.data.includes),
-        bestseller: parsed.data.bestseller ?? false,
+        bestseller: false,
         featured: parsed.data.featured ?? false,
         is_active:
           parsed.data.status === "published" && (parsed.data.isActive ?? true),
@@ -1253,7 +1250,7 @@ export async function importProductMasterAction(formData: FormData) {
           featured_order: badge === "featured" ? 1000 + index : 0,
           tags: [],
           includes: [],
-          bestseller: badge === "bestseller",
+          bestseller: false,
           featured: badge === "featured",
           is_active: row.status === "published",
           cover_path: coverPath,
@@ -1622,133 +1619,6 @@ export async function deleteFaqAction(formData: FormData) {
     redirectType = "error";
     redirectMessage =
       error instanceof Error ? error.message : "Nie udało się usunąć FAQ.";
-  }
-
-  redirectWithMessage(returnPath, redirectType, redirectMessage);
-}
-
-export async function createTestimonialAction(formData: FormData) {
-  let redirectType: "success" | "error" = "success";
-  let redirectMessage = "Opinia została dodana.";
-  const returnPath = "/admin/content";
-
-  try {
-    const { supabase } = await ensureAdmin();
-    const parsed = testimonialFormSchema.safeParse({
-      author: formData.get("author"),
-      role: formData.get("role"),
-      quote: formData.get("quote"),
-      score: formData.get("score"),
-      sortOrder: formData.get("sortOrder"),
-      isPublished: parseCheckbox(formData.get("isPublished")),
-    });
-
-    if (!parsed.success) {
-      throw new Error(parsed.error.issues[0]?.message ?? "Niepoprawne dane opinii.");
-    }
-
-    const { error } = await supabase.from("testimonials").insert({
-      author: parsed.data.author,
-      role: parsed.data.role,
-      quote: parsed.data.quote,
-      score: parsed.data.score,
-      sort_order: parsed.data.sortOrder,
-      is_published: parsed.data.isPublished ?? false,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    revalidatePath(returnPath);
-    revalidateStorefront();
-  } catch (error) {
-    redirectType = "error";
-    redirectMessage =
-      error instanceof Error ? error.message : "Nie udało się dodać opinii.";
-  }
-
-  redirectWithMessage(returnPath, redirectType, redirectMessage);
-}
-
-export async function updateTestimonialAction(formData: FormData) {
-  let redirectType: "success" | "error" = "success";
-  let redirectMessage = "Opinia została zaktualizowana.";
-  const returnPath = "/admin/content";
-
-  try {
-    const { supabase } = await ensureAdmin();
-    const parsed = testimonialFormSchema.safeParse({
-      testimonialId: formData.get("testimonialId"),
-      author: formData.get("author"),
-      role: formData.get("role"),
-      quote: formData.get("quote"),
-      score: formData.get("score"),
-      sortOrder: formData.get("sortOrder"),
-      isPublished: parseCheckbox(formData.get("isPublished")),
-    });
-
-    if (!parsed.success || !parsed.data.testimonialId) {
-      throw new Error(
-        parsed.error?.issues[0]?.message ?? "Niepoprawne dane opinii.",
-      );
-    }
-
-    const { error } = await supabase
-      .from("testimonials")
-      .update({
-        author: parsed.data.author,
-        role: parsed.data.role,
-        quote: parsed.data.quote,
-        score: parsed.data.score,
-        sort_order: parsed.data.sortOrder,
-        is_published: parsed.data.isPublished ?? false,
-      })
-      .eq("id", parsed.data.testimonialId);
-
-    if (error) {
-      throw error;
-    }
-
-    revalidatePath(returnPath);
-    revalidateStorefront();
-  } catch (error) {
-    redirectType = "error";
-    redirectMessage =
-      error instanceof Error ? error.message : "Nie udało się zaktualizować opinii.";
-  }
-
-  redirectWithMessage(returnPath, redirectType, redirectMessage);
-}
-
-export async function deleteTestimonialAction(formData: FormData) {
-  let redirectType: "success" | "error" = "success";
-  let redirectMessage = "Opinia została usunięta.";
-  const returnPath = "/admin/content";
-
-  try {
-    const { supabase } = await ensureAdmin();
-    const testimonialId = formData.get("testimonialId");
-
-    if (typeof testimonialId !== "string" || !testimonialId) {
-      throw new Error("Brak identyfikatora opinii.");
-    }
-
-    const { error } = await supabase
-      .from("testimonials")
-      .delete()
-      .eq("id", testimonialId);
-
-    if (error) {
-      throw error;
-    }
-
-    revalidatePath(returnPath);
-    revalidateStorefront();
-  } catch (error) {
-    redirectType = "error";
-    redirectMessage =
-      error instanceof Error ? error.message : "Nie udało się usunąć opinii.";
   }
 
   redirectWithMessage(returnPath, redirectType, redirectMessage);

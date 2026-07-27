@@ -8,7 +8,6 @@ import {
   type Product,
   type SiteSectionContent,
   type StoreStat,
-  type Testimonial,
 } from "@/types/store";
 
 export const products: Product[] = [
@@ -38,7 +37,6 @@ export const products: Product[] = [
     ],
     heroNote: "Pieniądze pod kontrolą w 30 dni",
     badge: "featured",
-    bestseller: false,
     featured: true,
   },
   {
@@ -68,7 +66,6 @@ export const products: Product[] = [
     ],
     heroNote: "Ciąża, poród, połóg — wszystko w jednym miejscu",
     badge: "featured",
-    bestseller: false,
     featured: true,
   },
   {
@@ -126,7 +123,6 @@ export const products: Product[] = [
     ],
     heroNote: "Planer zaprojektowany pod ADHD — bez pułapek",
     badge: "featured",
-    bestseller: false,
     featured: true,
   },
   {
@@ -156,7 +152,6 @@ export const products: Product[] = [
     ],
     heroNote: "Czas to Twój najcenniejszy zasób",
     badge: "featured",
-    bestseller: false,
   },
   {
     id: "template-06",
@@ -435,8 +430,6 @@ export const siteSections: SiteSectionContent[] = [
       "Krótkie odpowiedzi. Spokojny ton. Konkrety zamiast komplikacji.",
   },
 ];
-
-export const testimonials: Testimonial[] = [];
 
 export const faqItems: FaqItem[] = [
   {
