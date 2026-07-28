@@ -13,6 +13,10 @@ import { ViewTransition } from "@/components/ui/view-transition";
 import { formatCurrency } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
 import { getCoverImageOverlayOpacity } from "@/lib/product";
+import {
+  getProductBadgeLabel,
+  shouldShowProductPageCount,
+} from "@/lib/product-display";
 import { getCanonicalUrl, safeJsonLd } from "@/lib/seo";
 import {
   getFaqSnapshot,
@@ -124,6 +128,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     getOwnedProductIds(user?.id ?? null),
   ]);
   const hasOwnedAccess = Boolean(ownedAccess);
+  const productBadgeLabel = getProductBadgeLabel(product.badge);
+  const libraryActivityLabel = ownedAccess?.updateLabel ?? null;
+  const showPageCount = shouldShowProductPageCount(
+    product.pages,
+    product.format,
+  );
   const ownedDownloadHref =
     hasOwnedAccess && ownedAccess?.filePath
       ? `/api/library/${product.id}/download`
@@ -273,28 +283,29 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               ) : null}
 
               <div className="relative flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between gap-3">
+                <div
+                  className="flex flex-wrap items-center gap-2"
+                  data-testid="product-hero-badges"
+                >
                   <Badge
                     className={`border-0 bg-stone-950/85 font-semibold uppercase tracking-[0.18em] text-stone-50 backdrop-blur-sm`}
                   >
                     {product.category}
                   </Badge>
-                  <div className="flex items-center gap-2">
-                    {hasOwnedAccess ? (
-                      <Badge
-                        variant="outline"
-                        className="border-stone-950/20 bg-stone-50/95 text-stone-900"
-                      >
-                        Kupione
-                      </Badge>
-                    ) : null}
+                  {hasOwnedAccess ? (
                     <Badge
                       variant="outline"
-                      className="border-stone-950/15 bg-stone-50/95 font-semibold text-stone-900"
+                      className="border-stone-950/20 bg-stone-50/95 text-stone-900"
                     >
-                      {product.format}
+                      Kupione
                     </Badge>
-                  </div>
+                  ) : null}
+                  <Badge
+                    variant="outline"
+                    className="max-w-full border-stone-950/15 bg-stone-50/95 font-semibold text-stone-900"
+                  >
+                    {product.format}
+                  </Badge>
                 </div>
 
                 {isUploadedCover ? (
@@ -321,17 +332,20 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               <span className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-muted-foreground">
                 {product.format}
               </span>
-              <span className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-muted-foreground">
-                {product.pages} stron
-              </span>
-              {product.badge ? (
-                <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-primary">
-                  {product.badge}
+              {showPageCount ? (
+                <span className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-muted-foreground">
+                  {product.pages} stron
                 </span>
               ) : null}
-              {ownedAccess?.updateLabel ? (
+              {productBadgeLabel &&
+              productBadgeLabel !== libraryActivityLabel ? (
+                <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-primary">
+                  {productBadgeLabel}
+                </span>
+              ) : null}
+              {libraryActivityLabel ? (
                 <span className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-foreground">
-                  {ownedAccess.updateLabel}
+                  {libraryActivityLabel}
                 </span>
               ) : null}
             </div>

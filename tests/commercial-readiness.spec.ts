@@ -4,6 +4,11 @@ import {
   type APIRequestContext,
 } from "@playwright/test";
 
+import {
+  getProductBadgeLabel,
+  shouldShowProductPageCount,
+} from "../src/lib/product-display";
+
 type PublicProduct = {
   id: string;
   slug: string;
@@ -129,6 +134,41 @@ test("cena i identyfikator produktu są spójne od bazy do koszyka", async ({
   expect(cart[0]?.productId).toBe(product.id);
   expect(cart[0]?.product.id).toBe(product.id);
   expect(cart[0]?.product.price).toBe(product.price);
+});
+
+test("metadane produktu nie pokazują technicznych kodów ani fałszywej liczby stron", () => {
+  expect(getProductBadgeLabel("new")).toBe("Nowość");
+  expect(getProductBadgeLabel("featured")).toBe("Polecane");
+  expect(getProductBadgeLabel("pack")).toBe("Pakiet");
+  expect(shouldShowProductPageCount(0, "Interaktywny planer")).toBe(false);
+  expect(shouldShowProductPageCount(12, "Interaktywny planer")).toBe(false);
+  expect(shouldShowProductPageCount(35, "Dostęp online + PDF")).toBe(true);
+});
+
+test("etykiety karty produktu mieszczą się także na telefonie", async ({
+  page,
+}) => {
+  await page.goto("/produkty");
+  const productLinks = page.locator('a[href^="/produkty/"]');
+  const productLinkCount = await productLinks.count();
+  test.skip(
+    productLinkCount === 0,
+    "Lokalne środowisko nie ma podłączonego katalogu produktów",
+  );
+  const productHref = await productLinks.first().getAttribute("href");
+  expect(productHref).toBeTruthy();
+
+  await page.goto(productHref!);
+
+  await expect(page.getByTestId("product-hero-badges")).toBeVisible();
+  await expect(page.getByText("new", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("featured", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("pack", { exact: true })).toHaveCount(0);
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test("pakiety nie udają posiadanych i zawierają realne pozycje", async ({
