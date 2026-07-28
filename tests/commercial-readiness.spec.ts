@@ -261,8 +261,10 @@ test("publiczny healthcheck jest minimalny, a operacje uprzywilejowane chronione
 
   const checkout = await request.post("/api/checkout", { data: { items: [] } });
   if (payload.purchasesEnabled === false) {
+    expect(payload.ready).toBe(false);
     expect(checkout.status()).toBe(503);
   } else {
+    expect(payload.ready).toBe(true);
     expect(checkout.status()).toBe(401);
   }
 

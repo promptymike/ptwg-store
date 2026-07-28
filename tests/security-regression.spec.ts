@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+import { siteSettingsFormSchema } from "@/lib/validations/admin";
+
+const validSiteSettings = {
+  recommendedBundleId: "11111111-1111-4111-8111-111111111111",
+  homepageFeaturedLimit: 6,
+  orderBumpEnabled: true,
+  orderBumpPercentOff: 20,
+  businessName: "Paweł Tokarski",
+  businessAddress: "Bukowińska 17/110, 02-703 Warszawa",
+  businessPhone: "+48 506 710 360",
+  supportEmail: "kontakt@templify.pl",
+};
+
+test("admin cannot clear seller identity and disable checkout", () => {
+  expect(siteSettingsFormSchema.safeParse(validSiteSettings).success).toBe(true);
+
+  for (const field of ["businessName", "businessAddress", "businessPhone"] as const) {
+    expect(
+      siteSettingsFormSchema.safeParse({
+        ...validSiteSettings,
+        [field]: "",
+      }).success,
+    ).toBe(false);
+  }
+});
+
 test("global security headers and auth redirects stay hardened", async ({
   request,
 }) => {

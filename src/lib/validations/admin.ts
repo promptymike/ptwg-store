@@ -195,8 +195,16 @@ export const siteSettingsFormSchema = z.object({
     .int()
     .min(1, "Rabat order bump musi byc wiekszy od zera.")
     .max(80, "Rabat order bump jest za duzy."),
-  businessName: z.string().max(120, "Imie i nazwisko jest zbyt dlugie.").optional(),
-  businessAddress: z.string().max(240, "Adres jest zbyt dlugi.").optional(),
+  businessName: z
+    .string()
+    .trim()
+    .min(3, "Podaj imie i nazwisko sprzedawcy.")
+    .max(120, "Imie i nazwisko jest zbyt dlugie."),
+  businessAddress: z
+    .string()
+    .trim()
+    .min(8, "Podaj pelny adres sprzedawcy.")
+    .max(240, "Adres jest zbyt dlugi."),
   businessPhone: z
     .string()
     .trim()
