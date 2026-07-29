@@ -173,7 +173,11 @@ export function ProductCard({
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col gap-5 p-6">
-        <Link href={productHref} className="block min-h-10 space-y-3">
+        <Link
+          href={productHref}
+          aria-label={`Informacje o produkcie: ${product.name}`}
+          className="block min-h-10 space-y-3"
+        >
           {interactivePlanner?.thumbnail ? (
             <h3 className="break-words font-heading text-2xl font-semibold text-foreground transition group-hover:text-primary">
               {product.name}

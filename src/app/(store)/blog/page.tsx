@@ -4,6 +4,7 @@ import { Clock, NotebookText } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { SEO_CATEGORIES } from "@/data/seo-categories";
 import { formatAdminDate } from "@/lib/format";
 import { buildCanonicalMetadata } from "@/lib/seo";
 import { getPublishedBlogPosts } from "@/lib/supabase/blog";
@@ -27,6 +28,23 @@ export default async function BlogIndexPage() {
         description="Krótkie poradniki o pieniądzach, ciele, czasie i bliskich. Tematy bezpośrednio powiązane z naszymi ebookami — żebyś mógł testować pomysły zanim kupisz."
       />
 
+      <nav aria-label="Tematy bloga" className="surface-panel p-5">
+        <p className="text-xs uppercase tracking-[0.2em] text-primary/75">
+          Przeglądaj według tematu
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SEO_CATEGORIES.map((category) => (
+            <Link
+              key={category.slug}
+              href={`/kategorie/${category.slug}`}
+              className="rounded-full border border-border/70 bg-background/70 px-4 py-2 text-sm text-muted-foreground transition hover:border-primary/30 hover:text-foreground"
+            >
+              Poradniki i produkty: {category.name}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
       {posts.length === 0 ? (
         <EmptyState
           icon={NotebookText}
@@ -44,6 +62,7 @@ export default async function BlogIndexPage() {
             >
               <Link
                 href={`/blog/${post.slug}`}
+                aria-label={`Przeczytaj poradnik: ${post.title}`}
                 className="block aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary/15 via-secondary/40 to-background/80"
               >
                 {post.coverImageUrl ? (

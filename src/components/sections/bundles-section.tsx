@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
 import { CheckCircle2, Layers3, Sparkles, Zap } from "lucide-react";
 
 import { BundleCheckoutButton } from "@/components/cart/bundle-checkout-button";
@@ -260,6 +261,13 @@ export function BundlesSection({
                         price={bundle.price}
                         allOwned={allOwned}
                       />
+                      <Link
+                        href={`/pakiety/${bundle.slug}`}
+                        aria-label={`Zobacz szczegóły pakietu ${bundle.name}`}
+                        className="block text-center text-sm font-semibold text-stone-700 underline decoration-stone-300 underline-offset-4 transition hover:text-stone-950"
+                      >
+                        Poznaj zawartość pakietu {bundle.name}
+                      </Link>
                       <p className="text-center text-[11px] text-stone-400">
                         Jednorazowy zakup · dostęp bezterminowy
                       </p>

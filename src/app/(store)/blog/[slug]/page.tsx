@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { ProductCard } from "@/components/products/product-card";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { formatAdminDate } from "@/lib/format";
+import { getCategoryPath } from "@/lib/category-routes";
 import { buildCanonicalMetadata, getCanonicalUrl } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
 import {
@@ -55,6 +57,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const relatedProducts = post.relatedProductIds
     .map((id) => allProducts.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const primaryCategory = relatedProducts[0]?.category ?? null;
+  const primaryCategoryPath = primaryCategory
+    ? getCategoryPath(primaryCategory)
+    : null;
 
   const articleStructuredData = {
     "@context": "https://schema.org",
@@ -83,13 +89,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     <article className="shell space-y-10 py-10 sm:py-12 lg:py-16">
       <JsonLd data={articleStructuredData} />
 
-      <Link
-        href="/blog"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Wszystkie wpisy
-      </Link>
+      <Breadcrumbs
+        items={[
+          { name: "Strona główna", href: "/" },
+          { name: "Blog", href: "/blog" },
+          ...(primaryCategory && primaryCategoryPath
+            ? [{ name: primaryCategory, href: primaryCategoryPath }]
+            : []),
+          { name: post.title, href: `/blog/${post.slug}` },
+        ]}
+      />
 
       <header className="space-y-4">
         <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.18em] text-muted-foreground">
@@ -136,6 +145,25 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <div className="prose prose-stone mx-auto max-w-3xl break-words text-foreground prose-headings:font-heading prose-headings:font-semibold prose-headings:text-foreground prose-p:text-foreground/90 prose-p:leading-7 prose-a:text-primary prose-strong:text-foreground prose-li:text-foreground/90 prose-blockquote:border-primary/40 prose-blockquote:text-muted-foreground prose-img:rounded-2xl">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.body}</ReactMarkdown>
       </div>
+
+      {primaryCategory && primaryCategoryPath ? (
+        <aside className="surface-panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-primary/75">
+              Kontynuuj temat
+            </p>
+            <h2 className="mt-2 text-2xl text-foreground">
+              Materiały z kategorii {primaryCategory}
+            </h2>
+          </div>
+          <Link
+            href={primaryCategoryPath}
+            className="inline-flex items-center gap-2 font-semibold text-primary"
+          >
+            Zobacz e-booki i planery: {primaryCategory}
+          </Link>
+        </aside>
+      ) : null}
 
       {relatedProducts.length > 0 ? (
         <section className="space-y-6">
