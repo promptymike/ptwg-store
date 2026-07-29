@@ -1,24 +1,19 @@
 import Link from "next/link";
 
+import { getCategoryPath } from "@/lib/category-routes";
 import { cn } from "@/lib/utils";
 
 type CategoryFilterBarProps = {
   activeCategory?: string;
   categories?: string[];
-  preserveFormat?: string;
 };
 
 export function CategoryFilterBar({
   activeCategory,
   categories = [],
-  preserveFormat,
 }: CategoryFilterBarProps) {
   function buildHref(category?: string) {
-    const params = new URLSearchParams();
-    if (category) params.set("kategoria", category);
-    if (preserveFormat) params.set("typ", preserveFormat);
-    const query = params.toString();
-    return query ? `/produkty?${query}` : "/produkty";
+    return category ? getCategoryPath(category) : "/produkty";
   }
 
   const filters = [

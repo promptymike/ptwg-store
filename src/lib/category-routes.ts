@@ -23,5 +23,7 @@ export function getCategoryRouteBySlug(slug: string) {
 
 export function getCategoryPath(name: string) {
   const category = getCategoryRouteByName(name);
-  return category ? `/kategorie/${category.slug}` : "/produkty";
+  return category
+    ? `/kategorie/${category.slug}`
+    : `/produkty?kategoria=${encodeURIComponent(name)}`;
 }

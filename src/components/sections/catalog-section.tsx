@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { SectionHeading } from "@/components/shared/section-heading";
+import { getCategoryPath } from "@/lib/category-routes";
 import type { CategoryHighlight, SiteSectionContent } from "@/types/store";
 
 type CatalogSectionProps = {
@@ -96,7 +97,7 @@ export function CatalogSection({
             return (
               <Link
                 key={category.slug}
-                href={`/produkty?kategoria=${encodeURIComponent(category.title)}`}
+                href={getCategoryPath(category.title)}
                 className="group surface-panel flex flex-col gap-5 p-6 transition hover:-translate-y-1 hover:border-primary/30"
               >
                 <div className="flex items-center justify-between gap-3">
@@ -126,7 +127,7 @@ export function CatalogSection({
                 </div>
 
                 <span className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                  Zobacz produkty
+                  Zobacz e-booki z kategorii {category.title}
                   <ArrowUpRight className="size-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
               </Link>

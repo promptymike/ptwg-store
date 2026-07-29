@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, Layers3 } from "lucide-react";
 
 import { BundleCheckoutButton } from "@/components/cart/bundle-checkout-button";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { getProductHref } from "@/data/interactive-planners";
 import { formatCurrency } from "@/lib/format";
 import { buildCanonicalMetadata } from "@/lib/seo";
@@ -52,25 +53,13 @@ export default async function BundlePage({ params }: BundlePageProps) {
 
   return (
     <main className="shell section-space space-y-8">
-      <nav aria-label="Okruszki" className="text-sm text-muted-foreground">
-        <ol className="flex flex-wrap items-center gap-2">
-          <li>
-            <Link href="/" className="transition hover:text-foreground">
-              Strona główna
-            </Link>
-          </li>
-          <li aria-hidden>/</li>
-          <li>
-            <Link href="/#bundles" className="transition hover:text-foreground">
-              Pakiety
-            </Link>
-          </li>
-          <li aria-hidden>/</li>
-          <li aria-current="page" className="text-foreground">
-            {bundle.name}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { name: "Strona główna", href: "/" },
+          { name: "Pakiety", href: "/#bundles" },
+          { name: bundle.name, href: `/pakiety/${bundle.slug}` },
+        ]}
+      />
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
         <div className="surface-panel space-y-6 p-6 sm:p-8">

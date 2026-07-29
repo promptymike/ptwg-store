@@ -149,7 +149,7 @@ const TRAIT_TO_CATEGORY: Record<TraitKey, Omit<CategoryRecommendation, "trait">>
   conscientiousness: {
     categorySlug: "produktywnosc-czas",
     categoryTitle: "Produktywność i czas",
-    href: "/produkty?kategoria=Produktywno%C5%9B%C4%87+i+czas",
+    href: "/kategorie/produktywnosc-i-czas",
     headline: "Systemy planowania pod Twoją konsekwencję",
     reason:
       "Twój styl działania zyskuje na strukturze. Plannery dnia, tygodnia i miesiąca pomogą Ci utrzymać rytm bez wypalania się.",
@@ -157,7 +157,7 @@ const TRAIT_TO_CATEGORY: Record<TraitKey, Omit<CategoryRecommendation, "trait">>
   openness: {
     categorySlug: "mindset-rozwoj",
     categoryTitle: "Mindset i rozwój osobisty",
-    href: "/produkty?kategoria=Mindset+i+rozw%C3%B3j+osobisty",
+    href: "/kategorie/mindset-i-rozwoj-osobisty",
     headline: "Rozwój wewnętrzny dla otwartych umysłów",
     reason:
       "Lubisz pytać, próbować, rozumieć. Ebooki o psychologii wpływu, szczęściu i emocjach wzmocnią Twoją refleksyjność praktycznymi narzędziami.",
@@ -165,7 +165,7 @@ const TRAIT_TO_CATEGORY: Record<TraitKey, Omit<CategoryRecommendation, "trait">>
   extraversion: {
     categorySlug: "fitness-ruch",
     categoryTitle: "Fitness i ruch",
-    href: "/produkty?kategoria=Fitness+i+ruch",
+    href: "/kategorie/fitness-i-ruch",
     headline: "Energia w ruchu, nie w fotelu",
     reason:
       "Energia napędza Twój dzień — zamień ją w trening, który da Ci konkretny rezultat. Plany ćwiczeń bez sprzętu, w domu lub na zewnątrz.",
@@ -173,7 +173,7 @@ const TRAIT_TO_CATEGORY: Record<TraitKey, Omit<CategoryRecommendation, "trait">>
   agreeableness: {
     categorySlug: "macierzynstwo-rodzina",
     categoryTitle: "Macierzyństwo i rodzina",
-    href: "/produkty?kategoria=Macierzy%C5%84stwo+i+rodzina",
+    href: "/kategorie/macierzynstwo-i-rodzina",
     headline: "Dla osób, które dbają o bliskich",
     reason:
       "Masz w sobie troskę i empatię. Przewodniki o macierzyństwie, rodzicielstwie i wspólnym życiu pomogą Ci o tych, na których Ci zależy.",
@@ -181,7 +181,7 @@ const TRAIT_TO_CATEGORY: Record<TraitKey, Omit<CategoryRecommendation, "trait">>
   emotionalStability: {
     categorySlug: "finanse-osobiste",
     categoryTitle: "Finanse osobiste",
-    href: "/produkty?kategoria=Finanse+osobiste",
+    href: "/kategorie/finanse-osobiste",
     headline: "Spokój oparty na ogarniętych pieniądzach",
     reason:
       "Zachowujesz równowagę — zamień ją w stały rytm finansowy. Budżet domowy, podstawy ekonomii i poduszka finansowa.",

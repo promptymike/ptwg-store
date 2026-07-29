@@ -117,7 +117,6 @@ export default async function ProductsPage({
           <CategoryFilterBar
             activeCategory={category}
             categories={categories}
-            preserveFormat={format}
           />
         </div>
 
