@@ -23,6 +23,8 @@ export function buildCanonicalMetadata({
   path,
   image,
   imageAlt,
+  imageWidth = 1200,
+  imageHeight = 630,
   index = true,
   follow = true,
 }: {
@@ -31,6 +33,8 @@ export function buildCanonicalMetadata({
   path: string;
   image?: string;
   imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   index?: boolean;
   follow?: boolean;
 }): Metadata {
@@ -53,8 +57,8 @@ export function buildCanonicalMetadata({
       images: [
         {
           url: socialImage,
-          width: 1200,
-          height: 630,
+          width: imageWidth,
+          height: imageHeight,
           alt: imageAlt ?? title,
         },
       ],

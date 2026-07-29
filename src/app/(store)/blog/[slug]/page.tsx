@@ -6,8 +6,9 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { ProductCard } from "@/components/products/product-card";
+import { JsonLd } from "@/components/seo/json-ld";
 import { formatAdminDate } from "@/lib/format";
-import { buildCanonicalMetadata, getCanonicalUrl, safeJsonLd } from "@/lib/seo";
+import { buildCanonicalMetadata, getCanonicalUrl } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
 import {
   getAllBlogSlugs,
@@ -62,7 +63,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     description: post.excerpt,
     image: post.coverImageUrl ? [post.coverImageUrl] : undefined,
     datePublished: post.publishedAt,
-    dateModified: post.publishedAt,
+    dateModified: post.modifiedAt ?? post.publishedAt,
     inLanguage: "pl-PL",
     author: post.authorName
       ? { "@type": "Person", name: post.authorName }
@@ -80,12 +81,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <article className="shell space-y-10 py-10 sm:py-12 lg:py-16">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(articleStructuredData),
-        }}
-      />
+      <JsonLd data={articleStructuredData} />
 
       <Link
         href="/blog"

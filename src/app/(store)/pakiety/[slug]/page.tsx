@@ -5,9 +5,11 @@ import { CheckCircle2, Layers3 } from "lucide-react";
 
 import { BundleCheckoutButton } from "@/components/cart/bundle-checkout-button";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getProductHref } from "@/data/interactive-planners";
 import { formatCurrency } from "@/lib/format";
-import { buildCanonicalMetadata } from "@/lib/seo";
+import { PURCHASES_ENABLED } from "@/lib/purchase-availability";
+import { buildCanonicalMetadata, getCanonicalUrl } from "@/lib/seo";
 import { getBundlesSnapshot } from "@/lib/supabase/store";
 
 type BundlePageProps = {
@@ -50,9 +52,43 @@ export default async function BundlePage({ params }: BundlePageProps) {
   if (!bundle) notFound();
 
   const saving = Math.max(bundle.compareAtPrice - bundle.price, 0);
+  const bundleUrl = getCanonicalUrl(`/pakiety/${bundle.slug}`);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: bundle.name,
+    description: bundle.description,
+    sku: bundle.slug,
+    productID: bundle.id,
+    url: bundleUrl,
+    brand: {
+      "@type": "Brand",
+      name: "Templify",
+    },
+    hasPart: bundle.products.map((product) => ({
+      "@type": "Product",
+      name: product.name,
+      url: getCanonicalUrl(getProductHref(product.slug)),
+    })),
+    offers: {
+      "@type": "Offer",
+      price: bundle.price,
+      priceCurrency: "PLN",
+      availability: PURCHASES_ENABLED
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      url: bundleUrl,
+      seller: {
+        "@type": "Organization",
+        name: "Templify",
+        url: getCanonicalUrl("/"),
+      },
+    },
+  };
 
   return (
     <main className="shell section-space space-y-8">
+      <JsonLd data={structuredData} />
       <Breadcrumbs
         items={[
           { name: "Strona główna", href: "/" },

@@ -10,9 +10,10 @@ import { NewArrivalsSection } from "@/components/sections/new-arrivals-section";
 import { NewsletterSection } from "@/components/sections/newsletter-section";
 import { OwnedProductsSection } from "@/components/sections/owned-products-section";
 import { TopSellingSection } from "@/components/sections/top-selling-section";
+import { JsonLd } from "@/components/seo/json-ld";
 import { categoryHighlights } from "@/data/mock-store";
 import { interactivePlanners } from "@/data/interactive-planners";
-import { buildCanonicalMetadata, getCanonicalUrl, safeJsonLd } from "@/lib/seo";
+import { buildCanonicalMetadata, getCanonicalUrl } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
 import {
   getCustomerLibrarySnapshot,
@@ -69,8 +70,7 @@ export default async function HomePage() {
     "@type": "Organization",
     name: "Templify",
     url: getCanonicalUrl("/"),
-    logo: getCanonicalUrl("/opengraph-image"),
-    sameAs: [],
+    logo: getCanonicalUrl("/brand/templify-main.webp"),
     contactPoint: [
       {
         "@type": "ContactPoint",
@@ -91,7 +91,7 @@ export default async function HomePage() {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${getCanonicalUrl("/produkty")}?kategoria={search_term_string}`,
+        urlTemplate: `${getCanonicalUrl("/szukaj")}?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
@@ -115,25 +115,10 @@ export default async function HomePage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(organizationStructuredData),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(websiteStructuredData),
-        }}
-      />
+      <JsonLd data={organizationStructuredData} />
+      <JsonLd data={websiteStructuredData} />
       {faqStructuredData ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: safeJsonLd(faqStructuredData),
-          }}
-        />
+        <JsonLd data={faqStructuredData} />
       ) : null}
       <InteractivePlannerHero />
       {librarySnapshot ? (
