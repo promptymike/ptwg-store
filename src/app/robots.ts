@@ -1,15 +1,34 @@
 import type { MetadataRoute } from "next";
 
-import { env } from "@/lib/env";
+import { SEO_SITE_URL } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/produkty", "/produkty/"],
-      disallow: ["/admin", "/konto", "/biblioteka", "/checkout", "/logowanie", "/rejestracja"],
+      allow: "/",
+      disallow: [
+        "/admin/",
+        "/api/",
+        "/auth/",
+        "/konto/",
+        "/biblioteka",
+        "/checkout",
+        "/koszyk",
+        "/lista-zyczen",
+        "/logowanie",
+        "/rejestracja",
+        "/reset-hasla",
+        "/aktywuj-konto",
+        "/potwierdz-email",
+        "/newsletter/wypisz",
+        "/pomoc/zgloszenie/",
+        "/narzedzia/",
+        "/planery/*/demo",
+        "/szukaj",
+      ],
     },
-    sitemap: `${env.siteUrl}/sitemap.xml`,
-    host: env.siteUrl,
+    sitemap: `${SEO_SITE_URL}/sitemap.xml`,
+    host: SEO_SITE_URL,
   };
 }

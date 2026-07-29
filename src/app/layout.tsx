@@ -12,7 +12,7 @@ import { PwaBootstrap } from "@/components/pwa/pwa-bootstrap";
 import { ThemeProvider, ThemeScript } from "@/components/theme/theme-provider";
 import { CursorGlow } from "@/components/ui/cursor-glow";
 import { CONSENT_COOKIE_KEY } from "@/lib/consent";
-import { env } from "@/lib/env";
+import { DEFAULT_OG_IMAGE, SEO_SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const geistMono = Geist_Mono({
@@ -30,7 +30,7 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(env.siteUrl),
+  metadataBase: new URL(SEO_SITE_URL),
   title: {
     default: "Templify | Premium digital systems i template",
     template: "%s | Templify",
@@ -41,11 +41,11 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Templify",
     locale: "pl_PL",
-    images: ["/opengraph-image"],
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/opengraph-image"],
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -59,7 +59,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="pl"
+      lang="pl-PL"
       suppressHydrationWarning
       // globals.css sets scroll-behavior: smooth; this attribute tells the
       // router about it so route/view transitions can scroll instantly.

@@ -15,29 +15,57 @@ import {
 import { getCurrentUser } from "@/lib/session";
 import { buildCanonicalMetadata } from "@/lib/seo";
 import { getInteractivePlanner } from "@/data/interactive-planners";
-
-export const metadata: Metadata = buildCanonicalMetadata({
-  title: "Produkty",
-  description:
-    "Przeglądaj praktyczne ebooki Templify: finanse, zdrowie, fitness, macierzyństwo, produktywność, mindset, praca i podróże.",
-  path: "/produkty",
-});
+import { getCategoryRouteByName } from "@/lib/category-routes";
 
 type ProductsPageProps = {
   searchParams: Promise<{
     kategoria?: string;
     typ?: string;
+    [key: string]: string | string[] | undefined;
   }>;
 };
+
+const PRODUCTS_TITLE = "E-booki i praktyczne poradniki online";
+const PRODUCTS_DESCRIPTION =
+  "E-booki o finansach, produktywności, pracy, zdrowiu i codziennym życiu. Natychmiastowy dostęp online i możliwość pobrania materiałów.";
+
+export async function generateMetadata({
+  searchParams,
+}: ProductsPageProps): Promise<Metadata> {
+  const resolved = await searchParams;
+  const keys = Object.keys(resolved).filter(
+    (key) => resolved[key] !== undefined && resolved[key] !== "",
+  );
+  const category =
+    typeof resolved.kategoria === "string"
+      ? getCategoryRouteByName(resolved.kategoria)
+      : null;
+  const isSingleKnownCategory =
+    Boolean(category) && keys.length === 1 && keys[0] === "kategoria";
+
+  return buildCanonicalMetadata({
+    title: PRODUCTS_TITLE,
+    description: PRODUCTS_DESCRIPTION,
+    path: isSingleKnownCategory
+      ? `/kategorie/${category!.slug}`
+      : "/produkty",
+    index: keys.length === 0,
+    follow: true,
+  });
+}
 
 export default async function ProductsPage({
   searchParams,
 }: ProductsPageProps) {
   const resolvedSearchParams = await searchParams;
+  const requestedCategory =
+    typeof resolvedSearchParams.kategoria === "string"
+      ? resolvedSearchParams.kategoria
+      : undefined;
   const category = CATEGORY_OPTIONS.includes(
-    resolvedSearchParams.kategoria as (typeof CATEGORY_OPTIONS)[number],
+    requestedCategory as (typeof CATEGORY_OPTIONS)[number],
   )
-    ? resolvedSearchParams.kategoria
+    ? requestedCategory
     : undefined;
   const [allProducts, allCategories, user] = await Promise.all([
     getStoreProducts(),
@@ -56,8 +84,12 @@ export default async function ProductsPage({
   const formatOptions = Array.from(
     new Set(ebookProducts.map((p) => p.format).filter(Boolean) as string[]),
   ).sort();
-  const format = formatOptions.includes(resolvedSearchParams.typ ?? "")
-    ? resolvedSearchParams.typ
+  const requestedFormat =
+    typeof resolvedSearchParams.typ === "string"
+      ? resolvedSearchParams.typ
+      : undefined;
+  const format = formatOptions.includes(requestedFormat ?? "")
+    ? requestedFormat
     : undefined;
 
   const products = ebookProducts.filter(
@@ -72,8 +104,8 @@ export default async function ProductsPage({
     <div className="shell section-space space-y-8">
       <SectionHeading
         badge="Katalog"
-        title="Praktyczne e-booki dla każdego obszaru życia"
-        description="W tej sekcji znajdziesz wyłącznie e-booki. Interaktywne narzędzia z automatycznym zapisem czekają w osobnej kolekcji Planery."
+        title="Praktyczne e-booki i poradniki online"
+        description={PRODUCTS_DESCRIPTION}
         as="h1"
       />
 

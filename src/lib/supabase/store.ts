@@ -567,6 +567,7 @@ async function mapProductRow(
     hasUploadedCover: Boolean(coverPath),
     previews: resolvedPreviews,
     filePath: normalizeNullableText(row.file_path),
+    updatedAt: updatedAt ?? null,
   };
 }
 
@@ -970,7 +971,7 @@ async function loadBundlesSnapshot(): Promise<Bundle[]> {
   const { data, error } = await supabase
     .from("bundles")
     .select(
-      "id, slug, name, description, price, compare_at_price, accent, perks, sort_order, is_active, bundle_products(position, products(id, slug, name, price, cover_path, updated_at, categories(name)))",
+      "id, slug, name, description, price, compare_at_price, accent, perks, sort_order, is_active, updated_at, bundle_products(position, products(id, slug, name, price, cover_path, updated_at, categories(name)))",
     )
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
@@ -990,6 +991,7 @@ async function loadBundlesSnapshot(): Promise<Bundle[]> {
     compare_at_price: number | null;
     accent: string | null;
     perks: string[] | null;
+    updated_at: string | null;
     bundle_products?: Array<{
       position: number;
       products?: {
@@ -1049,6 +1051,7 @@ async function loadBundlesSnapshot(): Promise<Bundle[]> {
         compareAtPrice: row.compare_at_price ?? row.price,
         accent: row.accent ?? "from-[#fbf5ea] via-[#f4ead9] to-[#e4c58d]",
         perks: (row.perks ?? []).map(formatCustomerFacingText),
+        updatedAt: row.updated_at,
         productIds: linked.map((p) => p.id),
         products: linked,
       };

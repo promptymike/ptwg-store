@@ -19,6 +19,7 @@ export type BlogPostSummary = {
   excerpt: string;
   coverImageUrl: string | null;
   publishedAt: string | null;
+  modifiedAt: string | null;
   readingMinutes: number;
   tags: string[];
   status: BlogPostStatus;
@@ -45,6 +46,7 @@ async function withCover(row: BlogRow): Promise<BlogPostDetail> {
     excerpt: row.excerpt,
     coverImageUrl: coverImageUrl ?? null,
     publishedAt: row.published_at,
+    modifiedAt: row.updated_at,
     readingMinutes: row.reading_minutes,
     tags: row.tags,
     status: row.status as BlogPostStatus,
@@ -84,14 +86,14 @@ export async function getPublishedBlogPosts(): Promise<BlogPostSummary[]> {
   const { data, error } = await supabase
     .from("blog_posts")
     .select(
-      "id, slug, title, excerpt, cover_path, published_at, reading_minutes, tags, status",
+      "id, slug, title, excerpt, cover_path, published_at, updated_at, reading_minutes, tags, status",
     )
     .eq("status", "published")
     .order("published_at", { ascending: false });
   if (error || !data) return [];
 
   const rows = data as Array<Pick<Tables<"blog_posts">,
-    "id" | "slug" | "title" | "excerpt" | "cover_path" | "published_at" | "reading_minutes" | "tags" | "status"
+    "id" | "slug" | "title" | "excerpt" | "cover_path" | "published_at" | "updated_at" | "reading_minutes" | "tags" | "status"
   >>;
 
   return Promise.all(
@@ -104,6 +106,7 @@ export async function getPublishedBlogPosts(): Promise<BlogPostSummary[]> {
         ? (await createProductCoverSignedUrl(row.cover_path, 3600)) ?? null
         : null,
       publishedAt: row.published_at,
+      modifiedAt: row.updated_at,
       readingMinutes: row.reading_minutes,
       tags: row.tags,
       status: row.status as BlogPostStatus,
@@ -130,7 +133,7 @@ export async function getAdminBlogPosts(): Promise<BlogPostSummary[]> {
   const { data, error } = await supabase
     .from("blog_posts")
     .select(
-      "id, slug, title, excerpt, cover_path, published_at, reading_minutes, tags, status",
+      "id, slug, title, excerpt, cover_path, published_at, updated_at, reading_minutes, tags, status",
     )
     .order("created_at", { ascending: false });
   if (error || !data) return [];
@@ -141,6 +144,7 @@ export async function getAdminBlogPosts(): Promise<BlogPostSummary[]> {
     excerpt: row.excerpt,
     coverImageUrl: null,
     publishedAt: row.published_at,
+    modifiedAt: row.updated_at,
     readingMinutes: row.reading_minutes,
     tags: row.tags,
     status: row.status as BlogPostStatus,

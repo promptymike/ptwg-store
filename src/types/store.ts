@@ -80,6 +80,7 @@ export type Product = {
   coverImageUrl?: string | null;
   hasUploadedCover?: boolean;
   previews?: ProductPreview[];
+  updatedAt?: string | null;
   /**
    * Storage path of the uploaded ebook (HTML zip / PDF). Exposed on the
    * public Product type so storefront pages can decide whether to surface
@@ -102,6 +103,7 @@ export type Bundle = {
   accent: string;
   productIds: string[];
   perks: string[];
+  updatedAt?: string | null;
   /** Fully resolved product summaries in the order they should display. */
   products: Array<{
     id: string;

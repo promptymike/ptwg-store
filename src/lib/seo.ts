@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 
-import { env } from "@/lib/env";
+export const SEO_SITE_URL = "https://templify.pl";
+export const SEO_SITE_NAME = "Templify";
+export const DEFAULT_OG_IMAGE = "/opengraph-image";
 
 export function getCanonicalUrl(path: string) {
-  return new URL(path, env.siteUrl).toString();
+  return new URL(path, SEO_SITE_URL).toString();
 }
 
 export function safeJsonLd(value: unknown) {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 export function buildCanonicalMetadata({
@@ -15,14 +22,20 @@ export function buildCanonicalMetadata({
   description,
   path,
   image,
+  imageAlt,
+  index = true,
+  follow = true,
 }: {
   title: string;
   description: string;
   path: string;
   image?: string;
+  imageAlt?: string;
+  index?: boolean;
+  follow?: boolean;
 }): Metadata {
   const canonical = getCanonicalUrl(path);
-  const socialImage = getCanonicalUrl(image ?? "/opengraph-image");
+  const socialImage = getCanonicalUrl(image ?? DEFAULT_OG_IMAGE);
 
   return {
     title,
@@ -34,7 +47,7 @@ export function buildCanonicalMetadata({
       title,
       description,
       url: canonical,
-      siteName: "Templify",
+      siteName: SEO_SITE_NAME,
       locale: "pl_PL",
       type: "website",
       images: [
@@ -42,7 +55,7 @@ export function buildCanonicalMetadata({
           url: socialImage,
           width: 1200,
           height: 630,
-          alt: title,
+          alt: imageAlt ?? title,
         },
       ],
     },
@@ -52,5 +65,36 @@ export function buildCanonicalMetadata({
       description,
       images: [socialImage],
     },
+    robots: {
+      index,
+      follow,
+      googleBot: {
+        index,
+        follow,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
   };
+}
+
+export function buildNoIndexMetadata({
+  title,
+  description,
+  path,
+  follow = true,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  follow?: boolean;
+}): Metadata {
+  return buildCanonicalMetadata({
+    title,
+    description,
+    path,
+    index: false,
+    follow,
+  });
 }
