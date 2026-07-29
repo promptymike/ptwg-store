@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, BookOpen, CheckCircle2, Download, LibraryBig, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { cache } from "react";
 
 import { AnalyticsProductView } from "@/components/analytics/analytics-product-view";
 import { AddToCartButton } from "@/components/products/add-to-cart-button";
@@ -46,6 +47,8 @@ type ProductPageProps = {
   }>;
 };
 
+const getPublicProduct = cache(getStoreProductBySlug);
+
 const trustItems = [
   {
     icon: Zap,
@@ -68,7 +71,7 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getStoreProductBySlug(slug);
+  const product = await getPublicProduct(slug);
 
   if (!product) {
     return {
@@ -96,9 +99,11 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const user = await getCurrentUser();
-
-  const publicProduct = await getStoreProductBySlug(slug);
+  const [user, publicProduct, blogPosts] = await Promise.all([
+    getCurrentUser(),
+    getPublicProduct(slug),
+    getPublishedBlogPosts(),
+  ]);
   const ownedFallback =
     !publicProduct && user ? await getOwnedProductBySlug(user.id, slug) : null;
   const product = publicProduct ?? ownedFallback;
@@ -109,12 +114,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   const [
     relatedProducts,
-    blogPosts,
     ownedAccess,
     ownedProductIds,
   ] = await Promise.all([
     getRelatedStoreProducts(product),
-    getPublishedBlogPosts(),
     user
       ? getCustomerOwnedProductAccess(user.id, product.id)
       : Promise.resolve(null),
