@@ -118,6 +118,7 @@ export async function findSearchResults(
         "id, slug, name, short_description, description, price, format, tags, categories(name)",
       )
       .eq("status", "published")
+      .eq("is_active", true)
       .order("featured_order", { ascending: true })
       .order("sort_order", { ascending: true })
       .limit(80),

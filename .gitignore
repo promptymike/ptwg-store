@@ -58,6 +58,21 @@ node_modules/
 .vercel
 /audit/
 
+# Local reports, imported attachments and generated marketing deliverables.
+# These files stay on the workstation and must not enter the public repository.
+/.codex-remote-attachments/
+/RAPORT_EXECUTIVE_ANALITYKA_*.md
+/artifacts/
+/public/social/
+
+# Local marketing workbench. The production storefront does not import these
+# files; keep them private unless they are intentionally moved into a reviewed
+# repository package later.
+/content/marketing/
+/docs/marketing/
+/scripts/generate-finance-video-slides.mjs
+/scripts/generate-social-assets*.mjs
+
 # Local helper scripts pull secrets from Vercel into this temp file —
 # keep it out of git so a stray commit never publishes a JWT.
 .env.vercel.tmp

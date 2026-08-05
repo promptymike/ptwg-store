@@ -18,13 +18,30 @@ import {
 } from "@/lib/consent";
 import { captureAttributionFromLocation, readAttribution } from "@/lib/attribution";
 import { sanitizeAnalyticsProperties } from "@/lib/analytics/privacy";
+import {
+  capturePostHogEvent,
+  identifyPostHogUser,
+  resetPostHogIdentity,
+  syncPostHogConsent,
+} from "@/lib/analytics/posthog-client";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { trackMetaFunnelEvent } from "@/lib/meta-events";
 
 export type AnalyticsEventName =
   | "page_view"
   | "view_product"
   | "add_to_cart"
   | "begin_checkout"
-  | "purchase";
+  | "purchase"
+  | "cta_impression"
+  | "cta_click"
+  | "login_started"
+  | "login_succeeded"
+  | "login_failed"
+  | "signup_started"
+  | "signup_submitted"
+  | "signup_failed"
+  | "logout";
 
 export type AnalyticsPayload = {
   name: AnalyticsEventName;
@@ -39,12 +56,23 @@ type AnalyticsContextValue = {
 
 type AnalyticsWindow = Window & {
   templifyAnalyticsQueue?: AnalyticsPayload[];
-  dataLayer?: Array<Record<string, unknown>>;
+  dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
 };
 
 const AnalyticsContext = createContext<AnalyticsContextValue | null>(null);
 
 const VISITOR_ID_KEY = "templify:visitor-id";
+const SUPABASE_PERSISTED_EVENTS = new Set<AnalyticsEventName>([
+  "begin_checkout",
+  "purchase",
+]);
+const ECOMMERCE_EVENTS = new Set<AnalyticsEventName>([
+  "view_product",
+  "add_to_cart",
+  "begin_checkout",
+  "purchase",
+]);
 
 function getVisitorId(): string {
   if (typeof window === "undefined") return "ssr";
@@ -64,6 +92,11 @@ function getVisitorId(): string {
 }
 
 function shipEventToServer(payload: AnalyticsPayload) {
+  // Supabase remains the durable source only for the tiny checkout lifecycle
+  // used by cart-abandonment automation. High-volume behavior belongs in
+  // PostHog, preventing analytics_events from growing with every page/click.
+  if (!SUPABASE_PERSISTED_EVENTS.has(payload.name)) return;
+
   const properties = payload.properties as Record<string, unknown>;
   const body = JSON.stringify({
     name: payload.name,
@@ -257,10 +290,32 @@ function pushAnalyticsEvent(payload: AnalyticsPayload) {
     }),
   );
 
+  // PostHog owns detailed product analytics, autocapture and replay. Its
+  // native $pageview is enabled separately, so don't duplicate page views.
+  if (payload.name !== "page_view") {
+    capturePostHogEvent(payload.name, payload.properties);
+  }
+
+  // Google Analytics sends the initial page view itself. Forward the
+  // consent-gated ecommerce funnel using GA4's recommended event names.
+  if (ECOMMERCE_EVENTS.has(payload.name)) {
+    try {
+      const googleEventName =
+        payload.name === "view_product" ? "view_item" : payload.name;
+      analyticsWindow.gtag?.(
+        "event",
+        googleEventName,
+        buildEcommercePayload(payload) ?? payload.properties,
+      );
+    } catch {
+      // analytics must never break the storefront
+    }
+  }
+
   // Mirror to Vercel Web Analytics (dashboard → Analytics → Events).
   // Pageviews are tracked automatically by <Analytics />, so only ship the
   // funnel events; Vercel accepts flat primitive properties only.
-  if (payload.name !== "page_view") {
+  if (ECOMMERCE_EVENTS.has(payload.name)) {
     try {
       const flat: Record<string, string | number | boolean> = {};
       for (const [key, value] of Object.entries(payload.properties)) {
@@ -286,9 +341,54 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
   const [analyticsEnabled, setAnalyticsEnabled] = useState(() => hasAnalyticsConsent());
 
   useEffect(() => {
+    const enabled = hasAnalyticsConsent();
+    syncPostHogConsent(enabled, { capturePageview: enabled });
+
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+
+    void supabase.auth.getUser().then(({ data }) => {
+      if (data.user) identifyPostHogUser(data.user);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        resetPostHogIdentity();
+        return;
+      }
+
+      if (!session?.user) return;
+      identifyPostHogUser(session.user);
+      if (event === "SIGNED_IN") {
+        capturePostHogEvent(
+          "login_succeeded",
+          {
+            method:
+              typeof session.user.app_metadata?.provider === "string"
+                ? session.user.app_metadata.provider
+                : "unknown",
+          },
+          { send_instantly: true },
+        );
+      }
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
     const handleConsentUpdate = (event: Event) => {
       const nextConsent = (event as CustomEvent<ConsentState>).detail;
-      setAnalyticsEnabled(Boolean(nextConsent.analytics));
+      const enabled = Boolean(nextConsent.analytics);
+      setAnalyticsEnabled(enabled);
+      syncPostHogConsent(enabled, { capturePageview: enabled });
+
+      if (enabled) {
+        const supabase = createSupabaseBrowserClient();
+        void supabase?.auth.getUser().then(({ data }) => {
+          if (data.user) identifyPostHogUser(data.user);
+        });
+      }
     };
 
     window.addEventListener(CONSENT_UPDATED_EVENT, handleConsentUpdate);
@@ -300,6 +400,11 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
 
   const track = useMemo(
     () => (name: AnalyticsEventName, properties: Record<string, unknown> = {}) => {
+      // Meta's marketing consent is independent from product-analytics consent.
+      // Forward only the three standard funnel events; Purchase is sent once on
+      // the confirmed order page with a stable event ID.
+      trackMetaFunnelEvent(name, properties);
+
       if (!analyticsEnabled) {
         return;
       }

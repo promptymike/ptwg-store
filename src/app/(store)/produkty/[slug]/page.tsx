@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, CheckCircle2, Download, LibraryBig, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowUpRight, BookOpen, CheckCircle2, Download, LibraryBig, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { cache } from "react";
 
 import { AnalyticsProductView } from "@/components/analytics/analytics-product-view";
 import { AddToCartButton } from "@/components/products/add-to-cart-button";
 import { ProductCard } from "@/components/products/product-card";
 import { ProductPreviewGallery } from "@/components/products/product-preview-gallery";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ViewTransition } from "@/components/ui/view-transition";
@@ -17,9 +20,19 @@ import {
   getProductBadgeLabel,
   shouldShowProductPageCount,
 } from "@/lib/product-display";
-import { getCanonicalUrl, safeJsonLd } from "@/lib/seo";
 import {
-  getFaqSnapshot,
+  buildProductSeoDescription,
+  getProductFaqs,
+  getRelatedBlogPosts,
+} from "@/lib/product-seo";
+import { PURCHASES_ENABLED } from "@/lib/purchase-availability";
+import {
+  buildCanonicalMetadata,
+  getCanonicalUrl,
+} from "@/lib/seo";
+import { getCategoryPath } from "@/lib/category-routes";
+import { getPublishedBlogPosts } from "@/lib/supabase/blog";
+import {
   getCustomerOwnedProductAccess,
   getOwnedProductBySlug,
   getOwnedProductIds,
@@ -32,6 +45,8 @@ type ProductPageProps = {
     slug: string;
   }>;
 };
+
+const getPublicProduct = cache(getStoreProductBySlug);
 
 const trustItems = [
   {
@@ -55,7 +70,7 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getStoreProductBySlug(slug);
+  const product = await getPublicProduct(slug);
 
   if (!product) {
     return {
@@ -67,45 +82,27 @@ export async function generateMetadata({
   // crawlers never receive an expiring JWT URL.
   const shareImageUrl = getCanonicalUrl(`/api/produkty/${product.slug}/cover`);
 
-  const ogTitle = `${product.seoTitle ?? product.name} | Templify`;
-  const ogDescription = product.seoDescription ?? product.shortDescription;
-
-  return {
-    title: product.seoTitle ?? product.name,
-    description: product.seoDescription ?? product.shortDescription,
-    alternates: {
-      canonical: getCanonicalUrl(`/produkty/${product.slug}`),
-    },
-    openGraph: {
-      title: ogTitle,
-      description: ogDescription,
-      url: getCanonicalUrl(`/produkty/${product.slug}`),
-      siteName: "Templify",
-      locale: "pl_PL",
-      type: "website",
-      images: [
-        {
-          url: shareImageUrl,
-          width: 800,
-          height: 1000,
-          alt: product.name,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: ogTitle,
-      description: ogDescription,
-      images: [shareImageUrl],
-    },
-  };
+  return buildCanonicalMetadata({
+    title:
+      product.seoTitle ??
+      `${product.name} – e-book lub planer online`,
+    description:
+      product.seoDescription ?? buildProductSeoDescription(product),
+    path: `/produkty/${product.slug}`,
+    image: shareImageUrl,
+    imageAlt: `Okładka produktu ${product.name}`,
+    imageWidth: 800,
+    imageHeight: 1000,
+  });
 }
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const user = await getCurrentUser();
-
-  const publicProduct = await getStoreProductBySlug(slug);
+  const [user, publicProduct, blogPosts] = await Promise.all([
+    getCurrentUser(),
+    getPublicProduct(slug),
+    getPublishedBlogPosts(),
+  ]);
   const ownedFallback =
     !publicProduct && user ? await getOwnedProductBySlug(user.id, slug) : null;
   const product = publicProduct ?? ownedFallback;
@@ -116,16 +113,20 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   const [
     relatedProducts,
-    faqs,
     ownedAccess,
     ownedProductIds,
   ] = await Promise.all([
     getRelatedStoreProducts(product),
-    getFaqSnapshot(),
     user
       ? getCustomerOwnedProductAccess(user.id, product.id)
       : Promise.resolve(null),
     getOwnedProductIds(user?.id ?? null),
+  ]);
+  const faqs = getProductFaqs(product);
+  const relatedArticles = getRelatedBlogPosts(blogPosts, [
+    product.category,
+    product.name,
+    ...product.tags,
   ]);
   const hasOwnedAccess = Boolean(ownedAccess);
   const productBadgeLabel = getProductBadgeLabel(product.badge);
@@ -144,7 +145,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: product.description,
+    description: product.description || product.shortDescription,
     category: product.category,
     sku: product.slug,
     productID: product.id,
@@ -158,8 +159,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     offers: {
       "@type": "Offer",
       priceCurrency: "PLN",
-      price: String(product.price),
-      availability: "https://schema.org/InStock",
+      price: product.price,
+      availability: PURCHASES_ENABLED
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
       url: productUrl,
       seller: {
@@ -170,43 +173,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     },
   };
 
-  const breadcrumbStructuredData = {
+  const faqStructuredData = {
     "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Strona główna",
-        item: getCanonicalUrl("/"),
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Produkty",
-        item: getCanonicalUrl("/produkty"),
-      },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: product.name,
-        item: productUrl,
-      },
-    ],
+    "@type": "FAQPage",
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
   };
-
-  const faqStructuredData =
-    faqs.length > 0
-      ? {
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: faqs.slice(0, 4).map((faq) => ({
-            "@type": "Question",
-            name: faq.question,
-            acceptedAnswer: { "@type": "Answer", text: faq.answer },
-          })),
-        }
-      : null;
+  const categoryPath = getCategoryPath(product.category);
 
   return (
     <div className="shell space-y-8 py-10 pb-28 sm:py-12 sm:pb-0 lg:py-16">
@@ -217,21 +193,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         category={product.category}
         price={product.price}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(productStructuredData),
-        }}
+      <JsonLd data={productStructuredData} />
+      <JsonLd data={faqStructuredData} />
+      <Breadcrumbs
+        items={[
+          { name: "Strona główna", href: "/" },
+          { name: "Produkty", href: "/produkty" },
+          { name: product.category, href: categoryPath },
+          { name: product.name, href: `/produkty/${product.slug}` },
+        ]}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(breadcrumbStructuredData),
-        }}
-      />
-      {faqStructuredData ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(faqStructuredData) }} />
-      ) : null}
 
       <section className="grid gap-6 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
         {(() => {
@@ -308,18 +279,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   </Badge>
                 </div>
 
-                {isUploadedCover ? (
-                  <h1 className="sr-only">{product.name}</h1>
-                ) : (
+                {!isUploadedCover ? (
                   <div className="space-y-4">
                     <p className="text-xs uppercase tracking-[0.28em] text-stone-900/85 [text-shadow:0_1px_0_rgba(255,255,255,0.4)]">
                       {product.heroNote}
                     </p>
-                    <h1 className="max-w-xl text-balance font-heading text-5xl font-semibold text-stone-950 sm:text-6xl [overflow-wrap:anywhere] [text-shadow:0_1px_0_rgba(255,255,255,0.5)]">
+                    <p className="max-w-xl text-balance font-heading text-5xl font-semibold text-stone-950 sm:text-6xl [overflow-wrap:anywhere] [text-shadow:0_1px_0_rgba(255,255,255,0.5)]">
                       {product.name}
-                    </h1>
+                    </p>
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
             </ViewTransition>
@@ -328,6 +297,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
         <div className="surface-panel space-y-6 p-6 sm:p-8">
           <div className="space-y-4">
+            <h1 className="text-balance font-heading text-4xl font-semibold text-foreground sm:text-5xl">
+              {product.name}
+            </h1>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-muted-foreground">
                 {product.format}
@@ -401,18 +373,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             ))}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {product.includes.map((item) => (
-              <div
-                key={item}
-                className="rounded-[1.4rem] border border-border/70 bg-background/70 px-4 py-4 text-sm text-muted-foreground"
-              >
-                <span className="inline-flex items-center gap-2 text-foreground">
-                  <CheckCircle2 className="size-4 text-primary" />
-                  {item}
-                </span>
-              </div>
-            ))}
+          <div className="space-y-4">
+            <h2 className="text-2xl text-foreground">Co otrzymujesz?</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {product.includes.map((item) => (
+                <div
+                  key={item}
+                  className="rounded-[1.4rem] border border-border/70 bg-background/70 px-4 py-4 text-sm text-muted-foreground"
+                >
+                  <span className="inline-flex items-center gap-2 text-foreground">
+                    <CheckCircle2 className="size-4 text-primary" />
+                    {item}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="rounded-[1.7rem] border border-primary/18 bg-primary/8 p-6">
@@ -489,6 +464,83 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         <ProductPreviewGallery previews={product.previews} />
       ) : null}
 
+      <section className="grid gap-5 lg:grid-cols-3">
+        <article className="surface-panel p-6">
+          <p className="text-xs uppercase tracking-[0.2em] text-primary/75">
+            Problem
+          </p>
+          <h2 className="mt-3 text-2xl text-foreground">
+            Jaki problem rozwiązuje?
+          </h2>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">
+            {product.shortDescription}
+          </p>
+        </article>
+        <article className="surface-panel p-6">
+          <p className="text-xs uppercase tracking-[0.2em] text-primary/75">
+            Odbiorca
+          </p>
+          <h2 className="mt-3 text-2xl text-foreground">
+            Dla kogo jest ten produkt?
+          </h2>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">
+            Dla osób, które chcą uporządkować obszar{" "}
+            <Link href={categoryPath} className="font-semibold text-primary">
+              {product.category.toLocaleLowerCase("pl-PL")}
+            </Link>
+            {product.tags.length > 0
+              ? ` i szukają materiału dotyczącego: ${product.tags
+                  .slice(0, 4)
+                  .join(", ")}.`
+              : "."}
+          </p>
+        </article>
+        <article className="surface-panel p-6">
+          <p className="text-xs uppercase tracking-[0.2em] text-primary/75">
+            Korzystanie
+          </p>
+          <h2 className="mt-3 text-2xl text-foreground">Jak to działa?</h2>
+          <ol className="mt-3 space-y-2 text-sm leading-7 text-muted-foreground">
+            <li>1. Dodajesz produkt do koszyka i finalizujesz zakup.</li>
+            <li>2. Materiał pojawia się w bibliotece Twojego konta.</li>
+            <li>3. Korzystasz z niego w formacie: {product.format}.</li>
+          </ol>
+        </article>
+      </section>
+
+      {relatedArticles.length > 0 ? (
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <p className="text-xs uppercase tracking-[0.24em] text-primary/75">
+              Przed i po zakupie
+            </p>
+            <h2 className="text-3xl text-foreground sm:text-4xl">
+              Powiązane poradniki
+            </h2>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {relatedArticles.map((post) => (
+              <Link
+                key={post.id}
+                href={`/blog/${post.slug}`}
+                className="surface-panel group flex h-full flex-col gap-3 p-5 transition hover:-translate-y-1 hover:border-primary/30"
+              >
+                <span className="text-lg font-semibold text-foreground transition group-hover:text-primary">
+                  {post.title}
+                </span>
+                <span className="line-clamp-3 text-sm leading-6 text-muted-foreground">
+                  {post.excerpt}
+                </span>
+                <span className="mt-auto inline-flex items-center gap-2 pt-2 text-sm font-semibold text-primary">
+                  Przeczytaj poradnik: {post.title}
+                  <ArrowUpRight className="size-4 shrink-0" aria-hidden />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {faqs.length > 0 ? (
         <section className="space-y-6">
           <div className="space-y-2">
@@ -497,7 +549,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            {faqs.slice(0, 4).map((faq) => (
+            {faqs.map((faq) => (
               <article key={faq.id} className="surface-panel p-6">
                 <h3 className="text-xl text-foreground">{faq.question}</h3>
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">{faq.answer}</p>

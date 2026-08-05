@@ -30,7 +30,7 @@ export function HeroCta({ fallbackHref = "/produkty" }: HeroCtaProps) {
   useEffect(() => {
     if (reportedRef.current) return;
     reportedRef.current = true;
-    track("page_view", {
+    track("cta_impression", {
       experiment: HERO_CTA_EXPERIMENT.key,
       variant,
       surface: "hero_primary_cta_impression",
@@ -38,7 +38,7 @@ export function HeroCta({ fallbackHref = "/produkty" }: HeroCtaProps) {
   }, [track, variant]);
 
   function handleClick() {
-    track("begin_checkout", {
+    track("cta_click", {
       experiment: HERO_CTA_EXPERIMENT.key,
       variant,
       surface: "hero_primary_cta_click",

@@ -39,7 +39,7 @@ export function BundleCheckoutButton({
   useEffect(() => {
     if (reportedRef.current || allOwned) return;
     reportedRef.current = true;
-    track("page_view", {
+    track("cta_impression", {
       experiment: BUNDLE_CTA_EXPERIMENT.key,
       variant,
       surface: "bundle_cta_impression",

@@ -11,12 +11,14 @@
     "test:e2e": "playwright test",
     "test:commercial": "playwright test tests/commercial-readiness.spec.ts",
     "test:commercial:auth": "playwright test tests/commercial-authenticated.spec.ts",
+    "test:seo": "playwright test tests/seo.spec.ts --project=desktop-1440",
     "test:legacy": "playwright test tests/templify-qa.spec.ts tests/security-regression.spec.ts tests/ui-regression.spec.ts",
     "test:capacity": "node tests/load/commercial-capacity.mjs",
     "quality:commercial": "npm run lint && npm run typecheck && npm run build && npm run test:commercial"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",
+    "@next/third-parties": "^16.2.12",
     "@sparticuz/chromium": "^149.0.0",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.103.3",
@@ -32,6 +34,7 @@
     "lucide": "^0.468.0",
     "lucide-react": "^1.8.0",
     "next": "^16.2.12",
+    "posthog-js": "^1.409.5",
     "puppeteer-core": "^25.2.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",

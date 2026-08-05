@@ -19,6 +19,7 @@ export type BlogPostSummary = {
   excerpt: string;
   coverImageUrl: string | null;
   publishedAt: string | null;
+  modifiedAt: string | null;
   readingMinutes: number;
   tags: string[];
   status: BlogPostStatus;
@@ -34,10 +35,24 @@ type BlogRow = Tables<"blog_posts"> & {
   profiles?: { full_name: string | null } | null;
 };
 
-async function withCover(row: BlogRow): Promise<BlogPostDetail> {
-  const coverImageUrl = row.cover_path
-    ? await createProductCoverSignedUrl(row.cover_path, 3600)
-    : null;
+function getPublicBlogCoverUrl(
+  row: Pick<BlogRow, "slug" | "cover_path" | "updated_at">,
+) {
+  if (!row.cover_path) {
+    return null;
+  }
+
+  // Public blog artwork is served through our own stable URL so Vercel can
+  // cache it once instead of generating a fresh Supabase signed URL (and a
+  // fresh Storage CDN cache key) for every page render.
+  const version = row.updated_at ?? row.cover_path;
+  return `/api/blog/${encodeURIComponent(row.slug)}/cover?v=${encodeURIComponent(version)}`;
+}
+
+function mapBlogDetail(
+  row: BlogRow,
+  coverImageUrl: string | null,
+): BlogPostDetail {
   return {
     id: row.id,
     slug: row.slug,
@@ -45,6 +60,7 @@ async function withCover(row: BlogRow): Promise<BlogPostDetail> {
     excerpt: row.excerpt,
     coverImageUrl: coverImageUrl ?? null,
     publishedAt: row.published_at,
+    modifiedAt: row.updated_at,
     readingMinutes: row.reading_minutes,
     tags: row.tags,
     status: row.status as BlogPostStatus,
@@ -52,6 +68,17 @@ async function withCover(row: BlogRow): Promise<BlogPostDetail> {
     authorName: row.profiles?.full_name ?? null,
     relatedProductIds: row.related_product_ids,
   };
+}
+
+function withPublicCover(row: BlogRow): BlogPostDetail {
+  return mapBlogDetail(row, getPublicBlogCoverUrl(row));
+}
+
+async function withAdminCover(row: BlogRow): Promise<BlogPostDetail> {
+  const coverImageUrl = row.cover_path
+    ? await createProductCoverSignedUrl(row.cover_path, 3600)
+    : null;
+  return mapBlogDetail(row, coverImageUrl);
 }
 
 /**
@@ -84,31 +111,28 @@ export async function getPublishedBlogPosts(): Promise<BlogPostSummary[]> {
   const { data, error } = await supabase
     .from("blog_posts")
     .select(
-      "id, slug, title, excerpt, cover_path, published_at, reading_minutes, tags, status",
+      "id, slug, title, excerpt, cover_path, published_at, updated_at, reading_minutes, tags, status",
     )
     .eq("status", "published")
     .order("published_at", { ascending: false });
   if (error || !data) return [];
 
   const rows = data as Array<Pick<Tables<"blog_posts">,
-    "id" | "slug" | "title" | "excerpt" | "cover_path" | "published_at" | "reading_minutes" | "tags" | "status"
+    "id" | "slug" | "title" | "excerpt" | "cover_path" | "published_at" | "updated_at" | "reading_minutes" | "tags" | "status"
   >>;
 
-  return Promise.all(
-    rows.map(async (row) => ({
-      id: row.id,
-      slug: row.slug,
-      title: row.title,
-      excerpt: row.excerpt,
-      coverImageUrl: row.cover_path
-        ? (await createProductCoverSignedUrl(row.cover_path, 3600)) ?? null
-        : null,
-      publishedAt: row.published_at,
-      readingMinutes: row.reading_minutes,
-      tags: row.tags,
-      status: row.status as BlogPostStatus,
-    })),
-  );
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    coverImageUrl: getPublicBlogCoverUrl(row),
+    publishedAt: row.published_at,
+    modifiedAt: row.updated_at,
+    readingMinutes: row.reading_minutes,
+    tags: row.tags,
+    status: row.status as BlogPostStatus,
+  }));
 }
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPostDetail | null> {
@@ -121,7 +145,7 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPostDetail | 
     .eq("status", "published")
     .maybeSingle();
   if (error || !data) return null;
-  return withCover(data as BlogRow);
+  return withPublicCover(data as BlogRow);
 }
 
 export async function getAdminBlogPosts(): Promise<BlogPostSummary[]> {
@@ -130,7 +154,7 @@ export async function getAdminBlogPosts(): Promise<BlogPostSummary[]> {
   const { data, error } = await supabase
     .from("blog_posts")
     .select(
-      "id, slug, title, excerpt, cover_path, published_at, reading_minutes, tags, status",
+      "id, slug, title, excerpt, cover_path, published_at, updated_at, reading_minutes, tags, status",
     )
     .order("created_at", { ascending: false });
   if (error || !data) return [];
@@ -141,6 +165,7 @@ export async function getAdminBlogPosts(): Promise<BlogPostSummary[]> {
     excerpt: row.excerpt,
     coverImageUrl: null,
     publishedAt: row.published_at,
+    modifiedAt: row.updated_at,
     readingMinutes: row.reading_minutes,
     tags: row.tags,
     status: row.status as BlogPostStatus,
@@ -158,7 +183,7 @@ export async function getAdminBlogPostBySlug(
     .eq("slug", slug)
     .maybeSingle();
   if (error || !data) return null;
-  return withCover(data as BlogRow);
+  return withAdminCover(data as BlogRow);
 }
 
 export async function getAllBlogSlugs(): Promise<string[]> {

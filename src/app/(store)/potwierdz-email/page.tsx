@@ -1,7 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { TokenConfirmationButton } from "@/components/auth/token-confirmation-button";
 import { Button } from "@/components/ui/button";
+
+export const metadata: Metadata = {
+  title: "Potwierdź zmianę adresu e-mail",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 import { isValidRecoveryTokenHash } from "@/lib/password-recovery";
 
 type Props = {

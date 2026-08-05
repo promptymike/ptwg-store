@@ -1,6 +1,6 @@
-# Templify
+# Templify.pl
 
-Premium storefront dla digital templates, gotowych systemów i produktów cyfrowych zbudowany w `Next.js 16`, `TypeScript`, `Tailwind CSS v4`, `Supabase` i `Stripe`.
+Sklep z interaktywnymi planerami i produktami cyfrowymi zbudowany w `Next.js 16`, `TypeScript`, `Tailwind CSS v4`, `Supabase` i `Stripe`.
 
 ## Env
 
@@ -11,11 +11,16 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-SUPABASE_SECRET_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
 
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+
+NEXT_PUBLIC_POSTHOG_KEY=
+NEXT_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com
+NEXT_PUBLIC_GA_MEASUREMENT_ID=
+NEXT_PUBLIC_META_PIXEL_ID=
 ```
 
 ## Start lokalny
@@ -57,14 +62,14 @@ npx supabase gen types typescript --linked --schema public | Out-File -FilePath 
    `profiles`, `admin_allowlist`, `categories`, `products`, `product_previews`, `orders`, `order_items`, `library_items`, `site_sections`, `content_pages`, `faq_items`, `testimonials`.
 4. Jeśli chcesz testować bez potwierdzenia maila, wyłącz `Confirm email`.
 5. `Authentication > URL Configuration` — KRYTYCZNE dla produkcji:
-   - `Site URL`: ustaw na produkcyjny origin (np. `https://templify.store`).
+   - `Site URL`: ustaw na produkcyjny origin `https://templify.pl`.
      Jeśli zostanie `http://localhost:3000`, wszystkie linki z maili
      (potwierdzenie konta, reset hasła, magic link) przeniosą użytkownika
      na localhost.
    - `Redirect URLs`: dodaj wszystkie środowiska, z których aplikacja
      wywołuje `signUp` / `resend` / `resetPasswordForEmail`:
-     - `https://templify.store/**`
-     - `https://templify.store/auth/callback`
+     - `https://templify.pl/**`
+     - `https://templify.pl/auth/callback`
      - (dev) `http://localhost:3000/**`
      - (preview) URL-e Vercela, z których testujecie.
    - Supabase akceptuje parametr `emailRedirectTo` tylko gdy jego origin
@@ -139,15 +144,25 @@ W `Produkty` edytujesz:
 
 ## Consent-aware analytics
 
-- Eventy są uruchamiane tylko po zgodzie na kategorię `analytics`.
-- Warstwa analytics jest abstrakcją gotową pod późniejsze podpięcie docelowego narzędzia.
-- Aktualnie emituje eventy:
+- PostHog i GA4 uruchamiają się dopiero po zgodzie analitycznej.
+- Meta Pixel i Google Ads korzystają ze zgody marketingowej oraz Consent Mode v2.
+- PostHog używa proxy `/relay-vista`, maskuje pola formularzy i nie zapisuje treści żądań.
+- Warstwa analityczna emituje między innymi:
   - `page_view`
   - `view_product`
   - `add_to_cart`
   - `begin_checkout`
   - `purchase`
-- Eventy trafiają do lokalnej kolejki `window.templifyAnalyticsQueue` oraz do `window.dataLayer`, jeśli istnieje.
+- Do Supabase zapisywany jest tylko mały, kontrolowany fragment lejka checkoutu; pełna analityka produktu pozostaje w PostHog.
+
+## GitHub i wdrożenia
+
+- `main` jest jedyną gałęzią produkcyjną.
+- Gałęzie robocze tworzą preview Vercela i nie są promowane bez przejścia testów.
+- Produkcji nie wdrażamy z katalogu oznaczonego jako `gitDirty`; wdrażany commit musi istnieć w GitHubie.
+- Minimalna bramka przed scaleniem: `npm run lint`, `npm run typecheck`, `npm run build` i `npm run test:commercial`.
+- Prywatne raporty, załączniki oraz wygenerowane reklamy są wykluczone przez `.gitignore` i `.vercelignore`.
+- Szczegółowy proces: `docs/REPOSITORY_WORKFLOW.md`.
 
 ## Revenue dashboard i UTM
 

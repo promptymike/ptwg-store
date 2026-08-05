@@ -14,7 +14,7 @@ type CookieConsentBannerProps = {
   initialHasConsent: boolean;
 };
 
-type ConsentCategory = "necessary" | "analytics";
+type ConsentCategory = "necessary" | "analytics" | "marketing";
 
 function writeConsent(consent: ConsentState) {
   const serialized = JSON.stringify(consent);
@@ -99,11 +99,13 @@ export function CookieConsentBanner({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isPreviewLightboxOpen, setIsPreviewLightboxOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
+  const [marketing, setMarketing] = useState(false);
 
   useEffect(() => {
     if (consent) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- sync checkbox from external store
       setAnalytics(Boolean(consent.analytics));
+      setMarketing(Boolean(consent.marketing));
     }
   }, [consent]);
 
@@ -146,8 +148,17 @@ export function CookieConsentBanner({
                 {
                   key: "analytics" as ConsentCategory,
                   label: "Analityczne",
-                  description: "Pomiar page view i interakcji wyłącznie po zgodzie.",
+                  description:
+                    "Pomiar stron, kliknięć i zamaskowane nagrania sesji wyłącznie po zgodzie.",
                   checked: analytics,
+                  disabled: false,
+                },
+                {
+                  key: "marketing" as ConsentCategory,
+                  label: "Marketingowe",
+                  description:
+                    "Meta Pixel i Google Ads pomagają mierzyć reklamy i tworzyć trafniejsze kampanie.",
+                  checked: marketing,
                   disabled: false,
                 },
               ].map((item) => (
@@ -171,6 +182,9 @@ export function CookieConsentBanner({
                       if (item.key === "analytics") {
                         setAnalytics(event.target.checked);
                       }
+                      if (item.key === "marketing") {
+                        setMarketing(event.target.checked);
+                      }
                     }}
                     className="mt-1 size-4 shrink-0 accent-[var(--color-foreground)]"
                   />
@@ -193,7 +207,7 @@ export function CookieConsentBanner({
               onClick={() => {
                 if (isSettingsOpen) {
                   saveConsent(
-                    buildConsentState({ analytics, marketing: false }),
+                    buildConsentState({ analytics, marketing }),
                   );
                   return;
                 }
@@ -218,12 +232,12 @@ export function CookieConsentBanner({
               type="button"
               onClick={() =>
                 saveConsent(
-                  buildConsentState({ analytics: true, marketing: false }),
+                  buildConsentState({ analytics: true, marketing: true }),
                 )
               }
               className="inline-flex h-9 shrink-0 items-center rounded-full border border-primary/40 bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-[0_12px_30px_-18px_rgba(226,188,114,0.7)] transition hover:bg-primary/90"
             >
-              Akceptuję
+              Akceptuję wszystkie
             </button>
           </div>
         </div>

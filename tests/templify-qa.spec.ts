@@ -160,7 +160,9 @@ async function openFirstProduct(page: Page) {
   // wait for the product URL before reading the heading, or we capture
   // the wrong page's title.
   await page.waitForURL(/\/produkty\/[^/?#]+/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
+    timeout: 15_000,
+  });
   await expectNoHorizontalScroll(page);
 
   return (await page.getByRole("heading", { level: 1 }).textContent()) ?? "";
@@ -268,7 +270,7 @@ test.describe("Templify storefront QA", () => {
     expect(await cards.count()).toBeGreaterThan(0);
     await expect(
       page.getByRole("heading", {
-        name: "Praktyczne e-booki dla każdego obszaru życia",
+        name: "Praktyczne e-booki i poradniki online",
       }),
     ).toBeVisible();
     await expect(page.getByText("Beauty Pro", { exact: true })).toHaveCount(0);
@@ -287,7 +289,7 @@ test.describe("Templify storefront QA", () => {
 
       if (await filter.isVisible().catch(() => false)) {
         await filter.click();
-        await expect(page).toHaveURL(/\/produkty\?kategoria=/);
+        await expect(page).toHaveURL(/\/kategorie\/[^/?#]+/);
         await expect(cards.first()).toBeVisible();
         break;
       }
