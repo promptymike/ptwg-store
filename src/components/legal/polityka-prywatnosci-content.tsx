@@ -24,7 +24,7 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
       eyebrow="Dokumenty prawne"
       title="Polityka Prywatności templify.pl"
       lead="Informacje o tym, jakie dane osobowe przetwarzamy, w jakich celach, na jakich podstawach prawnych i jakie prawa przysługują Użytkownikom Serwisu."
-      effectiveDate="27 lipca 2026 r."
+      effectiveDate="1 sierpnia 2026 r."
     >
       <LegalToc
         items={[
@@ -172,9 +172,9 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           </li>
           <li>
             <strong>Dane analityczne:</strong> odwiedzane strony, czas sesji, źródło wejścia i
-            interakcje – zbierane przez Plausible Analytics, Vercel Web Analytics oraz własny
-            pomiar zdarzeń wyłącznie po udzieleniu zgody analitycznej (szczegóły w §8); cel:
-            analiza ruchu i poprawa użyteczności Serwisu.
+            interakcje i zamaskowany przebieg sesji – zbierane przez PostHog, Plausible Analytics,
+            Vercel Web Analytics oraz własny pomiar zdarzeń wyłącznie po udzieleniu zgody
+            analitycznej (szczegóły w §8); cel: analiza ruchu i poprawa użyteczności Serwisu.
           </li>
           <li>
             <strong>Logi systemowe:</strong> znacznik czasu żądań HTTP, kody odpowiedzi serwera,
@@ -211,7 +211,7 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           <li>
             <strong>Automatycznie w trakcie korzystania z Serwisu:</strong> dane techniczne zbierane
             przez infrastrukturę serwerową (Supabase, Vercel) oraz — po udzieleniu zgody —
-            dane statystyczne (Plausible Analytics, Vercel Web Analytics).
+            dane statystyczne (PostHog, Plausible Analytics, Vercel Web Analytics).
           </li>
           <li>
             <strong>Od podmiotów przetwarzających:</strong> potwierdzenia transakcji i dane związane
@@ -317,6 +317,13 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
             <strong>Plausible Analytics OÜ</strong> (analityka ruchu): pomiar korzystania z
             Serwisu uruchamiany po zgodzie analitycznej. Narzędzie nie korzysta z trwałych
             cookies identyfikujących Użytkownika; dane zagregowane są przechowywane w Estonii (UE).
+          </li>
+          <li>
+            <strong>PostHog, Inc.</strong> (analityka produktu i nagrania sesji): pomiar
+            odwiedzanych stron, kliknięć, ścieżki zakupowej, logowania, błędów technicznych i — po
+            zalogowaniu — powiązanie aktywności z identyfikatorem Konta. Narzędzie jest uruchamiane
+            wyłącznie po zgodzie analitycznej; adresy IP są anonimizowane, a pola formularzy,
+            hasła, tokeny i dane płatnicze są wyłączone lub maskowane przed wysłaniem.
           </li>
         </ul>
 
@@ -449,12 +456,13 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
       </LegalSection>
 
       <LegalSection id="s8" num="§8" title="Dodatkowe informacje techniczne">
-        <h3>Analityka po udzieleniu zgody (Plausible, Vercel Web Analytics)</h3>
+        <h3>Analityka po udzieleniu zgody (PostHog, Plausible, Vercel Web Analytics)</h3>
         <p>
-          Serwis korzysta z usługi <strong>Plausible Analytics</strong> świadczonej przez Plausible
-          Insights OÜ (Estonia, EOG) oraz z <strong>Vercel Web Analytics</strong> świadczonej przez
-          Vercel Inc. do pomiaru ruchu i analizy sposobu korzystania z Serwisu. Narzędzia te są
-          uruchamiane dopiero po udzieleniu zgody analitycznej.
+          Serwis korzysta z <strong>PostHog Product Analytics i Session Replay</strong>, usługi
+          <strong>Plausible Analytics</strong> świadczonej przez Plausible Insights OÜ (Estonia,
+          EOG) oraz z <strong>Vercel Web Analytics</strong> świadczonej przez Vercel Inc. do pomiaru
+          ruchu i analizy sposobu korzystania z Serwisu. Narzędzia te są uruchamiane dopiero po
+          udzieleniu zgody analitycznej.
         </p>
         <LegalCallout>
           <p>
@@ -476,12 +484,22 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
             >
               vercel.com
             </a>
+            {" · "}
+            <a
+              href="https://posthog.com/docs/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              posthog.com
+            </a>
           </p>
         </LegalCallout>
         <p>
           Zakres pomiaru może obejmować: przybliżony kraj, typ urządzenia, przeglądarkę, system
-          operacyjny, odwiedzone strony, czas sesji, źródło wejścia i losowy identyfikator
-          przeglądarki. Dane te traktujemy jako informacje wymagające ochrony i ograniczonego dostępu.
+          operacyjny, odwiedzone strony, czas sesji, źródło wejścia, kliknięcia, błędy i losowy
+          identyfikator przeglądarki. Po zalogowaniu PostHog może otrzymać identyfikator Konta,
+          adres e-mail i nazwę profilu, aby połączyć aktywność z właściwym użytkownikiem. Nagrania
+          sesji nie zawierają wartości wpisywanych w pola formularzy.
         </p>
 
         <h3>Przechowywanie danych Planerów Interaktywnych</h3>
@@ -510,7 +528,7 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
         <p>
           Administrator nie dokonuje profilowania Użytkowników w rozumieniu art. 4 pkt 4 RODO, które
           wywoływałoby wobec nich skutki prawne lub w podobny sposób istotnie na nich wpływało.
-          Analityka statystyczna (Plausible, Vercel Web Analytics) służy wyłącznie pomiarowi
+          Analityka statystyczna (PostHog, Plausible, Vercel Web Analytics) służy wyłącznie pomiarowi
           działania Serwisu i nie wywołuje wobec Użytkownika skutków prawnych ani podobnie istotnych
           skutków.
         </p>
@@ -525,7 +543,7 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           adresem <Link href="/polityka-prywatnosci">www.templify.pl/polityka-prywatnosci</Link>.
         </p>
         <p>
-          Niniejsza Polityka Prywatności wchodzi w życie z dniem <strong>27 lipca 2026 r.</strong>
+          Niniejsza Polityka Prywatności wchodzi w życie z dniem <strong>1 sierpnia 2026 r.</strong>
         </p>
       </LegalSection>
     </LegalShell>

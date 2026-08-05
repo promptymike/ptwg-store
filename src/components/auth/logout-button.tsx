@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { capturePostHogEvent } from "@/lib/analytics/posthog-client";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type LogoutButtonProps = {
@@ -34,6 +35,7 @@ export function LogoutButton({
     setIsLoading(true);
 
     try {
+      capturePostHogEvent("logout", {}, { send_instantly: true });
       await supabase.auth.signOut();
       router.push(redirectTo);
       router.refresh();

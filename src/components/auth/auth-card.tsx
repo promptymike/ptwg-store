@@ -5,6 +5,7 @@ import type { AuthError } from "@supabase/supabase-js";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 
+import { useAnalytics } from "@/components/analytics/analytics-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAuthCallbackUrl, normalizeAuthRedirectPath } from "@/lib/auth-url";
@@ -84,6 +85,7 @@ export function AuthCard({
   nextPath = "/konto",
   initialFeedback = null,
 }: AuthCardProps) {
+  const { track } = useAnalytics();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,8 +99,15 @@ export function AuthCard({
 
   async function handleGoogleSignIn() {
     setFeedback(null);
+    track(mode === "login" ? "login_started" : "signup_started", {
+      method: "google",
+    });
 
     if (mode === "register" && !acceptedTerms) {
+      track("signup_failed", {
+        method: "google",
+        reason: "terms_not_accepted",
+      });
       setFeedback({
         message:
           "Przed utworzeniem konta zaakceptuj regulamin i potwierdź zapoznanie się z polityką prywatności.",
@@ -109,6 +118,10 @@ export function AuthCard({
 
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
+      track(mode === "login" ? "login_failed" : "signup_failed", {
+        method: "google",
+        reason: "auth_unavailable",
+      });
       console.warn("Auth missing env:", getMissingSupabaseEnv().join(", "));
       setFeedback({
         message:
@@ -130,8 +143,13 @@ export function AuthCard({
       });
 
       if (error) {
+        const authError = categorizeAuthError(error);
+        track(mode === "login" ? "login_failed" : "signup_failed", {
+          method: "google",
+          reason: authError.code,
+        });
         setFeedback({
-          message: categorizeAuthError(error).message,
+          message: authError.message,
           tone: "error",
         });
         setIsGoogleLoading(false);
@@ -139,6 +157,10 @@ export function AuthCard({
       // Przy sukcesie przeglądarka opuszcza stronę — nie zdejmujemy spinnera,
       // żeby przycisk nie "mrugnął" tuż przed redirectem.
     } catch (error) {
+      track(mode === "login" ? "login_failed" : "signup_failed", {
+        method: "google",
+        reason: "unexpected_error",
+      });
       setFeedback({
         message:
           error instanceof Error
@@ -198,10 +220,17 @@ export function AuthCard({
 
   async function handleSubmit() {
     setFeedback(null);
+    track(mode === "login" ? "login_started" : "signup_started", {
+      method: "password",
+    });
 
     const supabase = mode === "login" ? createSupabaseBrowserClient() : null;
 
     if (mode === "login" && !supabase) {
+      track("login_failed", {
+        method: "password",
+        reason: "auth_unavailable",
+      });
       console.warn("Auth missing env:", getMissingSupabaseEnv().join(", "));
       setFeedback({
         message:
@@ -219,6 +248,10 @@ export function AuthCard({
         const result = loginSchema.safeParse({ email, password });
 
         if (!result.success) {
+          track("login_failed", {
+            method: "password",
+            reason: "validation",
+          });
           setFeedback({
             message: result.error.issues[0]?.message ?? "Formularz zawiera błąd.",
             tone: "error",
@@ -233,6 +266,10 @@ export function AuthCard({
 
         if (error) {
           const { code, message } = categorizeAuthError(error);
+          track("login_failed", {
+            method: "password",
+            reason: code,
+          });
           setFeedback({
             message,
             tone: "error",
@@ -248,6 +285,10 @@ export function AuthCard({
       const result = registerSchema.safeParse({ fullName, email, password });
 
       if (!acceptedTerms) {
+        track("signup_failed", {
+          method: "password",
+          reason: "terms_not_accepted",
+        });
         setFeedback({
           message:
             "Przed utworzeniem konta zaakceptuj regulamin i potwierdź zapoznanie się z polityką prywatności.",
@@ -257,6 +298,10 @@ export function AuthCard({
       }
 
       if (!result.success) {
+        track("signup_failed", {
+          method: "password",
+          reason: "validation",
+        });
         setFeedback({
           message: result.error.issues[0]?.message ?? "Formularz zawiera błąd.",
           tone: "error",
@@ -279,6 +324,10 @@ export function AuthCard({
         | { message?: string; code?: string }
         | null;
       if (!response.ok) {
+        track("signup_failed", {
+          method: "password",
+          reason: payload?.code ?? `http_${response.status}`,
+        });
         setFeedback({
           message:
             payload?.message ??
@@ -295,7 +344,15 @@ export function AuthCard({
           "Konto zostało utworzone. Sprawdź skrzynkę i kliknij link aktywacyjny.",
         tone: "success",
       });
+      track("signup_submitted", {
+        method: "password",
+        requires_email_confirmation: true,
+      });
     } catch (error) {
+      track(mode === "login" ? "login_failed" : "signup_failed", {
+        method: "password",
+        reason: "unexpected_error",
+      });
       const message =
         error instanceof Error
           ? categorizeAuthError(error).message

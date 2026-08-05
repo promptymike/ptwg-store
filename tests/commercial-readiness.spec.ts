@@ -267,21 +267,190 @@ test("newsletter i rejestracja wymagają świadomej, pustej domyślnie zgody", a
   ).toBeVisible();
 });
 
-test("zgoda cookies nie oferuje nieużywanej kategorii marketingowej", async ({
+test("zgoda cookies oferuje osobną kategorię marketingową dla Meta Pixel", async ({
   page,
 }) => {
+  await page.route("https://connect.facebook.net/**", (route) => route.abort());
   await page.goto("/");
+  await expect(page.locator("head script#meta-pixel")).toHaveCount(1);
+  const beforeConsent = await page.evaluate(() => {
+    const fbq = (
+      window as typeof window & {
+        fbq?: { queue?: unknown[][] };
+      }
+    ).fbq;
+
+    return {
+      initialized: Boolean(
+        fbq?.queue?.some(
+          (call) => call[0] === "init" && call[1] === "2502237873575530",
+        ),
+      ),
+      revoked: Boolean(
+        fbq?.queue?.some(
+          (call) => call[0] === "consent" && call[1] === "revoke",
+        ),
+      ),
+      pageView: Boolean(
+        fbq?.queue?.some(
+          (call) => call[0] === "track" && call[1] === "PageView",
+        ),
+      ),
+    };
+  });
+  expect(beforeConsent).toEqual({
+    initialized: true,
+    revoked: true,
+    pageView: true,
+  });
   await page
     .getByRole("button", { name: "Ustawienia", exact: true })
     .click();
   await expect(page.getByText("Analityczne", { exact: true })).toBeVisible();
-  await expect(page.getByText("Marketingowe", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Marketingowe", { exact: true })).toBeVisible();
+  await page.getByRole("checkbox", { name: /Marketingowe/ }).check();
   await page.getByRole("button", { name: "Zapisz wybór" }).click();
 
   const consent = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("templify-cookie-consent") ?? "{}"),
   );
-  expect(consent.marketing).toBe(false);
+  expect(consent.analytics).toBe(false);
+  expect(consent.marketing).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const fbq = (
+          window as typeof window & {
+            fbq?: { queue?: unknown[][] };
+          }
+        ).fbq;
+
+        return Boolean(
+          fbq?.queue?.some(
+            (call) => call[0] === "consent" && call[1] === "grant",
+          ) &&
+            fbq?.queue?.some(
+              (call) => call[0] === "track" && call[1] === "PageView",
+            ),
+        );
+      }),
+    )
+    .toBe(true);
+});
+
+test("Google Analytics 4 uruchamia się dopiero po zgodzie analitycznej", async ({
+  page,
+}) => {
+  const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  test.skip(
+    !measurementId,
+    "NEXT_PUBLIC_GA_MEASUREMENT_ID nie jest skonfigurowany",
+  );
+
+  await page.route("https://www.googletagmanager.com/**", (route) =>
+    route.abort(),
+  );
+  await page.goto("/");
+  await expect(page.locator("head script#google-consent-mode")).toHaveCount(1);
+  await expect(
+    page.locator(
+      'script[src*="googletagmanager.com/gtag/js?id=AW-18362562520"]',
+    ),
+  ).toHaveCount(1);
+
+  await page
+    .getByRole("button", { name: "Ustawienia", exact: true })
+    .click();
+  await page.getByRole("checkbox", { name: /Analityczne/ }).check();
+  await page.getByRole("button", { name: "Zapisz wybór" }).click();
+
+  await expect
+    .poll(() =>
+      page.evaluate((id) => {
+        const entries = (
+          window as typeof window & { dataLayer?: Array<ArrayLike<unknown>> }
+        ).dataLayer ?? [];
+        return entries.some((entry) => {
+          const command = Array.from(entry);
+          return command[0] === "config" && command[1] === id;
+        });
+      }, measurementId),
+    )
+    .toBe(true);
+});
+
+test("Google Ads uruchamia się po zgodzie marketingowej z Consent Mode v2", async ({
+  page,
+}) => {
+  const googleAdsId = "AW-18362562520";
+  await page.route("https://www.googletagmanager.com/**", (route) =>
+    route.abort(),
+  );
+  await page.goto("/");
+  await expect(
+    page.locator(
+      `script[src*="googletagmanager.com/gtag/js?id=${googleAdsId}"]`,
+    ),
+  ).toHaveCount(1);
+  await expect
+    .poll(() =>
+      page.evaluate((id) => {
+        const entries = (
+          window as typeof window & { dataLayer?: Array<ArrayLike<unknown>> }
+        ).dataLayer ?? [];
+        const commands = entries.map((entry) => Array.from(entry));
+        return {
+          configured: commands.some(
+            (command) => command[0] === "config" && command[1] === id,
+          ),
+          consentDenied: commands.some(
+            (command) =>
+              command[0] === "consent" &&
+              command[1] === "update" &&
+              (command[2] as { ad_storage?: string } | undefined)
+                ?.ad_storage === "denied" &&
+              (command[2] as { ad_user_data?: string } | undefined)
+                ?.ad_user_data === "denied" &&
+              (command[2] as { ad_personalization?: string } | undefined)
+                ?.ad_personalization === "denied",
+          ),
+        };
+      }, googleAdsId),
+    )
+    .toEqual({ configured: true, consentDenied: true });
+
+  await page
+    .getByRole("button", { name: "Ustawienia", exact: true })
+    .click();
+  await page.getByRole("checkbox", { name: /Marketingowe/ }).check();
+  await page.getByRole("button", { name: "Zapisz wybór" }).click();
+
+  await expect
+    .poll(() =>
+      page.evaluate((id) => {
+        const entries = (
+          window as typeof window & { dataLayer?: Array<ArrayLike<unknown>> }
+        ).dataLayer ?? [];
+        const commands = entries.map((entry) => Array.from(entry));
+        return {
+          configured: commands.some(
+            (command) => command[0] === "config" && command[1] === id,
+          ),
+          consentGranted: commands.some(
+            (command) =>
+              command[0] === "consent" &&
+              command[1] === "update" &&
+              (command[2] as { ad_storage?: string } | undefined)
+                ?.ad_storage === "granted" &&
+              (command[2] as { ad_user_data?: string } | undefined)
+                ?.ad_user_data === "granted" &&
+              (command[2] as { ad_personalization?: string } | undefined)
+                ?.ad_personalization === "granted",
+          ),
+        };
+      }, googleAdsId),
+    )
+    .toEqual({ configured: true, consentGranted: true });
 });
 
 test("publiczny healthcheck jest minimalny, a operacje uprzywilejowane chronione", async ({
@@ -321,6 +490,9 @@ test("nagłówki bezpieczeństwa, semantyka i responsywność są gotowe", async
   expect(home.headers()["x-frame-options"]).toBe("SAMEORIGIN");
   expect(home.headers()["content-security-policy"]).toContain(
     "object-src 'none'",
+  );
+  expect(home.headers()["content-security-policy"]).toContain(
+    "https://www.googletagmanager.com",
   );
 
   await page.goto("/blog");

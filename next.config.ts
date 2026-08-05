@@ -19,7 +19,8 @@ try {
 // want local tooling noise to block rendering.
 // NOTE: 'unsafe-inline' on script/style is temporary — the inline theme script
 // and Tailwind inline styles need it until we move to nonce-based CSP.
-// When GTM/GA/Meta are enabled, add their domains to script-src/connect-src/img-src.
+// Meta Pixel, Google Analytics and Google Ads are consent-gated in the client; their
+// endpoints still need to be allowed so accepted consent works in production.
 // Vercel preview deployments inject the vercel.live toolbar (+ Pusher
 // websockets), so those origins are appended only for VERCEL_ENV=preview.
 const isVercelPreview = process.env.VERCEL_ENV === "preview";
@@ -36,15 +37,17 @@ const plannerFontFiles = " https://fonts.gstatic.com";
 const plannerMapTiles = " https://*.basemaps.cartocdn.com";
 const plannerWeatherConnect =
   " https://geocoding-api.open-meteo.com https://api.open-meteo.com";
+const posthogProxyPath = "/relay-vista";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${devScript}${devAnalyticsScript} https://js.stripe.com https://plausible.io${previewScript}`,
+  `script-src 'self' 'unsafe-inline'${devScript}${devAnalyticsScript} https://js.stripe.com https://plausible.io https://*.posthog.com https://connect.facebook.net https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net${previewScript}`,
   `style-src 'self' 'unsafe-inline'${plannerFontStyles}`,
-  `img-src 'self' data: blob: ${supabaseOrigin}${plannerMapTiles}`,
+  `img-src 'self' data: blob: ${supabaseOrigin}${plannerMapTiles} https://*.posthog.com https://www.facebook.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://*.g.doubleclick.net https://www.google.com https://google.com https://www.google.pl https://google.pl https://pagead2.googlesyndication.com https://www.googleadservices.com`,
   `font-src 'self' data:${plannerFontFiles}`,
-  `connect-src 'self' ${supabaseOrigin} ${supabaseWss} https://plausible.io https://api.stripe.com${plannerWeatherConnect}${previewConnect}`,
-  `frame-src 'self' https://js.stripe.com https://hooks.stripe.com${previewFrame}`,
+  `connect-src 'self' ${supabaseOrigin} ${supabaseWss} https://plausible.io https://*.posthog.com https://api.stripe.com https://www.facebook.com https://connect.facebook.net https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net https://pagead2.googlesyndication.com https://www.googleadservices.com https://ad.doubleclick.net https://www.google.com https://google.com https://www.google.pl https://google.pl${plannerWeatherConnect}${previewConnect}`,
+  "worker-src 'self' blob:",
+  `frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.googletagmanager.com${previewFrame}`,
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self' https://checkout.stripe.com",
@@ -97,6 +100,25 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Keep consented analytics ingestion on the storefront origin while
+  // PostHog continues to store the data in its EU region.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      {
+        source: `${posthogProxyPath}/static/:path*`,
+        destination: "https://eu-assets.i.posthog.com/static/:path*",
+      },
+      {
+        source: `${posthogProxyPath}/array/:path*`,
+        destination: "https://eu-assets.i.posthog.com/array/:path*",
+      },
+      {
+        source: `${posthogProxyPath}/:path*`,
+        destination: "https://eu.i.posthog.com/:path*",
+      },
+    ];
+  },
   async redirects() {
     return [
       {

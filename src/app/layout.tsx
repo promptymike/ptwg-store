@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import { cookies } from "next/headers";
+import Script from "next/script";
 
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
 import { ErrorReporter } from "@/components/analytics/error-reporter";
+import { GoogleAnalyticsTracker } from "@/components/analytics/google-analytics";
+import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { PlausibleAnalytics } from "@/components/analytics/plausible-analytics";
 import { VercelAnalytics } from "@/components/analytics/vercel-analytics";
 import { CookieConsentBanner } from "@/components/compliance/cookie-consent";
@@ -28,6 +31,8 @@ const hanken = Hanken_Grotesk({
   subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "600", "700", "800"],
 });
+
+const META_PIXEL_ID = "2502237873575530";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SEO_SITE_URL),
@@ -66,6 +71,38 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       className={`${geistMono.variable} ${hanken.variable} h-full`}
     >
+      <head>
+        <Script id="google-consent-mode" strategy="beforeInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+            window.gtag('consent', 'default', {
+              analytics_storage: 'denied',
+              ad_storage: 'denied',
+              ad_user_data: 'denied',
+              ad_personalization: 'denied',
+              wait_for_update: 500
+            });
+            window.gtag('js', new Date());
+          `}
+        </Script>
+        <Script id="meta-pixel" strategy="beforeInteractive">
+          {`
+            !function(f,b,e,v,n,t,s)
+            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t,s)}(window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+            fbq('consent', 'revoke');
+            fbq('set', 'autoConfig', false, '${META_PIXEL_ID}');
+            fbq('init', '${META_PIXEL_ID}');
+            fbq('track', 'PageView');
+          `}
+        </Script>
+      </head>
       <body className="min-h-full overflow-x-clip bg-background text-foreground">
         <ThemeScript />
         <ThemeProvider>
@@ -78,6 +115,8 @@ export default async function RootLayout({
             </CartProvider>
             <PlausibleAnalytics />
             <VercelAnalytics />
+            <GoogleAnalyticsTracker />
+            <MetaPixel />
             <ErrorReporter />
           </AnalyticsProvider>
         </ThemeProvider>

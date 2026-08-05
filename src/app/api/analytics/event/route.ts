@@ -19,6 +19,11 @@ const eventSchema = z.object({
   properties: z.record(z.string(), z.unknown()).optional(),
 });
 
+// Keep Supabase intentionally small. Detailed page, click, replay and error
+// telemetry lives in PostHog; only the checkout lifecycle needed by existing
+// revenue and cart-abandonment jobs is persisted here.
+const SUPABASE_EVENT_NAMES = new Set(["begin_checkout", "purchase"]);
+
 // Naive in-memory rate limit per visitor — drops anything over 60
 // events / 60s. Vercel cold-starts each function so the bucket resets
 // often, which is fine for the volume we expect on a niche storefront.
@@ -62,6 +67,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
+  if (!SUPABASE_EVENT_NAMES.has(parsed.data.name)) {
+    return NextResponse.json({ ok: true, skipped: true });
+  }
+
   if (JSON.stringify(parsed.data.properties ?? {}).length > 8_000) {
     return NextResponse.json({ ok: false }, { status: 413 });
   }
@@ -95,13 +104,11 @@ export async function POST(request: Request) {
     properties: (parsed.data.properties ?? {}) as Record<string, unknown> as never,
   };
 
-  // Fire-and-forget — don't block the response on the DB write.
-  void supabase
-    .from("analytics_events")
-    .insert(insert)
-    .then(({ error }) => {
-      if (error) console.warn("[analytics] insert failed", error.message);
-    });
+  const { error } = await supabase.from("analytics_events").insert(insert);
+  if (error) {
+    console.warn("[analytics] insert failed", error.message);
+    return NextResponse.json({ ok: false }, { status: 503 });
+  }
 
   return NextResponse.json({ ok: true });
 }

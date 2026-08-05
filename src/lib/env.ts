@@ -26,10 +26,16 @@ export const env = {
   plausibleDomain: process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN,
   plausibleScriptSrc:
     process.env.NEXT_PUBLIC_PLAUSIBLE_SRC ?? "https://plausible.io/js/script.js",
-  // Optional future paid-media tooling. Do not load these scripts directly:
-  // wire them through the consent-aware analytics layer first.
+  // Detailed product analytics, click autocapture and privacy-masked session
+  // replay. The project key is public by design and bundled client-side.
+  posthogKey: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+  posthogHost:
+    process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://eu.i.posthog.com",
+  // Google Analytics 4 is loaded only after analytics consent.
   gtmId: process.env.NEXT_PUBLIC_GTM_ID,
   gaMeasurementId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
+  // Meta Pixel starts with consent revoked and tracks only after marketing
+  // consent.
   metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID,
   // Resend (transactional email). Optional — when missing, the post-purchase
   // emails are skipped silently so tests and local dev keep working.
