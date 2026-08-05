@@ -1,0 +1,26 @@
+# Local configuration and agent worktrees
+.env*
+.vercel/
+.claude/
+.agents/
+.codex/
+
+# Build and test artifacts
+.next/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Local audits and staging assets
+audit/
+screenshots/
+ebook-staging/
+artifacts/
+.codex-remote-attachments/
+tmp/
+
+# Development-only project files
+tests/
+supabase/.temp/

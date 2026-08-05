@@ -1,0 +1,130 @@
+[
+  {
+    "slug": "kategorie-wydatkow-w-budzecie-domowym",
+    "title": "Kategorie wydatków w budżecie domowym: prosty podział, który da się utrzymać",
+    "excerpt": "Gotowa lista kategorii wydatków, zasady dzielenia paragonów i sposób na budżet, którego nie porzucisz po pierwszym miesiącu.",
+    "readingMinutes": 9,
+    "tags": ["budżet domowy", "kategorie wydatków", "finanse osobiste", "oszczędzanie"],
+    "relatedProductSlugs": ["planer-finansow"],
+    "publishedAt": "2026-07-30T07:00:00+02:00",
+    "cover": {
+      "tag": "Finanse osobiste",
+      "subtitle": "Gotowy podział + przykłady",
+      "symbol": "7",
+      "accent": "#2f8f6b",
+      "accentSoft": "rgba(47,143,107,.18)"
+    }
+  },
+  {
+    "slug": "budzet-domowy-dla-par",
+    "title": "Budżet domowy dla par: jak dzielić wydatki bez ciągłych spięć",
+    "excerpt": "Trzy uczciwe modele wspólnego budżetu, prosty rytuał finansowy i zasady rozmowy o pieniądzach bez rozliczania każdej kawy.",
+    "readingMinutes": 10,
+    "tags": ["budżet dla par", "wspólne finanse", "wydatki domowe", "oszczędzanie"],
+    "relatedProductSlugs": ["planer-finansow"],
+    "publishedAt": "2026-07-30T07:10:00+02:00",
+    "cover": {
+      "tag": "Finanse we dwoje",
+      "subtitle": "3 modele wspólnego budżetu",
+      "symbol": "2",
+      "accent": "#b47736",
+      "accentSoft": "rgba(180,119,54,.18)"
+    }
+  },
+  {
+    "slug": "planer-finansow-online-czy-excel",
+    "title": "Planer finansów online czy Excel? Porównanie bez marketingowej ściemy",
+    "excerpt": "Excel daje pełną kontrolę, a planer online skraca drogę do regularności. Sprawdź różnice i wybierz narzędzie do swojego sposobu działania.",
+    "readingMinutes": 8,
+    "tags": ["planer finansów", "Excel", "budżet domowy", "aplikacja do budżetu"],
+    "relatedProductSlugs": ["planer-finansow"],
+    "publishedAt": "2026-07-30T07:20:00+02:00",
+    "cover": {
+      "tag": "Porównanie",
+      "subtitle": "Wygoda, kontrola i regularność",
+      "symbol": "VS",
+      "accent": "#4476a8",
+      "accentSoft": "rgba(68,118,168,.17)"
+    }
+  },
+  {
+    "slug": "jak-planowac-dzien-z-adhd",
+    "title": "Jak planować dzień z ADHD, żeby plan nie przytłaczał",
+    "excerpt": "Prosty plan dnia oparty na brain dumpie, jednym priorytecie, energii i krótkich blokach skupienia — bez wypełniania każdej godziny.",
+    "readingMinutes": 10,
+    "tags": ["ADHD", "planowanie dnia", "brain dump", "produktywność"],
+    "relatedProductSlugs": ["adhd-flow"],
+    "publishedAt": "2026-07-30T07:30:00+02:00",
+    "cover": {
+      "tag": "ADHD i codzienność",
+      "subtitle": "Plan, do którego można wrócić",
+      "symbol": "1",
+      "accent": "#7357b8",
+      "accentSoft": "rgba(115,87,184,.18)"
+    }
+  },
+  {
+    "slug": "time-blindness-jak-planowac-czas",
+    "title": "Time blindness: jak planować czas, gdy godziny „znikają”",
+    "excerpt": "Praktyczne sposoby na niedoszacowanie czasu, spóźnienia i utknięcie w zadaniu: kotwice dnia, bufory, timery i plan minimum.",
+    "readingMinutes": 9,
+    "tags": ["time blindness", "ADHD", "zarządzanie czasem", "planowanie"],
+    "relatedProductSlugs": ["adhd-flow"],
+    "publishedAt": "2026-07-30T07:40:00+02:00",
+    "cover": {
+      "tag": "Czas bez presji",
+      "subtitle": "Kotwice, bufory i plan minimum",
+      "symbol": "15",
+      "accent": "#b65b68",
+      "accentSoft": "rgba(182,91,104,.18)"
+    }
+  },
+  {
+    "slug": "jak-wybrac-planer-adhd-dla-doroslych",
+    "title": "Jak wybrać planer ADHD dla dorosłych? 7 kryteriów, które naprawdę mają znaczenie",
+    "excerpt": "Planer dla osoby z ADHD powinien zmniejszać liczbę decyzji, a nie tworzyć kolejne obowiązki. Oto praktyczna checklista wyboru.",
+    "readingMinutes": 9,
+    "tags": ["planer ADHD", "ADHD u dorosłych", "organizacja", "koncentracja"],
+    "relatedProductSlugs": ["adhd-flow", "adhd-planner-dla-dorosych"],
+    "publishedAt": "2026-07-30T07:50:00+02:00",
+    "cover": {
+      "tag": "Przewodnik zakupowy",
+      "subtitle": "7 kryteriów dobrego planera",
+      "symbol": "7",
+      "accent": "#6b64c7",
+      "accentSoft": "rgba(107,100,199,.18)"
+    }
+  },
+  {
+    "slug": "co-powinien-zawierac-dobry-planer-podrozy",
+    "title": "Co powinien zawierać dobry planer podróży? Kompletna checklista",
+    "excerpt": "Trasa, rezerwacje, budżet, dokumenty, plan B i lista pakowania — sprawdź, co zebrać w jednym miejscu przed wyjazdem.",
+    "readingMinutes": 9,
+    "tags": ["planer podróży", "planowanie wyjazdu", "lista pakowania", "budżet podróży"],
+    "relatedProductSlugs": ["planer-podrozy"],
+    "publishedAt": "2026-07-30T08:00:00+02:00",
+    "cover": {
+      "tag": "Podróże",
+      "subtitle": "Kompletna checklista wyjazdu",
+      "symbol": "→",
+      "accent": "#277f9f",
+      "accentSoft": "rgba(39,127,159,.18)"
+    }
+  },
+  {
+    "slug": "jak-kontrolowac-budzet-budowy-i-remontu",
+    "title": "Jak kontrolować budżet budowy i remontu, zanim koszty wymkną się spod kontroli",
+    "excerpt": "Praktyczny system planu, zobowiązań i płatności. Dowiedz się, jak śledzić etapy, wykonawców, rezerwę oraz koszt końcowy inwestycji.",
+    "readingMinutes": 10,
+    "tags": ["budżet remontu", "koszt budowy", "planowanie remontu", "wydatki"],
+    "relatedProductSlugs": ["planer-budowy"],
+    "publishedAt": "2026-07-30T08:10:00+02:00",
+    "cover": {
+      "tag": "Budowa i remont",
+      "subtitle": "Plan, rezerwa i koszt końcowy",
+      "symbol": "%",
+      "accent": "#a86b22",
+      "accentSoft": "rgba(168,107,34,.19)"
+    }
+  }
+]
