@@ -29,7 +29,6 @@ import { PURCHASES_ENABLED } from "@/lib/purchase-availability";
 import {
   buildCanonicalMetadata,
   getCanonicalUrl,
-  safeJsonLd,
 } from "@/lib/seo";
 import { getCategoryPath } from "@/lib/category-routes";
 import { getPublishedBlogPosts } from "@/lib/supabase/blog";

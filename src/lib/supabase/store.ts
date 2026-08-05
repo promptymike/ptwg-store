@@ -3188,15 +3188,18 @@ async function loadStorefrontSnapshot() {
     (product) => !topSellingIds.has(product.id),
   );
 
-  const hasRealProducts = allProducts.length > 0;
   const featuredLimit = Math.max(1, settings.homepageFeaturedLimit || 4);
+  const featuredPlannerProducts = featuredProducts.filter((product) =>
+    Boolean(getInteractivePlanner(product.slug)),
+  );
+  const allPlannerProducts = allProducts.filter((product) =>
+    Boolean(getInteractivePlanner(product.slug)),
+  );
 
   const resolvedFeatured =
-    featuredProducts.length > 0
-      ? featuredProducts
-      : hasRealProducts
-        ? allProducts.slice(0, featuredLimit)
-        : [];
+    featuredPlannerProducts.length > 0
+      ? featuredPlannerProducts
+      : allPlannerProducts.slice(0, featuredLimit);
 
   const bundlesForUi = await getBundlesSnapshot();
 
