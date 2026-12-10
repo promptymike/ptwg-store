@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -21,13 +22,15 @@ const MAX_BUCKETS = 10_000;
 let lastDistributedFailureLogAt = 0;
 
 export function getClientAddress(headers: HeaderReader) {
+  // Vercel overwrites these headers at its trusted ingress. In particular,
+  // cf-connecting-ip is supplied by the caller when Cloudflare is not in front.
+  // Do not let it override the address used by shared abuse-prevention buckets.
   const candidate =
-    headers.get("cf-connecting-ip") ??
-    headers.get("x-real-ip") ??
-    headers.get("x-forwarded-for")?.split(",")[0] ??
-    "unknown";
-
-  return candidate.trim().slice(0, 80) || "unknown";
+    process.env.VERCEL === "1"
+      ? headers.get("x-vercel-forwarded-for") ?? headers.get("x-forwarded-for")
+      : null;
+  const address = candidate?.split(",")[0]?.trim() ?? "";
+  return isIP(address) ? address : "unknown";
 }
 
 function compactExpiredBuckets(now: number) {

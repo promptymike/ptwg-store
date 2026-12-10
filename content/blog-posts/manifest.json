@@ -1,5 +1,37 @@
 [
   {
+    "slug": "meal-prep-dla-poczatkujacych-na-3-dni",
+    "title": "Meal prep dla początkujących: posiłki na 3 dni bez jedzenia ciągle tego samego",
+    "excerpt": "Elastyczny meal prep bez siedmiu identycznych pudełek. Przygotuj kilka baz, złóż z nich różne posiłki na 3 dni i uprość środek tygodnia.",
+    "readingMinutes": 10,
+    "tags": ["meal prep", "przygotowanie posiłków", "organizacja gotowania", "planowanie posiłków"],
+    "relatedProductSlugs": ["mealmind"],
+    "publishedAt": "2026-08-31T18:15:00+02:00",
+    "cover": {
+      "tag": "Meal prep bez presji",
+      "subtitle": "Kilka baz, trzy różne dni",
+      "symbol": "3",
+      "accent": "#3b8665",
+      "accentSoft": "rgba(59,134,101,.18)"
+    }
+  },
+  {
+    "slug": "jak-nie-marnowac-jedzenia-system-zapasow",
+    "title": "Jak nie marnować jedzenia? Prosty system lodówka–spiżarnia–zamrażarka",
+    "excerpt": "Praktyczny system kontroli zapasów: strefa „zjedz najpierw”, lista zamrażarki, zasada FIFO i cotygodniowy przegląd przed zakupami.",
+    "readingMinutes": 9,
+    "tags": ["niemarnowanie jedzenia", "zapasy spożywcze", "organizacja lodówki", "lista zakupów"],
+    "relatedProductSlugs": ["mealmind"],
+    "publishedAt": "2026-08-25T19:00:00+02:00",
+    "cover": {
+      "tag": "Mniej marnowania",
+      "subtitle": "Lodówka, spiżarnia i zamrażarka",
+      "symbol": "3",
+      "accent": "#3f8f58",
+      "accentSoft": "rgba(63,143,88,.18)"
+    }
+  },
+  {
     "slug": "kategorie-wydatkow-w-budzecie-domowym",
     "title": "Kategorie wydatków w budżecie domowym: prosty podział, który da się utrzymać",
     "excerpt": "Gotowa lista kategorii wydatków, zasady dzielenia paragonów i sposób na budżet, którego nie porzucisz po pierwszym miesiącu.",

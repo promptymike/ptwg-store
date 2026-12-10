@@ -3,6 +3,7 @@ import "server-only";
 import webpush from "web-push";
 
 import { env } from "@/lib/env";
+import { isAllowedPushEndpoint } from "@/lib/push-endpoint";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 let configured = false;
@@ -57,6 +58,7 @@ export async function sendPushToAll(payload: PushPayload): Promise<SendResult> {
 
   await Promise.all(
     subs.map(async (sub) => {
+      if (!isAllowedPushEndpoint(sub.endpoint)) return;
       try {
         await webpush.sendNotification(
           {
@@ -116,6 +118,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
 
   await Promise.all(
     subs.map(async (sub) => {
+      if (!isAllowedPushEndpoint(sub.endpoint)) return;
       try {
         await webpush.sendNotification(
           {

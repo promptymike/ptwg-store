@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { newCheckoutRegistration, rememberCheckoutRegistration } from "@/lib/checkout-buyer";
 import { normalizeAuthRedirectPath } from "@/lib/auth-url";
 import { sendEmail } from "@/lib/email/client";
 import { renderSignupConfirmationEmail } from "@/lib/email/templates";
@@ -16,9 +17,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const requestSchema = registerSchema.extend({
+  fullName: registerSchema.shape.fullName.optional(),
   acceptedTerms: z.literal(true),
   nextPath: z.string().max(300).optional().default("/konto"),
-});
+}).refine(input => Boolean(input.fullName) || input.nextPath === "/checkout", { message: "Podaj imię i nazwisko." });
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -82,22 +84,37 @@ export async function POST(request: Request) {
 
   const acceptedAt = new Date().toISOString();
   const nextPath = normalizeAuthRedirectPath(parsed.data.nextPath);
-  const { data, error } = await supabase.auth.admin.generateLink({
-    type: "signup",
-    email,
-    password: parsed.data.password,
-    options: {
-      data: {
-        full_name: parsed.data.fullName,
-        terms_accepted_at: acceptedAt,
-        terms_version: CURRENT_TERMS_VERSION,
-        privacy_notice_acknowledged_at: acceptedAt,
-      },
-      redirectTo: getCanonicalUrl(nextPath),
-    },
+  const metadata = {
+    full_name: parsed.data.fullName,
+    terms_accepted_at: acceptedAt,
+    terms_version: CURRENT_TERMS_VERSION,
+    privacy_notice_acknowledged_at: acceptedAt,
+  };
+  const checkout = nextPath === "/checkout";
+  const activationTarget = checkout ? "/biblioteka" : nextPath;
+  if (checkout) {
+    const registration = newCheckoutRegistration();
+    const created = await supabase.auth.admin.createUser({
+      email, password: parsed.data.password, email_confirm: false,
+      user_metadata: metadata, app_metadata: registration.metadata,
+    });
+    if (created.error || !created.data.user) {
+      const exists = created.error?.code === "email_exists" || created.error?.code === "user_already_exists" || /already/i.test(created.error?.message ?? "");
+      return NextResponse.json({
+        ok: false, code: exists ? "user_already_registered" : "signup_failed",
+        message: exists ? "Masz już konto z tym adresem. Zaloguj się, aby kontynuować zakup." : "Nie udało się utworzyć konta. Spróbuj ponownie.",
+      }, { status: exists ? 409 : 400 });
+    }
+    await rememberCheckoutRegistration(created.data.user.id, registration.token);
+  }
+  const { data, error } = await supabase.auth.admin.generateLink(checkout ? {
+    type: "magiclink", email, options: { redirectTo: getCanonicalUrl(activationTarget) },
+  } : {
+    type: "signup", email, password: parsed.data.password,
+    options: { data: metadata, redirectTo: getCanonicalUrl(activationTarget) },
   });
-
   if (error || !data.properties?.hashed_token) {
+    if (checkout) return NextResponse.json({ ok: true, checkoutReady: true }, { status: 201 });
     const alreadyExists =
       error?.code === "email_exists" ||
       error?.message.toLowerCase().includes("already");
@@ -126,8 +143,8 @@ export async function POST(request: Request) {
     "token_hash",
     data.properties.hashed_token,
   );
-  confirmationUrl.searchParams.set("type", "signup");
-  confirmationUrl.searchParams.set("next", nextPath);
+  confirmationUrl.searchParams.set("type", data.properties.verification_type === "magiclink" ? "magiclink" : "signup");
+  confirmationUrl.searchParams.set("next", activationTarget);
 
   const content = renderSignupConfirmationEmail({
     confirmationUrl: confirmationUrl.toString(),
@@ -165,6 +182,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       ok: true,
+      checkoutReady: checkout,
       message:
         "Konto zostało utworzone. Sprawdź skrzynkę i kliknij link aktywacyjny.",
     },

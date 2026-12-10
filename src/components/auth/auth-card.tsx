@@ -86,6 +86,10 @@ export function AuthCard({
   initialFeedback = null,
 }: AuthCardProps) {
   const { track } = useAnalytics();
+  const checkoutRegistration = mode === "register" && nextPath === "/checkout";
+  const checkoutFieldClass = nextPath === "/checkout"
+    ? "border-[#758479] focus:border-[#245c44] focus:outline-2 focus:outline-solid focus:outline-offset-2 focus:outline-[#245c44] dark:border-[#96a79b] dark:focus:border-[#a6d8b9] dark:focus:outline-[#a6d8b9]"
+    : undefined;
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -282,7 +286,7 @@ export function AuthCard({
         return;
       }
 
-      const result = registerSchema.safeParse({ fullName, email, password });
+      const result = (checkoutRegistration ? registerSchema.omit({ fullName: true }) : registerSchema).safeParse({ fullName, email, password });
 
       if (!acceptedTerms) {
         track("signup_failed", {
@@ -315,13 +319,13 @@ export function AuthCard({
         body: JSON.stringify({
           email: result.data.email,
           password: result.data.password,
-          fullName: result.data.fullName,
+          fullName: checkoutRegistration ? undefined : fullName,
           acceptedTerms: true,
           nextPath,
         }),
       });
       const payload = (await response.json().catch(() => null)) as
-        | { message?: string; code?: string }
+        | { message?: string; code?: string; checkoutReady?: boolean }
         | null;
       if (!response.ok) {
         track("signup_failed", {
@@ -335,6 +339,12 @@ export function AuthCard({
           tone: "error",
           showResend: payload?.code === "user_already_registered",
         });
+        return;
+      }
+
+      if (checkoutRegistration && payload?.checkoutReady) {
+        track("signup_submitted", { method: "password", requires_email_confirmation: false });
+        redirectAfterAuth("/checkout");
         return;
       }
 
@@ -390,7 +400,7 @@ export function AuthCard({
           <p className="mt-3 text-sm text-muted-foreground sm:text-base">
             {mode === "login"
               ? "Zaloguj się, aby zobaczyć swoje zamówienia i pobrać pliki z biblioteki."
-              : "Konto pozwala pobierać pliki, śledzić zamówienia i wracać do zakupów w dowolnym momencie."}
+              : checkoutRegistration ? "Po utworzeniu konta przejdziesz do płatności. Adres e-mail potwierdzisz po zakupie, aby otworzyć bibliotekę." : "Konto pozwala pobierać pliki, śledzić zamówienia i wracać do zakupów w dowolnym momencie."}
           </p>
         </div>
       </div>
@@ -449,7 +459,7 @@ export function AuthCard({
       ) : null}
 
       <div className="space-y-4">
-        {mode === "register" ? (
+        {mode === "register" && !checkoutRegistration ? (
           <label className="space-y-2" htmlFor="auth-full-name">
             <span className="text-sm font-medium text-foreground">Imię i nazwisko</span>
             <Input
@@ -469,6 +479,7 @@ export function AuthCard({
           <span className="text-sm font-medium text-foreground">Adres e-mail</span>
           <Input
             id="auth-email"
+            className={checkoutFieldClass}
             name="email"
             value={email}
             type="email"
@@ -494,6 +505,7 @@ export function AuthCard({
           </span>
           <Input
             id="auth-password"
+            className={checkoutFieldClass}
             name="password"
             value={password}
             type="password"
@@ -542,7 +554,7 @@ export function AuthCard({
         ) : mode === "login" ? (
           "Zaloguj się"
         ) : (
-          "Utwórz konto"
+          checkoutRegistration ? "Utwórz konto i kontynuuj" : "Utwórz konto"
         )}
       </Button>
 

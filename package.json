@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",
-    "@next/third-parties": "^16.2.12",
+    "@next/third-parties": "16.3.5",
     "@sparticuz/chromium": "^149.0.0",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.103.3",
@@ -33,7 +33,7 @@
     "leaflet": "^1.9.4",
     "lucide": "^0.468.0",
     "lucide-react": "^1.8.0",
-    "next": "^16.2.12",
+    "next": "16.3.5",
     "posthog-js": "^1.409.5",
     "puppeteer-core": "^25.2.0",
     "react": "19.2.4",
@@ -41,7 +41,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "resend": "^6.12.2",
-    "sanitize-html": "^2.17.6",
+    "sanitize-html": "2.17.7",
     "sortablejs": "^1.15.2",
     "stripe": "^22.3.2",
     "tailwind-merge": "^3.5.0",
@@ -57,7 +57,7 @@
     "@types/react-dom": "^19",
     "@types/sanitize-html": "^2.16.1",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.12",
+    "eslint-config-next": "16.3.5",
     "shadcn": "^4.3.0",
     "tailwindcss": "^4",
     "typescript": "^5"
@@ -65,7 +65,7 @@
   "overrides": {
     "next": {
       "postcss": "8.5.23",
-      "sharp": "0.35.3"
+      "sharp": "0.35.4"
     }
   }
 }

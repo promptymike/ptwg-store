@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +19,7 @@ import {
   type CartProductSnapshot,
   useCart,
 } from "@/components/cart/cart-provider";
+import { useAnalytics } from "@/components/analytics/analytics-provider";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
 import { getCoverImageOverlayOpacity } from "@/lib/product";
@@ -67,7 +68,9 @@ export function PersonalityTest({
     () => new Set(ownedProductIds),
     [ownedProductIds],
   );
+  const { track } = useAnalytics();
   const { addItem } = useCart();
+  const testStartedAtRef = useRef<number | null>(null);
   const [bulkAdded, setBulkAdded] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [phase, setPhase] = useState<Phase>("intro");
@@ -117,6 +120,13 @@ export function PersonalityTest({
     for (const product of recommendedProducts) {
       addItem(toCartSnapshot(product));
     }
+    track("personality_test_recommendation_added", {
+      surface: "personality_test",
+      add_mode: "all",
+      recommendation_category: recommendation.categoryTitle,
+      product_count: recommendedProducts.length,
+      product_slugs: recommendedProducts.map((product) => product.slug),
+    });
     setBulkAdded(true);
     window.setTimeout(() => setBulkAdded(false), 2200);
   }
@@ -153,6 +163,15 @@ export function PersonalityTest({
       setStepIndex((value) => value + 1);
       return;
     }
+    track("personality_test_completed", {
+      surface: "personality_test",
+      question_count: totalSteps,
+      duration_seconds: testStartedAtRef.current
+        ? Math.round((Date.now() - testStartedAtRef.current) / 1000)
+        : undefined,
+      recommendation_category: recommendation.categoryTitle,
+      top_traits: topTraits,
+    });
     setPhase("result");
   }
 
@@ -168,6 +187,10 @@ export function PersonalityTest({
     setAnswers({});
     setStepIndex(0);
     setPhase("intro");
+    track("personality_test_restarted", {
+      surface: "personality_test",
+      question_count: totalSteps,
+    });
   }
 
   if (phase === "intro") {
@@ -179,7 +202,7 @@ export function PersonalityTest({
             Bezpłatny test
           </span>
           <h1 className="text-4xl text-foreground sm:text-5xl">
-            Znajdź planer lub e-book dla siebie w 2 minuty
+            Znajdź planer dla siebie w 2 minuty
           </h1>
           <p className="max-w-2xl text-base leading-7 text-muted-foreground">
             Odpowiedz na 10 krótkich pytań opartych na modelu Big Five. Dostaniesz czytelny
@@ -224,6 +247,11 @@ export function PersonalityTest({
           <Button
             size="lg"
             onClick={() => {
+              testStartedAtRef.current = Date.now();
+              track("personality_test_started", {
+                surface: "personality_test",
+                question_count: totalSteps,
+              });
               setPhase("quiz");
               setStepIndex(0);
             }}
@@ -421,7 +449,7 @@ export function PersonalityTest({
 
           {recommendedProducts.length > 0 ? (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {recommendedProducts.map((product) => {
+              {recommendedProducts.map((product, index) => {
                 const overlay = getCoverImageOverlayOpacity({
                   coverImageOpacity: product.coverImageOpacity ?? undefined,
                 });
@@ -432,6 +460,14 @@ export function PersonalityTest({
                   >
                     <Link
                       href={`/produkty/${product.slug}`}
+                      onClick={() =>
+                        track("personality_test_recommendation_clicked", {
+                          surface: "personality_test",
+                          recommendation_category: recommendation.categoryTitle,
+                          product_slug: product.slug,
+                          result_position: index + 1,
+                        })
+                      }
                       aria-label={`Otwórz: ${product.name}`}
                       className={`relative aspect-[16/10] overflow-hidden bg-gradient-to-br ${product.coverGradient}`}
                     >
@@ -470,7 +506,15 @@ export function PersonalityTest({
                         </p>
                         <button
                           type="button"
-                          onClick={() => addItem(toCartSnapshot(product))}
+                          onClick={() => {
+                            addItem(toCartSnapshot(product));
+                            track("personality_test_recommendation_added", {
+                              surface: "personality_test",
+                              add_mode: "single",
+                              recommendation_category: recommendation.categoryTitle,
+                              product_slug: product.slug,
+                            });
+                          }}
                           className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground"
                           aria-label={`Dodaj ${product.name} do koszyka`}
                         >

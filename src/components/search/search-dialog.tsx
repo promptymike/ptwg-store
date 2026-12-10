@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 
+import { useAnalytics } from "@/components/analytics/analytics-provider";
+import { sanitizeSearchQuery } from "@/lib/analytics/privacy";
 import { formatCurrency } from "@/lib/format";
 
 type SearchResult = {
@@ -41,7 +43,9 @@ type SearchDialogProps = {
 
 export function SearchDialog({ open, onClose }: SearchDialogProps) {
   const router = useRouter();
+  const { track } = useAnalytics();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const trackedQueriesRef = useRef<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -83,7 +87,21 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       })
         .then((res) => (res.ok ? (res.json() as Promise<SearchResult>) : null))
         .then((data) => {
-          if (data) setResults(data);
+          if (!data) return;
+          setResults(data);
+
+          const normalizedQuery = sanitizeSearchQuery(trimmed);
+          if (!trackedQueriesRef.current.has(normalizedQuery)) {
+            trackedQueriesRef.current.add(normalizedQuery);
+            track("search_executed", {
+              surface: "search_dialog",
+              query: normalizedQuery,
+              query_length: normalizedQuery.length,
+              result_count: data.products.length + data.blog.length,
+              product_result_count: data.products.length,
+              blog_result_count: data.blog.length,
+            });
+          }
         })
         .catch(() => {})
         .finally(() => setIsPending(false));
@@ -92,7 +110,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       controller.abort();
       window.clearTimeout(handle);
     };
-  }, [query, open]);
+  }, [query, open, track]);
 
   function navigateToFullResults() {
     const trimmed = query.trim();
@@ -133,7 +151,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Szukaj ebooka albo wpisu na blogu..."
+              placeholder="Szukaj planera albo wpisu na blogu..."
               className="flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
               aria-label="Szukaj"
             />
@@ -176,11 +194,20 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                       Produkty
                     </p>
                     <ul className="mt-1 space-y-1">
-                      {results!.products.map((hit) => (
+                      {results!.products.map((hit, index) => (
                         <li key={hit.id}>
                           <Link
                             href={hit.href}
-                            onClick={onClose}
+                            onClick={() => {
+                              track("search_result_clicked", {
+                                surface: "search_dialog",
+                                query: sanitizeSearchQuery(query.trim()),
+                                result_type: "product",
+                                result_slug: hit.slug,
+                                result_position: index + 1,
+                              });
+                              onClose();
+                            }}
                             className="group flex items-start gap-3 rounded-2xl px-3 py-2 transition hover:bg-secondary"
                           >
                             <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -211,11 +238,20 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                       Blog
                     </p>
                     <ul className="mt-1 space-y-1">
-                      {results!.blog.map((hit) => (
+                      {results!.blog.map((hit, index) => (
                         <li key={hit.id}>
                           <Link
                             href={hit.href}
-                            onClick={onClose}
+                            onClick={() => {
+                              track("search_result_clicked", {
+                                surface: "search_dialog",
+                                query: sanitizeSearchQuery(query.trim()),
+                                result_type: "blog",
+                                result_slug: hit.slug,
+                                result_position: index + 1,
+                              });
+                              onClose();
+                            }}
                             className="group flex items-start gap-3 rounded-2xl px-3 py-2 transition hover:bg-secondary"
                           >
                             <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">

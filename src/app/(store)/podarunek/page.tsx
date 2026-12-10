@@ -9,7 +9,7 @@ import { buildCanonicalMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildCanonicalMetadata({
   title: "Voucher podarunkowy",
   description:
-    "Kup voucher Templify w wybranej kwocie. Po opłaceniu wysyłamy unikalny kod, który można wykorzystać na dowolny ebook lub pakiet ze sklepu.",
+    "Kup voucher Templify w wybranej kwocie. Po opłaceniu wysyłamy unikalny kod, który można wykorzystać na planery ze sklepu.",
   path: "/podarunek",
 });
 
@@ -27,7 +27,7 @@ export default function GiftPage() {
               Daj komuś prezent, który naprawdę się przydaje.
             </h1>
             <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-              Voucher kwotowy do wykorzystania na dowolny ebook lub pakiet ze sklepu
+              Voucher kwotowy do wykorzystania na planery ze sklepu
               Templify. Wysyłamy mailem, można wykorzystać do roku, jednorazowo przy
               jednym zamówieniu.
             </p>

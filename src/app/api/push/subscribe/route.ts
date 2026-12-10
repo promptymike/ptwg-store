@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isAllowedPushEndpoint } from "@/lib/push-endpoint";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 const subscribeSchema = z.object({
-  endpoint: z.string().url().max(2000),
+  endpoint: z.string().url().max(2000).refine(isAllowedPushEndpoint),
   keys: z.object({
     p256dh: z.string().min(1).max(500),
     auth: z.string().min(1).max(500),
@@ -33,6 +35,9 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+
+  const limit = await consumeRateLimit("push-subscribe", user.id, { limit: 20, windowMs: 60_000 });
+  if (!limit.allowed) return NextResponse.json({ message: "Zbyt wiele prób." }, { status: 429 });
 
   const json = await request.json().catch(() => null);
   const parsed = subscribeSchema.safeParse(json);

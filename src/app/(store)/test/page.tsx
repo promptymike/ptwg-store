@@ -7,9 +7,9 @@ import {
 } from "@/lib/supabase/store";
 
 export const metadata = buildCanonicalMetadata({
-  title: "Test dopasowania planera i e-booka — 2 minuty",
+  title: "Test dopasowania planera — 2 minuty",
   description:
-    "Bezpłatny test stylu działania oparty na Big Five. Poznaj swój profil i otrzymaj konkretne planery oraz e-booki dopasowane do Twoich potrzeb.",
+    "Bezpłatny test stylu działania oparty na Big Five. Poznaj swój profil i sprawdź planery dopasowane do Twoich potrzeb.",
   path: "/test",
 });
 

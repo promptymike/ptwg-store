@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getInteractivePlanner } from "@/data/interactive-planners";
+import { isStorefrontProduct } from "@/lib/storefront-offer";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type SearchProductHit = {
@@ -130,6 +131,7 @@ export async function findSearchResults(
   ]);
 
   const products: SearchProductHit[] = ((productsRes.data as ProductRow[]) ?? [])
+    .filter((row) => isStorefrontProduct(row.slug))
     .map((row) => ({ row, score: scoreProduct(row, normalizedQuery) }))
     .filter((item) => item.score < 99)
     .sort((a, b) => a.score - b.score || a.row.name.localeCompare(b.row.name, "pl"))

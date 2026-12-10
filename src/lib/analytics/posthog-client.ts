@@ -8,6 +8,7 @@ import posthog, {
 } from "posthog-js";
 
 import { hasAnalyticsConsent } from "@/lib/consent";
+import { sanitizeAnalyticsProperties } from "@/lib/analytics/privacy";
 
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim();
 const POSTHOG_REGION_HOST =
@@ -63,7 +64,10 @@ function sanitizeProperties(
 ) {
   if (!properties) return properties;
 
-  const sanitized: Properties = { ...properties };
+  const sanitized: Properties = sanitizeAnalyticsProperties(properties);
+  if (options.preserveIngestionToken && properties.token === POSTHOG_KEY) {
+    sanitized.token = POSTHOG_KEY;
+  }
   for (const key of Object.keys(sanitized)) {
     if (
       SENSITIVE_PROPERTY_KEYS.has(key.toLowerCase()) &&
@@ -140,6 +144,8 @@ export function initializePostHog() {
     respect_dnt: true,
     capture_pageview: "history_change",
     capture_pageleave: true,
+    mask_all_text: true,
+    mask_all_element_attributes: true,
     autocapture: {
       dom_event_allowlist: ["click", "submit"],
       element_allowlist: [
@@ -177,11 +183,15 @@ export function initializePostHog() {
     enable_recording_console_log: false,
     session_recording: {
       maskAllInputs: true,
-      maskTextSelector: ".ph-mask, [data-ph-mask]",
+      maskTextSelector: "*",
       blockSelector: ".ph-no-capture, [data-ph-no-capture]",
       recordCrossOriginIframes: false,
       recordHeaders: false,
       recordBody: false,
+      maskCapturedNetworkRequestFn: (request) => ({
+        ...request,
+        name: stripUrlSecrets(request.name) as string,
+      }),
       collectFonts: false,
       slimDOMOptions: "all",
     },
@@ -247,20 +257,12 @@ export function identifyPostHogUser(user: User) {
     return;
   }
 
-  const fullName =
-    typeof user.user_metadata?.full_name === "string"
-      ? user.user_metadata.full_name
-      : typeof user.user_metadata?.name === "string"
-        ? user.user_metadata.name
-        : undefined;
   const provider =
     typeof user.app_metadata?.provider === "string"
       ? user.app_metadata.provider
       : undefined;
 
   posthog.identify(user.id, {
-    email: user.email,
-    name: fullName,
     auth_provider: provider,
     account_created_at: user.created_at,
   });

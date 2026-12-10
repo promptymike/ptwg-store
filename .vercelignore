@@ -23,4 +23,9 @@ tmp/
 
 # Development-only project files
 tests/
+qa-*
+patch-*
 supabase/.temp/
+
+# Personal document, unrelated to Templify
+Pawel_Tokarski_CV_Glovo_FP&A_Lead_Executive_v7.pdf

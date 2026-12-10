@@ -83,7 +83,7 @@ export function PolitykaCookiesContent() {
           uwierzytelniające i dane karty płatniczej są wyłączone z pomiaru.
         </p>
         <p>
-          Kod bazowy Meta Pixel (identyfikator 2502237873575530), dostarczany
+          Kod bazowy Meta Pixel (identyfikator 1944238486270939), dostarczany
           przez Meta Platforms, ładuje się domyślnie z cofniętą zgodą i nie
           uruchamia pomiaru. Dopiero po zaakceptowaniu kategorii marketingowej
           Pixel rejestruje wyświetlenia stron, aby mierzyć skuteczność reklam i

@@ -2928,12 +2928,16 @@ function updateAIStatusBar() {
   if (inp && key) inp.value = key;
 }
 
+function templifyEscapeText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
 function addChatMessage(role, text, isLoading) {
   const box = document.getElementById('ai-chat-box');
   if (!box) return null;
   const div = document.createElement('div');
   div.className = `ai-msg ai-msg--${role}${isLoading ? ' ai-msg--loading' : ''}`;
-  div.innerHTML = `<div class="ai-msg__bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  div.innerHTML = `<div class="ai-msg__bubble">${templifyEscapeText(text).replace(/\n/g,'<br>')}</div>`;
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
   return div;

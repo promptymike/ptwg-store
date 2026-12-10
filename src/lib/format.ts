@@ -18,7 +18,8 @@ export function formatCurrency(
   return new Intl.NumberFormat("pl-PL", {
     style: "currency",
     currency: "PLN",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(normalizedValue) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(normalizedValue);
 }
 

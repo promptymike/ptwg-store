@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { resolveAffiliateCode } from "@/lib/affiliate-server";
 
+import { getCheckoutBuyer } from "@/lib/checkout-buyer";
 import { resolveCouponCode } from "@/lib/coupons";
 import { getMissingStripeCheckoutEnv, env } from "@/lib/env";
 import { lookupGiftCode } from "@/lib/gift-codes";
@@ -17,6 +19,7 @@ import {
 import { getStripeAccountReadiness } from "@/lib/stripe/account-readiness";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { checkoutSchema } from "@/lib/validations/catalog";
+import { isStorefrontProduct } from "@/lib/storefront-offer";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -97,9 +100,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCheckoutBuyer();
 
   if (!user) {
     logCheckout("user-unauthenticated");
@@ -257,7 +258,7 @@ export async function POST(request: Request) {
 
   const productMap = new Map(products.map((product) => [product.id, product]));
   const missingProducts = checkoutProductIds.filter((productId) => !productMap.has(productId));
-  const unpublishedProducts = products.filter((product) => product.status !== "published");
+  const unpublishedProducts = products.filter((product) => product.status !== "published" || !isStorefrontProduct(product.slug));
 
   if (missingProducts.length > 0 || unpublishedProducts.length > 0) {
     logCheckout("products-unavailable", {
@@ -322,7 +323,7 @@ export async function POST(request: Request) {
     ? productMap.get(orderBumpProductId)
     : null;
   const orderBumpBaseUnitMinor = orderBumpProduct
-    ? orderBumpProduct.price * 100
+    ? Math.round(orderBumpProduct.price * 100)
     : 0;
   const orderBumpDiscountMinor = orderBumpProduct
     ? Math.max(
@@ -344,7 +345,7 @@ export async function POST(request: Request) {
         throw new Error(`Brak produktu ${productId} w mapie checkoutu.`);
       }
 
-      const unitBeforeCoupon = product.price * 100;
+      const unitBeforeCoupon = Math.round(product.price * 100);
       const unitAmount = promoRule
         ? applyPromoPercent(unitBeforeCoupon, promoRule.percentOff)
         : unitBeforeCoupon;
@@ -407,20 +408,12 @@ export async function POST(request: Request) {
     };
   }
 
-  // Validate the affiliate code against the live `affiliates` table.
-  // Anything unknown / inactive is silently dropped — we never want to
-  // award commission for a fake code, but we also don't want a typo to
-  // block the buyer from completing checkout.
-  let affiliateCode: string | null = null;
-  if (parsed.data.affiliateRef) {
-    const { data: affiliate } = await supabase
-      .from("affiliates")
-      .select("code, is_active")
-      .eq("code", parsed.data.affiliateRef)
-      .maybeSingle();
-    if (affiliate?.is_active) {
-      affiliateCode = affiliate.code;
-    }
+  let affiliateCode: string | null;
+  try {
+    affiliateCode = await resolveAffiliateCode(parsed.data.affiliateRef, promoRule?.code);
+  } catch (error) {
+    logCheckoutError("affiliate-lookup-failed", error);
+    return NextResponse.json({ message: "Nie udało się sprawdzić polecenia. Spróbuj ponownie za chwilę.", code: "affiliate_unavailable" }, { status: 503 });
   }
   const attribution = parsed.data.attribution;
 
@@ -469,13 +462,13 @@ export async function POST(request: Request) {
         user_id: user.id,
         user_email: user.email ?? parsed.data.email,
         coupon_code: promoRule?.code ?? "",
-        coupon_discount_amount: String(Math.round(couponDiscountMinor / 100)),
+        coupon_discount_amount: String(couponDiscountMinor / 100),
         promo_code: promoRule?.code ?? "",
         order_bump_product_id: orderBumpProduct?.id ?? "",
         order_bump_percent_off: orderBumpProduct
           ? String(orderBumpConfig.percentOff)
           : "",
-        order_bump_discount_amount: String(Math.round(orderBumpDiscountMinor / 100)),
+        order_bump_discount_amount: String(orderBumpDiscountMinor / 100),
         affiliate_ref: affiliateCode ?? "",
         gift_code: giftCodeRow?.code ?? "",
         gift_code_id: giftCodeRow?.id ?? "",
@@ -491,7 +484,7 @@ export async function POST(request: Request) {
         landing_page: trimMetadata(attribution?.landing_page),
       },
       line_items: checkoutLines.map((line) => {
-        const usesBasePrice = line.unitAmount === line.product.price * 100;
+        const usesBasePrice = line.unitAmount === Math.round(line.product.price * 100);
         if (usesBasePrice && line.product.stripe_price_id) {
           return {
             quantity: line.quantity,

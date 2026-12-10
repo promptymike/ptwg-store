@@ -44,5 +44,5 @@ export default async function OwnedPlannerPage({ params }: OwnedPlannerPageProps
     slug: planner.slug,
   });
 
-  return <PlannerWorkspace planner={planner} embedAccessToken={embedAccessToken} />;
+  return <PlannerWorkspace planner={planner} embedAccessToken={embedAccessToken} ownerId={auth.user.id} />;
 }

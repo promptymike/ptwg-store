@@ -5,6 +5,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Home merchandising stays still while customers compare products.
+   Keep these overrides scoped away from the purchased planner workspace. */
+.storefront-home .surface-panel {
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+.storefront-home .surface-panel:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.storefront-home [data-slot="button"] {
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

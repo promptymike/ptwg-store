@@ -34,7 +34,7 @@ function isAiRateLimited(userId: string) {
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const planner = getInteractivePlanner(slug);
-  if (!planner) return NextResponse.json({ error: { message: "Nie znaleziono planera." } }, { status: 404 });
+  if (!planner || slug === "planer-finansow") return NextResponse.json({ error: { message: "Nie znaleziono planera." } }, { status: 404 });
 
   const supabase = await createSupabaseServerClient();
   const { data: auth } = (await supabase?.auth.getUser()) ?? { data: { user: null } };

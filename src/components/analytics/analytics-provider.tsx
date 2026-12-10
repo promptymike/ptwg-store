@@ -18,6 +18,7 @@ import {
 } from "@/lib/consent";
 import { captureAttributionFromLocation, readAttribution } from "@/lib/attribution";
 import { sanitizeAnalyticsProperties } from "@/lib/analytics/privacy";
+import { createLoginTransitionTracker } from "@/lib/analytics/auth-transitions";
 import {
   capturePostHogEvent,
   identifyPostHogUser,
@@ -32,7 +33,22 @@ export type AnalyticsEventName =
   | "view_product"
   | "add_to_cart"
   | "begin_checkout"
+  | "checkout_auth_viewed"
+  | "checkout_auth_selected"
+  | "checkout_ready"
+  | "payment_started"
+  | "payment_redirected"
+  | "payment_failed"
+  | "planner_demo_changed"
   | "purchase"
+  | "search_executed"
+  | "search_result_clicked"
+  | "planner_demo_started"
+  | "personality_test_started"
+  | "personality_test_completed"
+  | "personality_test_restarted"
+  | "personality_test_recommendation_clicked"
+  | "personality_test_recommendation_added"
   | "cta_impression"
   | "cta_click"
   | "login_started"
@@ -347,11 +363,9 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
 
-    void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) identifyPostHogUser(data.user);
-    });
-
+    const isNewLogin = createLoginTransitionTracker();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const shouldTrackLogin = isNewLogin(event, session?.user.id ?? null);
       if (event === "SIGNED_OUT") {
         resetPostHogIdentity();
         return;
@@ -359,7 +373,7 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
 
       if (!session?.user) return;
       identifyPostHogUser(session.user);
-      if (event === "SIGNED_IN") {
+      if (shouldTrackLogin) {
         capturePostHogEvent(
           "login_succeeded",
           {

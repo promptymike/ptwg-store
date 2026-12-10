@@ -1,0 +1,5 @@
+import { redirect } from "next/navigation";
+
+export default function LegacyDemo() {
+  redirect("/planery/planer-finansow/demo");
+}

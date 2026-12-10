@@ -11,7 +11,6 @@ import {
   Lock,
   ShieldCheck,
   Sparkles,
-  Tag,
   Zap,
 } from "lucide-react";
 
@@ -30,6 +29,7 @@ import {
   PURCHASES_UNAVAILABLE_TITLE,
 } from "@/lib/purchase-availability";
 import { formatCurrency } from "@/lib/format";
+import { checkoutAmounts } from "@/lib/checkout-amounts";
 import type { PromoRule } from "@/lib/promo";
 import {
   clearStoredPromoCode,
@@ -85,7 +85,7 @@ type CouponValidationResponse = {
 
 export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps) {
   const { items, subtotal, isReady } = useCart();
-  const { track } = useAnalytics();
+  const { track, analyticsEnabled } = useAnalytics();
   const [email, setEmail] = useState(initialEmail);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -104,6 +104,9 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
   const [health, setHealth] = useState<CheckoutHealth | null>(null);
   const [digitalDeliveryConsent, setDigitalDeliveryConsent] = useState(false);
   const trackedCheckoutRef = useRef(false);
+  const trackedReadyRef = useRef(false);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
   const clientStripeStatus = useMemo(() => getClientStripeStatus(), []);
 
   const orderBumpAlreadyInCart = Boolean(
@@ -117,13 +120,20 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
     ? Math.max(appliedOrderBump.originalPrice - appliedOrderBump.discountedPrice, 0)
     : 0;
   const checkoutSubtotal = subtotal + orderBumpPrice;
-  const discountAmount = promoRule
-    ? Math.round(checkoutSubtotal * (promoRule.percentOff / 100))
-    : 0;
-  const totalAfterPromo = Math.max(checkoutSubtotal - discountAmount, 0);
-  const giftAmountPln = giftCode ? Math.round(giftCode.amountMinor / 100) : 0;
-  const giftApplied = Math.min(giftAmountPln, totalAfterPromo);
-  const totalAfterGift = Math.max(totalAfterPromo - giftApplied, 0);
+  const { discount: discountAmount, giftApplied, total: totalAfterGift } = checkoutAmounts(
+    [...items.flatMap((item) => item.product ? [{ price: item.product.price, quantity: item.quantity }] : []),
+      ...(appliedOrderBump ? [{ price: orderBumpPrice, quantity: 1 }] : [])],
+    promoRule?.percentOff ?? 0, giftCode?.amountMinor ?? 0,
+  );
+  const giftAmountPln = (giftCode?.amountMinor ?? 0) / 100;
+
+  useEffect(() => {
+    if (!analyticsEnabled || !isReady || !items.length || trackedReadyRef.current) return;
+    trackedReadyRef.current = true;
+    track("checkout_ready", { item_count: items.length, currency: "PLN" });
+  }, [analyticsEnabled, isReady, items.length, track]);
+
+  useEffect(() => { if (errorMessage) errorRef.current?.focus(); }, [errorMessage]);
 
   async function handleApplyPromo(codeArg?: string) {
     const code = (codeArg ?? promoInput).trim();
@@ -147,7 +157,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
       if (!response.ok || !data?.ok || !data.code || !data.percentOff) {
         setPromoRule(null);
         clearStoredPromoCode();
-        setPromoMessage(data?.message ?? "Ten kod nie dziala lub wygasl.");
+        setPromoMessage(data?.message ?? "Ten kod nie działa lub wygasł.");
         return;
       }
 
@@ -160,7 +170,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
       setPromoMessage(`Zastosowano: ${data.label ?? data.code}`);
     } catch {
       setPromoRule(null);
-      setPromoMessage("Nie udalo sie sprawdzic kodu. Sprobuj ponownie.");
+      setPromoMessage("Nie udało się sprawdzić kodu. Spróbuj ponownie.");
     } finally {
       setPromoBusy(false);
     }
@@ -197,7 +207,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
       }
       setGiftCode({ code: data.code, amountMinor: data.amountMinor });
       setGiftMessage(
-        `Voucher na ${Math.round(data.amountMinor / 100)} zł zostanie zastosowany przy płatności.`,
+        `Voucher na ${formatCurrency(data.amountMinor / 100)} zostanie zastosowany przy płatności.`,
       );
     } catch {
       setGiftCode(null);
@@ -327,6 +337,8 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
       return;
     }
 
+    if (!emailInputRef.current?.reportValidity()) return;
+    track("payment_started", { order_total: totalAfterGift, currency: "PLN", item_count: items.length });
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -354,6 +366,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
       const data = (await response.json()) as CheckoutResponse;
 
       if (!response.ok || !data.url) {
+        track("payment_failed", { reason: data.code ?? "checkout_rejected", status: response.status });
         if (data.code === "stripe_env_missing" && data.missing && data.missing.length > 0) {
           // Dev/admin response — surface the missing vars so QA can fix .env.
           throw new Error(
@@ -366,8 +379,10 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
         );
       }
 
+      track("payment_redirected", { order_total: totalAfterGift, currency: "PLN" });
       window.location.assign(data.url);
     } catch (error) {
+      if (error instanceof TypeError) track("payment_failed", { reason: "network_error" });
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -386,7 +401,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
       <EmptyState
         badge="Płatność"
         title="Najpierw dodaj coś do koszyka"
-        description="Żeby przejść do płatności, wybierz przynajmniej jeden ebook z katalogu. Zajmie Ci to chwilę."
+        description="Żeby przejść do płatności, wybierz przynajmniej jeden produkt z katalogu."
         action={{ href: "/produkty", label: "Przeglądaj katalog" }}
       />
     );
@@ -401,7 +416,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
             <h1 className="text-4xl text-foreground sm:text-5xl">Finalizacja zamówienia</h1>
             <p className="mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
               Jeszcze tylko jeden krok. Po kliknięciu poniżej przejdziesz do bezpiecznej strony
-              płatności. Dostęp do plików otrzymasz natychmiast po zakupie.
+              płatności. Produkt pojawi się w Twojej bibliotece po potwierdzeniu płatności.
             </p>
           </div>
           {health?.diagnosticsVisible && (clientStripeStatus.testMode || !health.ready) ? (
@@ -420,6 +435,9 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
         <label className="space-y-2">
           <span className="text-sm font-medium text-foreground">Adres e-mail do zamówienia</span>
           <Input
+            ref={emailInputRef}
+            required
+            autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="twoj@email.pl"
@@ -435,7 +453,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
           <ol className="space-y-2 text-sm text-muted-foreground">
             <li>1. Przejdziesz do bezpiecznej strony Stripe. Dostępne dla Ciebie metody zobaczysz przed zatwierdzeniem płatności.</li>
             <li>2. Po zapłaceniu zobaczysz potwierdzenie i numer zamówienia.</li>
-            <li>3. Pliki pojawią się w Twojej bibliotece w Templify natychmiast po płatności.</li>
+            <li>3. Otworzysz zakupiony planer lub pobierzesz e-book z biblioteki Templify.</li>
           </ol>
         </div>
 
@@ -482,12 +500,12 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
           </li>
           <li className="flex items-start gap-2 text-xs text-muted-foreground">
             <Zap className="mt-0.5 size-4 text-primary" />
-            Dostęp do plików natychmiast.
+            Dostęp w Twojej bibliotece.
           </li>
         </ul>
 
         {errorMessage ? (
-          <div className="rounded-[1.5rem] border border-destructive/30 bg-destructive/10 p-5 text-sm text-foreground">
+          <div ref={errorRef} tabIndex={-1} role="alert" className="rounded-[1.5rem] border border-destructive/30 bg-destructive/10 p-5 text-sm text-foreground">
             {errorMessage}
           </div>
         ) : null}
@@ -534,13 +552,13 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
               <span className="min-w-0 flex-1 space-y-2">
                 <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
                   <Sparkles className="size-4" />
-                  Oferta przy checkout
+                  Dodatek do zamówienia
                 </span>
                 <span className="block text-sm font-semibold text-foreground">
                   Dodaj {orderBump.product.name}
                 </span>
                 <span className="block text-xs leading-5 text-muted-foreground">
-                  Jednorazowa cena w tym zamowieniu:{" "}
+                  Jednorazowa cena w tym zamówieniu:{" "}
                   <span className="font-medium text-foreground">
                     {formatCurrency(orderBump.discountedPrice)}
                   </span>{" "}
@@ -554,11 +572,9 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
           </div>
         ) : null}
 
-        <div className="space-y-2 rounded-[1.2rem] border border-border/60 bg-background/70 p-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Tag className="size-4 text-primary" />
-            Kod rabatowy
-          </div>
+        <details open={promoRule ? true : undefined} className="space-y-2 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">Kod rabatowy</summary>
+          <label className="sr-only" htmlFor="checkout-promo">Kod rabatowy</label>
           {promoRule ? (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-primary/10 px-3 py-2 text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-primary">
@@ -568,7 +584,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
               <button
                 type="button"
                 onClick={handleRemovePromo}
-                className="text-xs text-muted-foreground transition hover:text-foreground"
+                className="min-h-11 px-2 text-sm text-muted-foreground transition hover:text-foreground"
               >
                 Usuń
               </button>
@@ -576,33 +592,34 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
           ) : (
             <div className="flex gap-2">
               <Input
+                id="checkout-promo"
+                autoComplete="off"
+                aria-describedby="checkout-promo-status"
+                aria-invalid={Boolean(promoMessage && !promoRule && !promoBusy)}
+                onKeyDown={(event) => { if (event.key === "Enter" && !promoBusy) { event.preventDefault(); void handleApplyPromo(); } }}
                 value={promoInput}
                 onChange={(event) => setPromoInput(event.target.value)}
-                placeholder="np. TEMPLIFY15"
+                placeholder="Wpisz swój kod"
                 className="uppercase tracking-[0.16em]"
               />
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => void handleApplyPromo()}
-                disabled={promoBusy}
+                disabled={promoBusy || !promoInput.trim()}
               >
                 Użyj
               </Button>
             </div>
           )}
-          {promoMessage ? (
-            <p className={`text-xs ${promoRule ? "text-primary" : "text-destructive"}`}>
-              {promoMessage}
-            </p>
-          ) : null}
-        </div>
+          <p id="checkout-promo-status" role="status" className={`text-xs ${promoRule ? "text-primary" : "text-destructive"}`}>{promoMessage}</p>
+        </details>
 
         <div className="space-y-2 rounded-[1.2rem] border border-border/60 bg-background/70 p-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <label htmlFor="checkout-gift" className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Gift className="size-4 text-primary" />
             Voucher podarunkowy
-          </div>
+          </label>
           {giftCode ? (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-primary/10 px-3 py-2 text-sm">
               <span className="inline-flex items-center gap-2 font-semibold text-primary">
@@ -612,7 +629,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
               <button
                 type="button"
                 onClick={handleRemoveGift}
-                className="text-xs text-muted-foreground transition hover:text-foreground"
+                className="min-h-11 px-2 text-sm text-muted-foreground transition hover:text-foreground"
               >
                 Usuń
               </button>
@@ -620,6 +637,11 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
           ) : (
             <div className="flex gap-2">
               <Input
+                id="checkout-gift"
+                autoComplete="off"
+                aria-describedby="checkout-gift-status"
+                aria-invalid={Boolean(giftMessage && !giftCode && !giftBusy)}
+                onKeyDown={(event) => { if (event.key === "Enter" && !giftBusy) { event.preventDefault(); void handleApplyGift(); } }}
                 value={giftInput}
                 onChange={(event) => setGiftInput(event.target.value)}
                 placeholder="GIFT-XXXX-XXXX-XXXX"
@@ -629,17 +651,13 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
                 type="button"
                 variant="outline"
                 onClick={handleApplyGift}
-                disabled={giftBusy}
+                disabled={giftBusy || !giftInput.trim()}
               >
                 {giftBusy ? <Loader2 className="size-4 animate-spin" /> : "Użyj"}
               </Button>
             </div>
           )}
-          {giftMessage ? (
-            <p className={`text-xs ${giftCode ? "text-primary" : "text-destructive"}`}>
-              {giftMessage}
-            </p>
-          ) : null}
+          <p id="checkout-gift-status" role="status" className={`text-xs ${giftCode ? "text-primary" : "text-destructive"}`}>{giftMessage}</p>
         </div>
 
         <div className="space-y-2 border-t border-border/60 pt-3 text-sm">
@@ -649,7 +667,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
           </div>
           {appliedOrderBump ? (
             <div className="flex items-center justify-between text-primary">
-              <span>Oferta checkout ({appliedOrderBump.discountPercent}%)</span>
+              <span>Dodatek ({appliedOrderBump.discountPercent}%)</span>
               <span>
                 {formatCurrency(appliedOrderBump.discountedPrice)}
                 {orderBumpSavings > 0 ? `, oszczędzasz ${formatCurrency(orderBumpSavings)}` : ""}

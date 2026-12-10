@@ -3,13 +3,11 @@ import type { ReactNode } from "react";
 import { AffiliateCapture } from "@/components/analytics/affiliate-capture";
 import { CampaignAttributionCapture } from "@/components/analytics/campaign-attribution-capture";
 import { PageTransition } from "@/components/layout/page-transition";
-import { PromoStrip } from "@/components/layout/promo-strip";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { StoreOnboardingTour } from "@/components/onboarding/store-onboarding-tour";
 import { WishlistSync } from "@/components/products/wishlist-sync";
 import { TesterFeedbackWidget } from "@/components/testing/tester-feedback-widget";
-import { TestNudge } from "@/components/test/test-nudge";
 import { getCurrentProfile } from "@/lib/session";
 import { getPublishedBlogPostCount } from "@/lib/supabase/blog";
 
@@ -49,18 +47,17 @@ export default async function StoreLayout({
   const hasBlogPosts = blogPostCount > 0;
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip">
-      <PromoStrip />
+    <div className="storefront relative flex min-h-screen flex-col overflow-x-clip">
+      <a className="storefront-skip" href="#main-content">Przejdź do treści</a>
       <SiteHeader profile={profileSummary} hasBlogPosts={hasBlogPosts} />
       <PageTransition>{children}</PageTransition>
-      <SiteFooter hasBlogPosts={hasBlogPosts} />
+      <SiteFooter />
       {/* Store tour fires on the first visit for any logged-in shopper.
           Skipped for anonymous browsers — they get the slim cookie banner
           instead and see the product cards work without a modal. */}
       {profileSummary && !profileSummary.isTester ? <StoreOnboardingTour /> : null}
       {profileSummary ? <WishlistSync /> : null}
       {profileSummary?.isTester ? <TesterFeedbackWidget /> : null}
-      <TestNudge />
       <AffiliateCapture />
       <CampaignAttributionCapture />
     </div>

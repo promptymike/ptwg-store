@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   LibraryBig,
   Menu,
-  Search,
   ShieldCheck,
   ShoppingBag,
   UserRound,
@@ -20,20 +19,18 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { useCart } from "@/components/cart/cart-provider";
 import { MiniCart } from "@/components/cart/mini-cart";
 import { SearchDialog } from "@/components/search/search-dialog";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { OPEN_MINI_CART_EVENT } from "@/lib/cart-ui";
 import { cn } from "@/lib/utils";
+import { getInteractivePlanner } from "@/data/interactive-planners";
 
 type PrimaryLink = { href: string; label: string; requiresBlog?: boolean };
 
 const basePrimaryLinks: PrimaryLink[] = [
   { href: "/planery", label: "Planery" },
-  { href: "/produkty", label: "E-booki" },
-  { href: "/#use-cases", label: "Kategorie" },
-  { href: "/#bundles", label: "Pakiety" },
+  { href: "/dla-biznesu", label: "Dla biznesu" },
+  { href: "/pomoc", label: "Pomoc i kontakt" },
   { href: "/blog", label: "Blog", requiresBlog: true },
-  { href: "/test", label: "Test" },
 ];
 
 export type SiteHeaderProfile = {
@@ -56,12 +53,16 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
     (link) => !link.requiresBlog || hasBlogPosts,
   );
   const pathname = usePathname();
+  const businessPage = pathname === "/dla-biznesu" || (pathname.startsWith("/planery/") && getInteractivePlanner(pathname.split("/")[2])?.audience === "Firma i zespół");
+  const activePrimaryHref = businessPage ? "/dla-biznesu" : pathname.startsWith("/planery") ? "/planery" : pathname.startsWith("/blog") ? "/blog" : pathname.startsWith("/pomoc") ? "/pomoc" : null;
   const { totalItems } = useCart();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
   const previousPathnameRef = useRef(pathname);
 
   useEffect(() => {
@@ -99,8 +100,23 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
     if (!isMobileOpen) return;
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsMobileOpen(false);
+        mobileToggleRef.current?.focus({ preventScroll: true });
+      }
+    }
+    function handleFocus(event: FocusEvent) {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setIsMobileOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKey);
+    document.addEventListener("focusin", handleFocus);
     return () => {
       document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", handleKey);
+      document.removeEventListener("focusin", handleFocus);
     };
   }, [isMobileOpen]);
 
@@ -124,22 +140,22 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
   }, [isAccountOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background">
-      <div className="shell flex items-center justify-between gap-4 py-3 xl:py-4">
+    <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-border/70 bg-background">
+      <div className="shell relative z-50 flex items-center justify-between gap-2 bg-background py-3 sm:gap-4 xl:py-4">
         <Link href="/" className="flex min-h-[40px] shrink-0 items-center" aria-label="Templify.pl — strona główna">
           <BrandLogo
             priority
             iconClassName="size-9 rounded-[0.75rem] sm:size-10"
-            textClassName="text-[1.35rem] sm:text-[1.52rem] 2xl:text-[1.65rem]"
+            textClassName="text-[1.15rem] min-[360px]:text-[1.35rem] sm:text-[1.52rem] 2xl:text-[1.65rem]"
           />
         </Link>
 
         <nav
           aria-label="Główna nawigacja"
-          className="hidden flex-nowrap items-center gap-0.5 rounded-full border border-border/30 bg-card/40 p-1 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.15)] xl:flex"
+          className="hidden flex-nowrap items-center gap-0.5 p-1 xl:flex"
         >
           {primaryLinks.map((link) => {
-            const isActive = pathname.startsWith(link.href.replace("/#", "/"));
+            const isActive = activePrimaryHref === link.href;
             return (
               <Link
                 key={link.href}
@@ -159,16 +175,6 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
         </nav>
 
         <div className="hidden items-center gap-2 xl:flex">
-          <button
-            type="button"
-            onClick={() => setIsSearchOpen(true)}
-            aria-label="Szukaj na stronie"
-            title="Szukaj (Ctrl+K)"
-            className="inline-flex h-11 items-center justify-center rounded-full border border-border/70 bg-card/70 px-3 text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
-          >
-            <Search className="size-4" />
-          </button>
-          <ThemeToggle />
           {profile ? (
             <div className="relative" ref={accountRef}>
               <button
@@ -254,16 +260,9 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
               <Button
                 variant="outline"
                 size="sm"
-                render={<Link href="/logowanie?next=/checkout" />}
+                render={<Link href="/logowanie" />}
               >
                 Zaloguj się
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                render={<Link href="/rejestracja?next=/checkout" />}
-              >
-                Załóż konto
               </Button>
             </>
           )}
@@ -288,19 +287,11 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
           </Button>
         </div>
 
-        <div className="flex items-center gap-2 xl:hidden">
-          <button
-            type="button"
-            onClick={() => setIsSearchOpen(true)}
-            aria-label="Szukaj"
-            className="inline-flex size-10 items-center justify-center rounded-full border border-border/70 bg-background/80 text-foreground transition hover:bg-secondary"
-          >
-            <Search className="size-4" />
-          </button>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2 xl:hidden">
           <Button
             variant="outline"
-            size="sm"
-            className="relative gap-2"
+            size="icon"
+            className="relative"
             onClick={() => setIsCartOpen(true)}
             aria-label="Otwórz koszyk"
             aria-haspopup="dialog"
@@ -318,10 +309,11 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
           </Button>
           <button
             type="button"
+            ref={mobileToggleRef}
             aria-label={isMobileOpen ? "Zamknij menu" : "Otwórz menu"}
             aria-expanded={isMobileOpen}
             onClick={() => setIsMobileOpen((value) => !value)}
-            className="inline-flex size-10 items-center justify-center rounded-full border border-border/70 bg-background/80 text-foreground transition hover:bg-secondary"
+            className="inline-flex size-11 items-center justify-center rounded-full border border-border/70 bg-background/80 text-foreground transition hover:bg-secondary"
           >
             {isMobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -332,14 +324,14 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
         <div className="xl:hidden">
           <div
             className="fixed inset-0 top-[var(--mobile-nav-offset,0px)] z-40 bg-background/60 backdrop-blur-sm"
-            onClick={() => setIsMobileOpen(false)}
+            onClick={() => { setIsMobileOpen(false); mobileToggleRef.current?.focus({ preventScroll: true }); }}
             aria-hidden
           />
           <div className="relative z-50 border-t border-border/60 bg-background/95 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.2)]">
-            <nav className="shell flex flex-col gap-1 py-4">
+            <nav aria-label="Menu na telefonie" className="shell flex max-h-[calc(100dvh-80px)] flex-col gap-1 overflow-y-auto overscroll-contain py-4">
               {profile ? (
                 <div className="mb-3 flex items-center gap-3 rounded-2xl border border-border/70 bg-card/60 p-3">
-                  <span className="inline-flex size-10 items-center justify-center rounded-full bg-foreground text-sm font-semibold uppercase tracking-[0.14em] text-background">
+                  <span className="inline-flex size-11 items-center justify-center rounded-full bg-foreground text-sm font-semibold uppercase tracking-[0.14em] text-background">
                     {profile.initials}
                   </span>
                   <div className="min-w-0">
@@ -354,12 +346,13 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
               ) : null}
 
               {primaryLinks.map((link) => {
-                const isActive = pathname.startsWith(link.href.replace("/#", "/"));
+                const isActive = activePrimaryHref === link.href;
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
                     onClick={() => setIsMobileOpen(false)}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "rounded-2xl px-4 py-3 text-base transition",
                       isActive
@@ -371,10 +364,6 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
                   </Link>
                 );
               })}
-
-              <div className="mt-2 space-y-2 border-t border-border/60 pt-3">
-                <ThemeToggle />
-              </div>
 
               <div className="mt-2 flex flex-col gap-2 border-t border-border/60 pt-3">
                 {profile ? (
@@ -402,11 +391,11 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
                   <>
                     <Button
                       variant="outline"
-                      render={<Link href="/logowanie?next=/checkout" />}
+                      render={<Link href="/logowanie" />}
                     >
                       Logowanie
                     </Button>
-                    <Button render={<Link href="/rejestracja?next=/checkout" />}>
+                    <Button render={<Link href="/rejestracja" />}>
                       Załóż konto
                     </Button>
                   </>

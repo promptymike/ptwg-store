@@ -16,6 +16,7 @@ type ProductCardProps = {
   product: Product;
   priority?: "default" | "featured";
   isOwned?: boolean;
+  appearance?: "default" | "landing";
 };
 
 function getBadgeLabel(product: Product) {
@@ -34,6 +35,7 @@ export function ProductCard({
   product,
   priority = "default",
   isOwned = false,
+  appearance = "default",
 }: ProductCardProps) {
   const badgeLabel = getBadgeLabel(product);
 
@@ -47,6 +49,30 @@ export function ProductCard({
   // there to avoid the double-title look users complained about.
   const isUploadedCover = Boolean(product.hasUploadedCover);
 
+  if (appearance === "landing" && interactivePlanner) {
+    return (
+      <article className="landing-planner-card">
+        <div className="landing-planner-art">
+          <Link href={productHref} aria-label={`Zobacz produkt: ${product.name}`}>
+            <PlannerVisual planner={interactivePlanner} compact appearance="landing" />
+          </Link>
+        </div>
+        <div className="landing-planner-body">
+          <p className="landing-planner-category">{product.category}</p>
+          <Link href={productHref}><h3>{product.name}</h3></Link>
+          <p className="landing-planner-description">{interactivePlanner.tagline}</p>
+          <div className="landing-planner-price"><strong>{formatCurrency(product.price)}</strong><span>zakup jednorazowy</span></div>
+          <div className="landing-planner-actions">
+            <Link href={isOwned ? `/narzedzia/${product.slug}` : `/planery/${product.slug}/demo`}>
+              {isOwned ? "Otwórz mój planer" : "Sprawdź demo"}<ArrowUpRight size={17} aria-hidden />
+            </Link>
+            <Link href={productHref} aria-label={`Poznaj ${product.name}`}>Szczegóły</Link>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <article className="surface-panel group flex h-full flex-col overflow-hidden transition duration-300 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_24px_70px_-30px_rgba(0,0,0,0.5)]">
       <Link href={productHref} className="block" aria-label={`Zobacz produkt: ${product.name}`}>
@@ -57,7 +83,7 @@ export function ProductCard({
           /* Interactive planners show the real template screenshot (same
              visual as the /planery cards) instead of generic cover art. */
           <div className="relative overflow-hidden border-b border-border/70">
-            <PlannerVisual planner={interactivePlanner} compact />
+            <PlannerVisual planner={interactivePlanner} compact appearance={appearance} />
             <div className="absolute left-3 top-3 z-10 flex items-center gap-2">
               <Badge className="border-0 bg-stone-950/85 text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-50 backdrop-blur-sm">
                 {product.category}

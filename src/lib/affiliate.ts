@@ -5,6 +5,8 @@
 // We never trust an unrestricted code — the checkout endpoint validates
 // against the `affiliates` table before persisting the metadata.
 
+import { hasAnalyticsConsent } from "@/lib/consent";
+
 export const REF_STORAGE_KEY = "templify:affiliate-ref";
 const REF_TTL_DAYS = 30;
 
@@ -17,12 +19,13 @@ export type AffiliateRef = {
 export function readAffiliateRef(): AffiliateRef | null {
   if (typeof window === "undefined") return null;
   try {
+    if (!hasAnalyticsConsent()) return null;
     const raw = window.localStorage.getItem(REF_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AffiliateRef | null;
-    if (!parsed?.code || !parsed?.landedAt) return null;
+    if (typeof parsed?.code !== "string" || !/^[A-Z0-9_-]{3,40}$/.test(parsed.code) || !parsed.landedAt) return null;
     const age = Date.now() - new Date(parsed.landedAt).getTime();
-    if (age > REF_TTL_DAYS * 24 * 60 * 60 * 1000) {
+    if (!Number.isFinite(age) || age < 0 || age > REF_TTL_DAYS * 24 * 60 * 60 * 1000) {
       window.localStorage.removeItem(REF_STORAGE_KEY);
       return null;
     }

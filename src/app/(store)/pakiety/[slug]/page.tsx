@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Layers3 } from "lucide-react";
+import { Layers3 } from "lucide-react";
 
 import { BundleCheckoutButton } from "@/components/cart/bundle-checkout-button";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getProductHref } from "@/data/interactive-planners";
 import { formatCurrency } from "@/lib/format";
+import { getBundleOffer } from "@/lib/bundle-offer";
 import { PURCHASES_ENABLED } from "@/lib/purchase-availability";
 import { buildCanonicalMetadata, getCanonicalUrl } from "@/lib/seo";
 import { getBundlesSnapshot } from "@/lib/supabase/store";
@@ -16,14 +17,13 @@ type BundlePageProps = {
   params: Promise<{ slug: string }>;
 };
 
+// The parent layout reads the current account. Never prerender this page and
+// later switch an unknown bundle slug to request-time rendering (500).
+export const dynamic = "force-dynamic";
+
 async function getBundle(slug: string) {
   const bundles = await getBundlesSnapshot();
   return bundles.find((bundle) => bundle.slug === slug) ?? null;
-}
-
-export async function generateStaticParams() {
-  const bundles = await getBundlesSnapshot();
-  return bundles.map((bundle) => ({ slug: bundle.slug }));
 }
 
 export async function generateMetadata({
@@ -41,8 +41,10 @@ export async function generateMetadata({
 
   return buildCanonicalMetadata({
     title: bundle.name,
-    description: bundle.description,
+    description: getBundleOffer(bundle).description,
     path: `/pakiety/${bundle.slug}`,
+    image: `/api/pakiety/${bundle.slug}/opengraph-image`,
+    imageAlt: `${bundle.name} — pakiet produktów Templify`,
   });
 }
 
@@ -51,16 +53,17 @@ export default async function BundlePage({ params }: BundlePageProps) {
   const bundle = await getBundle(slug);
   if (!bundle) notFound();
 
-  const saving = Math.max(bundle.compareAtPrice - bundle.price, 0);
+  const { description, standaloneTotal, saving } = getBundleOffer(bundle);
   const bundleUrl = getCanonicalUrl(`/pakiety/${bundle.slug}`);
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: bundle.name,
-    description: bundle.description,
+    description,
     sku: bundle.slug,
     productID: bundle.id,
     url: bundleUrl,
+    image: getCanonicalUrl(`/api/pakiety/${bundle.slug}/opengraph-image`),
     brand: {
       "@type": "Brand",
       name: "Templify",
@@ -108,7 +111,7 @@ export default async function BundlePage({ params }: BundlePageProps) {
               {bundle.name}
             </h1>
             <p className="max-w-3xl text-lg leading-8 text-muted-foreground">
-              {bundle.description}
+              {description}
             </p>
           </div>
 
@@ -129,27 +132,14 @@ export default async function BundlePage({ params }: BundlePageProps) {
                   <span className="mt-2 block font-semibold text-foreground">
                     {product.name}
                   </span>
+                  <span className="mt-2 block text-sm text-muted-foreground">
+                    Osobno {formatCurrency(product.price)}
+                  </span>
                 </Link>
               ))}
             </div>
           </section>
 
-          {bundle.perks.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {bundle.perks.map((perk) => (
-                <li
-                  key={perk}
-                  className="flex items-start gap-2 rounded-[1.3rem] border border-border/70 bg-background/60 p-4 text-sm text-muted-foreground"
-                >
-                  <CheckCircle2
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                    aria-hidden
-                  />
-                  {perk}
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </div>
 
         <aside className="surface-panel h-fit space-y-5 p-6 lg:sticky lg:top-28">
@@ -157,9 +147,9 @@ export default async function BundlePage({ params }: BundlePageProps) {
             Cena pakietu
           </p>
           <div>
-            {bundle.compareAtPrice > bundle.price ? (
-              <p className="text-sm text-muted-foreground line-through">
-                {formatCurrency(bundle.compareAtPrice)}
+            {standaloneTotal !== null ? (
+              <p className="text-sm text-muted-foreground">
+                Osobno {formatCurrency(standaloneTotal)}
               </p>
             ) : null}
             <p className="text-4xl font-semibold text-foreground">

@@ -30,7 +30,7 @@ const items = [
     key: "tickets",
   },
   {
-    href: "#profil",
+    href: "#ustawienia-konta",
     title: "Profil i ustawienia",
     description: "Dane konta, e-mail logowania i podstawowe informacje o profilu.",
     icon: UserRound,
@@ -52,8 +52,10 @@ export function AccountQuickLinks({
 
   return (
     <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {items.map((item) => (
-        <Link
+      {items.map((item) => {
+        // Native fragment navigation reveals targets inside closed details.
+        const ItemLink = item.href.startsWith("#") ? "a" : Link;
+        return <ItemLink
           key={item.key}
           href={item.href}
           className="surface-panel group border-border/70 bg-background/60 p-5 transition hover:border-primary/30"
@@ -72,8 +74,8 @@ export function AccountQuickLinks({
               {metaByKey[item.key]}
             </p>
           </div>
-        </Link>
-      ))}
+        </ItemLink>;
+      })}
     </section>
   );
 }

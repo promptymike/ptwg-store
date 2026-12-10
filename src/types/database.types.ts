@@ -91,6 +91,8 @@ export type Database = {
           customer_email: string
           gross_amount: number
           id: number
+          original_commission: number
+          original_gross_amount: number
           order_id: string | null
           status: string
         }
@@ -101,6 +103,8 @@ export type Database = {
           customer_email: string
           gross_amount: number
           id?: number
+          original_commission: number
+          original_gross_amount: number
           order_id?: string | null
           status?: string
         }
@@ -111,6 +115,8 @@ export type Database = {
           customer_email?: string
           gross_amount?: number
           id?: number
+          original_commission?: number
+          original_gross_amount?: number
           order_id?: string | null
           status?: string
         }
@@ -1944,6 +1950,9 @@ export type Database = {
           retry_after_seconds: number
         }[]
       }
+      fulfill_stripe_checkout_order_exact: Database["public"]["Functions"]["fulfill_stripe_checkout_order"]
+      record_coupon_redemption_exact: Database["public"]["Functions"]["record_coupon_redemption"]
+      apply_stripe_refund_exact: Database["public"]["Functions"]["apply_stripe_refund"]
       fulfill_stripe_checkout_order: {
         Args: {
           p_coupon_code: string

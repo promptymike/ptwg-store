@@ -1,6 +1,7 @@
 import "server-only";
 
 import type Stripe from "stripe";
+import { isCheckoutSettled } from "@/lib/checkout-amounts";
 
 import { recordCouponRedemption } from "@/lib/coupons";
 import { sendEmail } from "@/lib/email/client";
@@ -78,13 +79,13 @@ function getSessionMetadataValue(
   return value ? value.slice(0, max) : null;
 }
 
-function getSessionMetadataInteger(
+function getSessionMetadataAmount(
   metadata: Stripe.Metadata | null | undefined,
   key: string,
 ) {
   const value = getSessionMetadataValue(metadata, key, 32);
   if (!value) return 0;
-  const parsed = Number.parseInt(value, 10);
+  const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.max(parsed, 0) : 0;
 }
 
@@ -123,7 +124,7 @@ async function expandBundleLineItem(
       productId: product.id,
       productName: product.name,
       quantity: 1,
-      unitPrice: Math.round(grosze / 100),
+      unitPrice: grosze / 100,
     };
   });
 }
@@ -172,7 +173,7 @@ async function getCheckoutLineItems(
       productId: metadata.product_id,
       productName: lineItem.description || "Produkt cyfrowy",
       quantity,
-      unitPrice: Math.round(unitAmount / 100),
+      unitPrice: unitAmount / 100,
     });
   }
 
@@ -394,7 +395,7 @@ export async function fulfillCheckoutSession(
 
   const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-  if (session.payment_status !== "paid") {
+  if (!isCheckoutSettled(session)) {
     throw new Error("Płatność dla tej sesji nie została jeszcze oznaczona jako opłacona.");
   }
 
@@ -426,11 +427,11 @@ export async function fulfillCheckoutSession(
   }
 
   const items = await getCheckoutLineItems(stripe, supabase, sessionId);
-  const subtotal = items.reduce(
+  const subtotal = Math.round((items.reduce(
     (sum, item) => sum + item.unitPrice * item.quantity,
     0,
-  );
-  const total = session.amount_total ? Math.round(session.amount_total / 100) : subtotal;
+  ) + getSessionMetadataAmount(session.metadata, "coupon_discount_amount")) * 100) / 100;
+  const total = session.amount_total !== null ? session.amount_total / 100 : subtotal;
   const paymentIntentId =
     typeof session.payment_intent === "string"
       ? session.payment_intent
@@ -455,7 +456,7 @@ export async function fulfillCheckoutSession(
     getSessionMetadataValue(session.metadata, "promo_code", 40);
 
   const { data: fulfillment, error: fulfillmentError } = await supabase
-    .rpc("fulfill_stripe_checkout_order", {
+    .rpc("fulfill_stripe_checkout_order_exact", {
       p_user_id: userId,
       p_email: email,
       p_currency: session.currency ?? "pln",
@@ -465,12 +466,12 @@ export async function fulfillCheckoutSession(
       p_stripe_payment_intent_id: paymentIntentId,
       p_stripe_customer_id: customerId,
       p_coupon_code: couponCode,
-      p_coupon_discount_amount: getSessionMetadataInteger(
+      p_coupon_discount_amount: getSessionMetadataAmount(
         session.metadata,
         "coupon_discount_amount",
       ),
       p_order_bump_product_id: orderBumpProductId || null,
-      p_order_bump_discount_amount: getSessionMetadataInteger(
+      p_order_bump_discount_amount: getSessionMetadataAmount(
         session.metadata,
         "order_bump_discount_amount",
       ),
@@ -552,7 +553,7 @@ export async function fulfillCheckoutSession(
     orderId: result.orderId,
     userId,
     stripeCheckoutSessionId: session.id,
-    discountAmount: getSessionMetadataInteger(
+    discountAmount: getSessionMetadataAmount(
       session.metadata,
       "coupon_discount_amount",
     ),
@@ -587,8 +588,8 @@ export async function fulfillCheckoutSession(
         .maybeSingle();
       if (affiliate?.is_active) {
         const commission = Math.round(
-          (result.total * Number(affiliate.percent_commission)) / 100,
-        );
+          result.total * Number(affiliate.percent_commission),
+        ) / 100;
         // Skip if we somehow already logged this order (idempotency).
         const { data: existing } = await supabase
           .from("affiliate_referrals")
@@ -602,6 +603,8 @@ export async function fulfillCheckoutSession(
             customer_email: result.email,
             gross_amount: result.total,
             commission,
+            original_gross_amount: result.total,
+            original_commission: commission,
             status: "pending",
           });
         }

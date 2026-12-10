@@ -78,9 +78,9 @@ export async function generateMetadata({
     };
   }
 
-  // Stable first-party URL. The endpoint proxies private Supabase assets, so
-  // crawlers never receive an expiring JWT URL.
-  const shareImageUrl = getCanonicalUrl(`/api/produkty/${product.slug}/cover`);
+  const shareImageUrl = getCanonicalUrl(
+    `/api/produkty/${product.slug}/opengraph-image`,
+  );
 
   return buildCanonicalMetadata({
     title:
@@ -90,9 +90,7 @@ export async function generateMetadata({
       product.seoDescription ?? buildProductSeoDescription(product),
     path: `/produkty/${product.slug}`,
     image: shareImageUrl,
-    imageAlt: `Okładka produktu ${product.name}`,
-    imageWidth: 800,
-    imageHeight: 1000,
+    imageAlt: `${product.name} — produkt cyfrowy Templify`,
   });
 }
 

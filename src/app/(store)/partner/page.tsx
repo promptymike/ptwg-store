@@ -27,10 +27,10 @@ export default function PartnerPage() {
               Twoja strefa partnera
             </h1>
             <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-              Każdy zakup zrobiony z linku <code>?ref=TWOJ_KOD</code> wpada na
-              Twoje konto przez 30 dni od kliknięcia. Tu zobaczysz, ile osób
-              kupiło i ile naliczyliśmy prowizji — wystarczy kod i e-mail, na
-              który dostałaś/eś zaproszenie.
+              Zakupy z Twojego linku możemy przypisać przez 30 dni w tej samej
+              przeglądarce, jeśli kupujący zgodzi się na analitykę. Aktywny kod
+              rabatowy pozwala przypisać zakup także na innym urządzeniu.
+              Statystyki sprawdzisz za pomocą kodu partnera i adresu e-mail.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button variant="outline" render={<Link href="/produkty" />}>
@@ -46,24 +46,24 @@ export default function PartnerPage() {
 
           <ul className="grid gap-3 text-sm text-muted-foreground">
             <li className="rounded-2xl border border-border/70 bg-background/60 p-4">
-              <p className="text-foreground">Stała prowizja od każdego zakupu</p>
+              <p className="text-foreground">Prowizja od przypisanych zakupów</p>
               <p className="mt-1 text-xs">
-                Naliczamy ją od razu po opłaconym zamówieniu, niezależnie od
-                liczby produktów w koszyku.
+                Wstępnie naliczamy ją po opłaceniu zamówienia. Ostateczna kwota
+                uwzględnia zwroty i indywidualne warunki partnera.
               </p>
             </li>
             <li className="rounded-2xl border border-border/70 bg-background/60 p-4">
               <p className="text-foreground">30 dni okna konwersji</p>
               <p className="mt-1 text-xs">
-                Wystarczy jedno kliknięcie linku — kupujący ma miesiąc na
-                zakup, prowizja nadal jest Twoja.
+                Po zgodzie na analitykę link działa przez miesiąc w tej samej
+                przeglądarce. Na innym urządzeniu kupujący może użyć aktywnego kodu rabatowego.
               </p>
             </li>
             <li className="rounded-2xl border border-border/70 bg-background/60 p-4">
-              <p className="text-foreground">Wypłaty co miesiąc</p>
+              <p className="text-foreground">Rozliczenie według ustaleń</p>
               <p className="mt-1 text-xs">
-                Po przekroczeniu 100 zł prowizji rozliczamy się przelewem.
-                Status każdego referrala widzisz tutaj na bieżąco.
+                Prowizję rozliczamy według indywidualnych ustaleń.
+                Status przypisanych zakupów sprawdzisz w panelu.
               </p>
             </li>
           </ul>
@@ -89,10 +89,11 @@ export default function PartnerPage() {
             <p className="text-xs uppercase tracking-[0.18em] text-primary/75">
               Krok 2
             </p>
-            <p className="mt-2 text-foreground">Kupujący wybiera ebook</p>
+            <p className="mt-2 text-foreground">Kupujący wybiera produkt</p>
             <p className="mt-1 text-xs">
-              Twój kod siedzi w przeglądarce 30 dni — działa nawet jeśli wróci
-              później z innego urządzenia tego samego dnia.
+              Link może zostać zapamiętany przez 30 dni w tej samej przeglądarce
+              po zgodzie na analitykę. Na innym urządzeniu klient może wpisać
+              Twój aktywny kod rabatowy.
             </p>
           </li>
           <li className="rounded-2xl border border-border/70 bg-background/60 p-4">

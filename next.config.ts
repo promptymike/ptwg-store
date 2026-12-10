@@ -100,6 +100,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Keep the local mobile bottom navigation clickable; compile/runtime errors still surface.
+  devIndicators: false,
   // Keep consented analytics ingestion on the storefront origin while
   // PostHog continues to store the data in its EU region.
   skipTrailingSlashRedirect: true,
@@ -121,6 +123,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/produkty", destination: "/planery", permanent: true },
+      { source: "/kategorie/:slug", destination: "/planery", permanent: true },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.templify.pl" }],

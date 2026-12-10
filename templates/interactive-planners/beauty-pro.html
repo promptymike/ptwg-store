@@ -239,7 +239,7 @@ select.filter{padding:9px 12px;border:1px solid var(--border);border-radius:8px;
 <div class="view active" id="dashboard-view">
   <div class="page-header">
     <div><div class="page-title">Dashboard 🌸</div><div class="page-sub" id="dash-date"></div></div>
-    <button class="btn btn-primary" onclick="openModal('appt-modal')">+ Nowa wizyta</button>
+    <button class="btn btn-primary" onclick="openNewAppointment()">+ Nowa wizyta</button>
   </div>
   <div class="grid-4" id="dash-stats"></div>
   <div class="grid-2">
@@ -286,7 +286,7 @@ select.filter{padding:9px 12px;border:1px solid var(--border);border-radius:8px;
 <div class="view" id="appointments-view">
   <div class="page-header">
     <div><div class="page-title">Wizyty 📅</div><div class="page-sub" id="appts-count"></div></div>
-    <button class="btn btn-primary" onclick="openModal('appt-modal')">+ Nowa wizyta</button>
+    <button class="btn btn-primary" onclick="openNewAppointment()">+ Nowa wizyta</button>
   </div>
   <div class="toolbar">
     <input type="date" class="filter" id="appt-date-filter" aria-label="Filtruj wizyty po dacie" onchange="renderAppointments()">
@@ -582,6 +582,11 @@ let services     = db.get('services')     || [];
 let inventory    = db.get('inventory')    || [];
 
 function save() {
+  // Derive every client's total after edits, reassignment and deletion.
+  clients.forEach(client => {
+    client.total_spent = appointments.filter(a => a.client_id === client.id && a.status === 'completed')
+      .reduce((sum, appointment) => sum + Math.round((Number(appointment.price) || 0) * 100), 0) / 100;
+  });
   db.set('clients', clients);
   db.set('appointments', appointments);
   db.set('staff', staff);
@@ -756,6 +761,14 @@ function deleteClient(id){if(!confirm('Usuń klienta?'))return;clients=clients.f
 // ============================================================
 // APPOINTMENTS
 // ============================================================
+function openNewAppointment(){
+  populateApptSelects();
+  document.getElementById('appt-id').value='';
+  ['a-client','a-service','a-staff','a-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('a-date').value=today();document.getElementById('a-time').value='10:00';
+  document.getElementById('a-duration').value='60';document.getElementById('a-price').value='0';
+  document.getElementById('a-status').value='scheduled';document.getElementById('appt-modal-title').textContent='Nowa wizyta';openModal('appt-modal');
+}
 function populateApptSelects(){
   const cs=document.getElementById('a-client');cs.innerHTML='<option value="">Wybierz klienta</option>'+clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
   const sv=document.getElementById('a-service');sv.innerHTML='<option value="">Wybierz usługę</option>'+services.map(s=>`<option value="${s.id}" data-dur="${s.duration||60}" data-price="${s.price||0}">${s.name}</option>`).join('');
@@ -814,6 +827,18 @@ function saveAppointment(){
   const price=parseFloat(document.getElementById('a-price').value)||0;
   const status=document.getElementById('a-status').value;
   const obj={id,client_id:clientId,service_id:serviceId,staff_id:document.getElementById('a-staff').value,date,time:document.getElementById('a-time').value,duration:document.getElementById('a-duration').value,price,status,notes:document.getElementById('a-notes').value};
+  const duration = Number(obj.duration);
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(obj.time) || !Number.isFinite(duration) || duration <= 0 || !Number.isFinite(price) || price < 0) {
+    alert('Podaj prawidłową godzinę, czas trwania i cenę wizyty.'); return;
+  }
+  const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+  const start = minutes(obj.time);
+  if (start + duration > 1440) { alert('Wizyta musi zakończyć się w tym samym dniu.'); return; }
+  const occupiesTime = status => status !== 'cancelled' && status !== 'no-show';
+  const overlap = occupiesTime(status) && appointments.some(a => a.id !== id && a.date === date && occupiesTime(a.status)
+    && (a.client_id === clientId || (obj.staff_id && a.staff_id === obj.staff_id))
+    && start < minutes(a.time) + Number(a.duration) && minutes(a.time) < start + duration);
+  if (overlap) { alert('Ten klient lub pracownik ma już wizytę w tym czasie. Wybierz inny termin.'); return; }
   const idx=appointments.findIndex(a=>a.id===id);
   if(idx>-1)appointments[idx]=obj;else appointments.push(obj);
   // update client total_spent
@@ -1126,10 +1151,14 @@ function updateAIStatusBar(){
   }
   const inp=document.getElementById('ai-key-input');if(inp&&key)inp.value=key;
 }
+function templifyEscapeText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
 function addChatMessage(role,text,isLoading){
   const box=document.getElementById('ai-chat-box');if(!box)return null;
   const div=document.createElement('div');div.className=`ai-msg ai-msg--${role}${isLoading?' ai-msg--loading':''}`;
-  div.innerHTML=`<div class="ai-msg__bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  div.innerHTML=`<div class="ai-msg__bubble">${templifyEscapeText(text).replace(/\n/g,'<br>')}</div>`;
   box.appendChild(div);box.scrollTop=box.scrollHeight;return div;
 }
 async function sendAIChat(){

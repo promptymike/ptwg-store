@@ -83,12 +83,12 @@ export function MiniCart({ open, onClose }: MiniCartProps) {
       <aside
         role="dialog"
         aria-label="Mini koszyk"
-        className="absolute inset-x-0 bottom-0 flex max-h-[92vh] flex-col rounded-t-[28px] border-t border-border bg-background shadow-[0_-24px_90px_-10px_rgba(0,0,0,0.55)] animate-in slide-in-from-bottom duration-320 ease-[cubic-bezier(0.32,0.72,0,1)] sm:bottom-auto sm:right-0 sm:top-0 sm:left-auto sm:h-full sm:max-h-none sm:w-full sm:max-w-[30rem] sm:rounded-none sm:border-t-0 sm:border-l sm:duration-300 sm:slide-in-from-right"
+        className="absolute inset-x-0 bottom-0 flex max-h-[92vh] flex-col overflow-hidden rounded-t-[28px] border-t border-border bg-background shadow-[0_-24px_90px_-10px_rgba(0,0,0,0.55)] animate-in slide-in-from-bottom duration-320 ease-[cubic-bezier(0.32,0.72,0,1)] sm:bottom-auto sm:right-0 sm:top-0 sm:left-auto sm:h-full sm:max-h-none sm:w-full sm:max-w-[30rem] sm:rounded-none sm:border-t-0 sm:border-l sm:duration-300 sm:slide-in-from-right"
       >
-        <div className="flex justify-center pt-3 pb-1 sm:hidden">
+        <div className="flex shrink-0 justify-center pt-3 pb-1 sm:hidden">
           <div className="h-1 w-10 rounded-full bg-foreground/20" aria-hidden />
         </div>
-        <header className="flex items-center justify-between gap-3 border-b border-border/30 px-5 py-4">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/30 px-5 py-4">
           <div className="flex items-center gap-3">
             <span className="inline-flex size-9 items-center justify-center rounded-full bg-primary/15 text-primary">
               <ShoppingBag className="size-4" />
@@ -114,7 +114,8 @@ export function MiniCart({ open, onClose }: MiniCartProps) {
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="px-5 py-4">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
               <span className="inline-flex size-16 items-center justify-center rounded-full bg-secondary/60 text-muted-foreground">
@@ -129,7 +130,7 @@ export function MiniCart({ open, onClose }: MiniCartProps) {
                   do biblioteki natychmiast po zakupie.
                 </p>
               </div>
-              <Button render={<Link href="/produkty" onClick={onClose} />}>
+              <Button render={<Link href="/planery" onClick={onClose} />}>
                 Przeglądaj katalog
               </Button>
             </div>
@@ -271,8 +272,10 @@ export function MiniCart({ open, onClose }: MiniCartProps) {
           </div>
         ) : null}
 
+        </div>
+
         {items.length > 0 ? (
-          <footer className="space-y-3 border-t border-border/60 bg-background px-5 py-4">
+          <footer className="shrink-0 space-y-3 border-t border-border/60 bg-background px-5 py-4">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Suma</span>
               <span className="text-lg font-semibold text-foreground tabular-nums">

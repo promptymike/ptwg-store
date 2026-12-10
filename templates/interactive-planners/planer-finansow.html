@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Planer Wydatków</title>
+    <title>Planer Finansów</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1059,12 +1059,12 @@
 <nav class="sidebar">
     <div class="sidebar-logo">
         <div class="logo-gem">💎</div>
-        <h1>Planer<br>Wydatków</h1>
-        <span>personal finance</span>
+        <h1>Planer<br>Finansów</h1>
+        <span>finanse osobiste</span>
     </div>
     <div class="sidebar-nav">
         <button class="nav-btn active" data-view="dashboard">
-            <span class="nav-icon">🏠</span> Dashboard
+            <span class="nav-icon">🏠</span> Przegląd
         </button>
         <button class="nav-btn" data-view="transactions">
             <span class="nav-icon">💳</span> Transakcje
@@ -1083,10 +1083,6 @@
         </button>
         <button class="nav-btn" data-view="widgets">
             <span class="nav-icon">🧩</span> Widżety
-        </button>
-        <button class="nav-btn" data-view="ai">
-            <span class="nav-icon">🤖</span>
-            <span>Asystent AI</span>
         </button>
         <button class="nav-btn" data-view="networth">
             <span class="nav-icon">💎</span> Majątek netto
@@ -1112,7 +1108,7 @@
     <div id="dashboard-view" class="view active">
         <div class="page-header">
             <div>
-                <div class="page-title">Dashboard</div>
+                <div class="page-title">Przegląd</div>
                 <div class="page-subtitle" id="dash-greeting">Dzień dobry! Oto przegląd Twoich finansów.</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
@@ -1856,7 +1852,7 @@
 
 <!-- ===== TOAST ===== -->
 <div id="toast"></div>
-<div id="data-path-bar">💾 Dane zapisywane lokalnie &nbsp;·&nbsp; Planer Wydatków v2.0</div>
+<div id="data-path-bar">💾 Dane zapisywane lokalnie &nbsp;·&nbsp; Planer Finansów v2.0</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
@@ -1915,6 +1911,14 @@ const CHART_COLORS_LIGHT = [
 const PLN = n => new Intl.NumberFormat('pl-PL', { style:'currency', currency:'PLN', minimumFractionDigits:2 }).format(Math.round(n*100)/100);
 
 const fDate = d => new Date(d).toLocaleDateString('pl-PL', { day:'numeric', month:'long', year:'numeric' });
+
+// Input dates and daily chart buckets follow the visitor's calendar day, not UTC.
+function localDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
 
 const MONTHS_PL = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
 const MONTHS_PL_GEN = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
@@ -2079,7 +2083,7 @@ function exportCSV() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `transakcje_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `transakcje_${localDateKey()}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -2181,7 +2185,7 @@ function renderNetWorth() {
                     <div class="nw-item-left">
                         <div class="nw-item-icon asset">${a.icon}</div>
                         <div>
-                            <div class="nw-item-name">${a.name}</div>
+                            <div class="nw-item-name">${templifyEscapeText(a.name)}</div>
                             <div class="nw-item-type">${ASSET_TYPE_LABELS[a.type]||a.type}</div>
                         </div>
                     </div>
@@ -2205,7 +2209,7 @@ function renderNetWorth() {
                     <div class="nw-item-left">
                         <div class="nw-item-icon liability">${l.icon}</div>
                         <div>
-                            <div class="nw-item-name">${l.name}</div>
+                            <div class="nw-item-name">${templifyEscapeText(l.name)}</div>
                             <div class="nw-item-type">${LIAB_TYPE_LABELS[l.type]||l.type}${l.rate > 0 ? ' · ' + l.rate + '% rocznie' : ''}${l.payment > 0 ? ' · rata ' + PLN(l.payment) : ''}</div>
                         </div>
                     </div>
@@ -2297,7 +2301,7 @@ function initApp() {
     updateCategorySelect('rm-type','rm-category');
 
     // Set date defaults
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateKey();
     document.getElementById('qt-date').value = today;
     document.getElementById('tm-date').value = today;
 
@@ -2395,7 +2399,6 @@ function switchView(view) {
     if (view === 'recurring') renderRecurring();
     if (view === 'widgets') renderWidgets();
     if (view === 'networth') renderNetWorth();
-    if (view === 'ai') updateAIStatusBar();
 }
 
 // ============================================================
@@ -2420,7 +2423,7 @@ function updateBudgetCategorySelect() {
 }
 
 function renderGoalSelects() {
-    const opts = '<option value="">— brak celu —</option>' + goals.map(g => `<option value="${g.id}">${g.icon||'🎯'} ${g.name}</option>`).join('');
+    const opts = '<option value="">— brak celu —</option>' + goals.map(g => `<option value="${g.id}">${templifyEscapeText(g.icon||'🎯')} ${templifyEscapeText(g.name)}</option>`).join('');
     ['qt-goal','tm-goal'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = opts;
@@ -2439,7 +2442,7 @@ function renderQuickTemplates() {
     }
     c.innerHTML = recurring.map(r => `
         <button class="btn-secondary" style="font-size:12px;padding:6px 12px;" onclick="applyTemplate(${r.id})">
-            ${r.icon||'🔄'} ${r.name}
+            ${templifyEscapeText(r.icon||'🔄')} ${templifyEscapeText(r.name)}
         </button>
     `).join('');
 }
@@ -2458,8 +2461,12 @@ function applyTemplate(id) {
 // ============================================================
 // ADD TRANSACTION (modal)
 // ============================================================
+function templifyEscapeText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
 function openTransactionModal() {
-    document.getElementById('tm-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('tm-date').value = localDateKey();
     updateCategorySelect('tm-type','tm-category');
     renderGoalSelects();
     document.getElementById('transaction-modal').classList.add('active');
@@ -2535,7 +2542,14 @@ function handleQuickAddTransaction() {
 // ============================================================
 function deleteTransaction(id) {
     if (!confirm('Usunąć tę transakcję?')) return;
+    const removed = transactions.find(t => t.id === id);
+    if (removed?.goalId && removed.type === 'income') {
+        const goal = goals.find(g => g.id == removed.goalId);
+        if (goal) { goal.current = Math.max(0, goal.current - removed.amount); storage.set('goals', goals); }
+    }
     transactions = transactions.filter(t => t.id !== id);
+    renderGoals();
+    renderDashGoalsWidget();
     storage.set('transactions', transactions);
     renderTransactions();
     updateDashboard();
@@ -2581,12 +2595,12 @@ function renderTransactions() {
                 <div class="transaction-left">
                     <div class="t-icon ${t.type}">${icon}</div>
                     <div class="t-details">
-                        <div class="t-name">${t.description}</div>
+                        <div class="t-name">${templifyEscapeText(t.description)}</div>
                         <div class="t-meta">
                             <span>${t.category}</span>
                             <span>·</span>
                             <span>${fDate(t.date)}</span>
-                            ${goalName ? `<span class="t-goal-badge">🎯 ${goalName}</span>` : ''}
+                            ${goalName ? `<span class="t-goal-badge">🎯 ${templifyEscapeText(goalName)}</span>` : ''}
                             ${isRecurring ? `<span class="t-recurring-badge">🔄 stałe</span>` : ''}
                         </div>
                     </div>
@@ -2662,10 +2676,10 @@ function renderRecurring() {
     list.innerHTML = recurring.map(r => `
         <div class="template-card" style="${r.active ? '' : 'opacity:0.5;'}">
             <div class="template-icon" style="background:${r.type==='income'?'var(--accent-sage-light)':'var(--accent-rose-light)'}">
-                ${r.icon}
+                ${templifyEscapeText(r.icon)}
             </div>
             <div class="template-info">
-                <div class="template-name">${r.name}</div>
+                <div class="template-name">${templifyEscapeText(r.name)}</div>
                 <div class="template-meta">${freqLabels[r.freq]||r.freq} · ${r.category} · ${r.active?'Aktywne':'Wstrzymane'}</div>
             </div>
             <div class="template-amount ${r.type}">${r.type==='income'?'+':'−'}${PLN(r.amount)}</div>
@@ -2681,7 +2695,7 @@ function renderRecurring() {
 function applyRecurringManual(id) {
     const r = recurring.find(x => x.id === id);
     if (!r) return;
-    const t = { id: Date.now(), type: r.type, category: r.category, amount: r.amount, date: new Date().toISOString().split('T')[0], description: r.name, fromRecurring: true };
+    const t = { id: Date.now(), type: r.type, category: r.category, amount: r.amount, date: localDateKey(), description: r.name, fromRecurring: true };
     transactions.push(t);
     storage.set('transactions', transactions);
     renderTransactions();
@@ -2693,7 +2707,7 @@ function applyRecurringManual(id) {
 function applyRecurringTransactions() {
     // Auto-apply recurring that are due today
     const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
+    const todayStr = localDateKey(today);
     let changed = false;
 
     recurring.filter(r => r.active).forEach(r => {
@@ -2784,9 +2798,9 @@ function renderDashGoalsWidget() {
         const pct = Math.min((g.current/g.target)*100, 100);
         return `
             <div class="mini-goal">
-                <span style="font-size:22px;">${g.icon||'🎯'}</span>
+                <span style="font-size:22px;">${templifyEscapeText(g.icon||'🎯')}</span>
                 <div class="mini-goal-info">
-                    <div class="mini-goal-name">${g.name}</div>
+                    <div class="mini-goal-name">${templifyEscapeText(g.name)}</div>
                     <div style="margin:5px 0;">
                         <div class="progress-bar-wrap" style="height:5px;">
                             <div class="progress-bar" style="width:${pct}%;background:linear-gradient(90deg,var(--accent-gold),var(--accent-gold-light));"></div>
@@ -2810,9 +2824,9 @@ function renderDashRecurringWidget() {
     const freqLabels = { weekly:'Co tydzień', biweekly:'Co 2 tyg.', monthly:'Co mies.', quarterly:'Co kwartał', yearly:'Co rok' };
     c.innerHTML = recurring.filter(r=>r.active).slice(0,6).map(r => `
         <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
-            <span style="font-size:20px;">${r.icon}</span>
+            <span style="font-size:20px;">${templifyEscapeText(r.icon)}</span>
             <div style="flex:1;">
-                <div style="font-size:13px;font-weight:600;">${r.name}</div>
+                <div style="font-size:13px;font-weight:600;">${templifyEscapeText(r.name)}</div>
                 <div style="font-size:11px;color:var(--text-muted);">${freqLabels[r.freq]||r.freq}</div>
             </div>
             <div class="t-amount ${r.type}" style="font-size:14px;">${r.type==='income'?'+':'−'}${PLN(r.amount)}</div>
@@ -2836,7 +2850,7 @@ function updateIncomeExpenseChart() {
         const dateLabels = [], incArr = [], expArr = [];
         for (let i = days-1; i >= 0; i--) {
             const d = new Date(); d.setDate(d.getDate()-i);
-            const ds = d.toISOString().split('T')[0];
+            const ds = localDateKey(d);
             dateLabels.push(d.toLocaleDateString('pl-PL', { day:'numeric', month:'long' }));
             incArr.push(transactions.filter(t=>t.type==='income'&&t.date===ds).reduce((s,t)=>s+t.amount,0));
             expArr.push(transactions.filter(t=>t.type==='expense'&&t.date===ds).reduce((s,t)=>s+t.amount,0));
@@ -2851,7 +2865,7 @@ function updateIncomeExpenseChart() {
         else if (period === '6m') n = 6;
         else if (period === '1y') n = 12;
         else { // all
-            const oldest = transactions.reduce((min, t) => new Date(t.date) < new Date(min) ? t.date : min, new Date().toISOString().split('T')[0]);
+            const oldest = transactions.reduce((min, t) => new Date(t.date) < new Date(min) ? t.date : min, localDateKey());
             const diffMs = new Date() - new Date(oldest);
             n = Math.max(1, Math.ceil(diffMs / (1000*60*60*24*30)));
         }
@@ -3014,7 +3028,7 @@ function getTopExpenseCat(txns) {
 function getAnalyticsMonths() {
     let n = getMonthCount(analyticsPeriod);
     if (analyticsPeriod === 'all') {
-        const oldest = transactions.reduce((min, t) => new Date(t.date) < new Date(min) ? t.date : min, new Date().toISOString().split('T')[0]);
+        const oldest = transactions.reduce((min, t) => new Date(t.date) < new Date(min) ? t.date : min, localDateKey());
         const diffMs = new Date() - new Date(oldest);
         n = Math.max(1, Math.ceil(diffMs / (1000*60*60*24*30)));
     }
@@ -3115,7 +3129,7 @@ function renderAnalyticsGoalsWidget() {
         return `
             <div style="margin-bottom:14px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <div style="font-size:13px;font-weight:600;">${g.icon||'🎯'} ${g.name}</div>
+                    <div style="font-size:13px;font-weight:600;">${templifyEscapeText(g.icon||'🎯')} ${templifyEscapeText(g.name)}</div>
                     <div style="font-size:13px;font-weight:700;color:var(--accent-gold-dark);">${pct.toFixed(0)}%</div>
                 </div>
                 <div class="progress-bar-wrap">
@@ -3327,8 +3341,8 @@ function renderGoals() {
             <div class="goal-card">
                 <div class="goal-header">
                     <div>
-                        <div style="font-size:28px;margin-bottom:6px;">${g.icon||'🎯'}</div>
-                        <div class="goal-name">${g.name}</div>
+                        <div style="font-size:28px;margin-bottom:6px;">${templifyEscapeText(g.icon||'🎯')}</div>
+                        <div class="goal-name">${templifyEscapeText(g.name)}</div>
                         <div class="goal-amounts">${PLN(g.current)} / ${PLN(g.target)}</div>
                         <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${daysLeft>0?daysLeft+' dni do celu':'🎉 Termin minął'}</div>
                     </div>
@@ -3448,11 +3462,11 @@ function renderWidgets() {
         } else if (w.type === 'goals_mini') {
             inner = `<div class="stat-label" style="margin-bottom:10px;">✨ Moje cele</div>` + (goals.length===0 ? '<div style="font-size:12px;color:var(--text-muted);">Brak celów.</div>' : goals.slice(0,3).map(g => {
                 const pct = Math.min((g.current/g.target)*100,100);
-                return `<div style="margin-bottom:8px;"><div style="font-size:12px;font-weight:600;margin-bottom:3px;">${g.icon||'🎯'} ${g.name}</div><div class="progress-bar-wrap" style="height:5px;"><div class="progress-bar" style="width:${pct}%;background:var(--accent-gold);"></div></div></div>`;
+                return `<div style="margin-bottom:8px;"><div style="font-size:12px;font-weight:600;margin-bottom:3px;">${templifyEscapeText(g.icon||'🎯')} ${templifyEscapeText(g.name)}</div><div class="progress-bar-wrap" style="height:5px;"><div class="progress-bar" style="width:${pct}%;background:var(--accent-gold);"></div></div></div>`;
             }).join(''));
         } else if (w.type === 'recent_transactions') {
             const recent = [...transactions].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,4);
-            inner = `<div class="stat-label" style="margin-bottom:10px;">💳 Ostatnie transakcje</div>` + (recent.length===0 ? '<div style="font-size:12px;color:var(--text-muted);">Brak transakcji.</div>' : recent.map(t=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${t.description}</span><span style="font-weight:700;margin-left:8px;color:${t.type==='income'?'var(--accent-sage-dark)':'var(--accent-ruby)'};">${t.type==='income'?'+':'−'}${PLN(t.amount)}</span></div>`).join(''));
+            inner = `<div class="stat-label" style="margin-bottom:10px;">💳 Ostatnie transakcje</div>` + (recent.length===0 ? '<div style="font-size:12px;color:var(--text-muted);">Brak transakcji.</div>' : recent.map(t=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">${templifyEscapeText(t.description)}</span><span style="font-weight:700;margin-left:8px;color:${t.type==='income'?'var(--accent-sage-dark)':'var(--accent-ruby)'};">${t.type==='income'?'+':'−'}${PLN(t.amount)}</span></div>`).join(''));
         } else if (w.type === 'budget_overview') {
             inner = `<div class="stat-label" style="margin-bottom:10px;">🎯 Przegląd budżetu</div>` + (budgets.length===0 ? '<div style="font-size:12px;color:var(--text-muted);">Brak budżetów.</div>' : budgets.slice(0,4).map(b => {
                 const spent = transactions.filter(t => { const d=new Date(t.date); return t.type==='expense'&&t.category===b.category&&d.getMonth()===cm&&d.getFullYear()===cy; }).reduce((s,t)=>s+t.amount,0);
@@ -3462,7 +3476,7 @@ function renderWidgets() {
             }).join(''));
         } else if (w.type === 'upcoming_recurring') {
             const active = recurring.filter(r=>r.active);
-            inner = `<div class="stat-label" style="margin-bottom:10px;">🔄 Stałe zlecenia</div>` + (active.length===0 ? '<div style="font-size:12px;color:var(--text-muted);">Brak zleceń.</div>' : active.slice(0,4).map(r=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);"><span>${r.icon} ${r.name}</span><span style="font-weight:700;color:${r.type==='income'?'var(--accent-sage-dark)':'var(--accent-ruby)'};">${r.type==='income'?'+':'−'}${PLN(r.amount)}</span></div>`).join(''));
+            inner = `<div class="stat-label" style="margin-bottom:10px;">🔄 Stałe zlecenia</div>` + (active.length===0 ? '<div style="font-size:12px;color:var(--text-muted);">Brak zleceń.</div>' : active.slice(0,4).map(r=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);"><span>${templifyEscapeText(r.icon)} ${templifyEscapeText(r.name)}</span><span style="font-weight:700;color:${r.type==='income'?'var(--accent-sage-dark)':'var(--accent-ruby)'};">${r.type==='income'?'+':'−'}${PLN(r.amount)}</span></div>`).join(''));
         } else if (w.type === 'custom' || w.type === 'note') {
             inner = `<div style="font-size:22px;margin-bottom:8px;">${w.icon||'📝'}</div><div style="font-size:13px;font-weight:700;margin-bottom:8px;">${w.title}</div><div style="font-size:12px;color:var(--text-secondary);line-height:1.5;">${w.content||'<em style="color:var(--text-muted);">Pusto... Edytuj widżet, aby dodać treść.</em>'}</div>`;
         }
@@ -3501,254 +3515,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else initApp();
 </script>
 
-
-<!-- ============================================================ -->
-<!-- AI VIEW -->
-<!-- ============================================================ -->
-<div class="view" id="ai-view">
-  <div class="page-header">
-    <div>
-      <h2 class="page-title">🤖 Asystent AI</h2>
-      <p class="page-subtitle">Inteligentna analiza finansów i doradztwo</p>
-    </div>
-    <button class="btn btn-secondary" onclick="openAISettings()">⚙️ Ustawienia AI</button>
-  </div>
-
-  <div id="ai-status-bar" style="display:none;padding:10px 16px;border-radius:12px;margin-bottom:20px;font-size:13px;font-weight:600;"></div>
-
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:28px;">
-    <button class="ai-quick-btn" onclick="aiQuickAction('spending-analysis')">📊<span>Analiza wydatków</span></button>
-    <button class="ai-quick-btn" onclick="aiQuickAction('savings-tips')">💰<span>Porady oszczędnościowe</span></button>
-    <button class="ai-quick-btn" onclick="aiQuickAction('budget-advice')">🎯<span>Optymalizacja budżetu</span></button>
-    <button class="ai-quick-btn" onclick="aiQuickAction('goals-advice')">🏆<span>Strategia celów</span></button>
-    <button class="ai-quick-btn" onclick="aiQuickAction('cashflow')">📈<span>Analiza przepływów</span></button>
-    <button class="ai-quick-btn" onclick="aiQuickAction('forecast')">🔮<span>Prognoza finansowa</span></button>
-  </div>
-
-  <div style="background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.08);overflow:hidden;">
-    <div id="ai-chat-box" style="height:380px;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;">
-      <div class="ai-msg ai-msg--assistant"><div class="ai-msg__bubble">Cześć! Jestem Twoim doradcą finansowym 💼 Mogę przeanalizować Twoje wydatki, pomóc zoptymalizować budżet, doradzić w realizacji celów finansowych i prognozować przyszłe przepływy pieniężne. Jak mogę Ci pomóc?</div></div>
-    </div>
-    <div style="border-top:1px solid rgba(0,0,0,.08);padding:14px 16px;display:flex;gap:10px;background:#fafafa;">
-      <input id="ai-user-input" type="text" placeholder="Napisz pytanie finansowe..." style="flex:1;padding:10px 14px;border:1px solid rgba(0,0,0,.12);border-radius:10px;font-size:14px;font-family:inherit;background:#fff;outline:none;" onkeydown="if(event.key==='Enter')sendAIChat()">
-      <button onclick="sendAIChat()" style="padding:10px 20px;background:var(--accent,#2563eb);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;">Wyślij</button>
-    </div>
-  </div>
-</div>
-
-<!-- Floating AI -->
-<button onclick="switchView('ai')"
-  style="position:fixed;bottom:28px;right:28px;width:54px;height:54px;border-radius:50%;background:var(--accent,#2563eb);border:none;font-size:24px;cursor:pointer;box-shadow:0 4px 20px rgba(37,99,235,.4);z-index:800;display:flex;align-items:center;justify-content:center;transition:transform .2s;"
-  onmouseenter="this.style.transform='scale(1.1)'" onmouseleave="this.style.transform='scale(1)'">🤖</button>
-
-<!-- AI Settings Modal -->
-<div id="ai-settings-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:16px;padding:24px;max-width:460px;width:90%;position:relative;">
-    <button onclick="closeAISettings()" style="position:absolute;top:12px;right:12px;background:none;border:none;font-size:18px;cursor:pointer;">✕</button>
-    <h3 style="margin-bottom:20px;">⚙️ Ustawienia AI</h3>
-    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Klucz API OpenRouter</label>
-    <input id="ai-key-input" type="password" placeholder="sk-or-v1-..." style="width:100%;padding:10px 14px;border:1px solid rgba(0,0,0,.15);border-radius:10px;font-size:14px;margin-bottom:8px;">
-    <div style="font-size:11px;color:#999;margin-bottom:12px;">Klucz API z <a href="https://openrouter.ai" target="_blank">openrouter.ai</a></div>
-    <div id="ai-model-status" style="font-size:13px;color:#666;padding:10px 14px;background:#f5f5f5;border-radius:10px;margin-bottom:12px;min-height:40px;"></div>
-    <div style="display:flex;gap:10px;">
-      <button onclick="testAndSaveAIKey()" style="flex:1;padding:10px;background:var(--accent,#2563eb);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;">Zapisz i przetestuj</button>
-      <button onclick="clearAIKey()" style="padding:10px 16px;background:#f0f0f0;border:none;border-radius:10px;font-size:13px;cursor:pointer;">Wyczyść</button>
-    </div>
-  </div>
-</div>
-
-<style>
-.ai-quick-btn{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:14px;font-size:12px;font-weight:600;color:#555;cursor:pointer;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.06);font-family:inherit;}
-.ai-quick-btn:hover{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb);transform:translateY(-2px);box-shadow:0 4px 16px rgba(37,99,235,.15);}
-.ai-quick-btn{font-size:26px;}
-.ai-quick-btn span{font-size:12px;text-align:center;line-height:1.3;}
-.ai-msg{display:flex;max-width:80%;}
-.ai-msg--user{align-self:flex-end;flex-direction:row-reverse;}
-.ai-msg--assistant{align-self:flex-start;}
-.ai-msg__bubble{padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.6;}
-.ai-msg--user .ai-msg__bubble{background:var(--accent,#2563eb);color:#fff;border-bottom-right-radius:4px;}
-.ai-msg--assistant .ai-msg__bubble{background:#f0f0f0;color:#333;border-bottom-left-radius:4px;}
-.ai-msg--loading .ai-msg__bubble{opacity:.7;font-style:italic;}
-</style>
-
-<script>
-// ============================================================
-// AI MODULE — Finance App
-// ============================================================
-const AI_MODELS = [
-  { id: 'anthropic/claude-3.5-haiku',      name: 'Claude 3.5 Haiku' },
-  { id: 'openai/gpt-4o-mini',               name: 'GPT-4o Mini' },
-  { id: 'google/gemini-flash-1.5-8b',       name: 'Gemini Flash 1.5 8B' },
-  { id: 'meta-llama/llama-3.1-8b-instruct', name: 'Llama 3.1 8B' },
-  { id: 'mistralai/mistral-7b-instruct',    name: 'Mistral 7B' }
-];
-
-let aiChatHistory = [];
-function getAIKey()   { return (typeof db!=='undefined' && db.get('ai_api_key')) || localStorage.getItem('ai_api_key') || ''; }
-function getAIModel() { return (typeof db!=='undefined' && db.get('ai_model')) || localStorage.getItem('ai_model') || ''; }
-function setAIData(k,v){ if(typeof db!=='undefined'){db.set(k,v);}else{localStorage.setItem(k,v);} }
-function delAIData(k){ if(typeof db!=='undefined'){db.del(k);}else{localStorage.removeItem(k);} }
-
-function getAISystemPrompt() {
-  let ctx = '';
-  try {
-    const txns = (typeof transactions !== 'undefined') ? transactions : [];
-    const now = new Date();
-    const thisMonth = txns.filter(t => {
-      const d = new Date(t.date);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    });
-    const income = thisMonth.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
-    const expense = thisMonth.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
-    ctx = `Bieżący miesiąc — przychody: ${income.toFixed(2)} PLN, wydatki: ${expense.toFixed(2)} PLN, saldo: ${(income-expense).toFixed(2)} PLN.\n`;
-    ctx += `Łączna liczba transakcji: ${txns.length}.\n`;
-    const goals2 = (typeof goals !== 'undefined') ? goals : [];
-    if (goals2.length) ctx += `Cele finansowe: ${goals2.map(g=>g.name).join(', ')}.\n`;
-  } catch(e) {}
-  return `Jesteś inteligentnym doradcą finansowym. Pomagasz analizować wydatki, optymalizować budżet i osiągać cele finansowe.
-${ctx}
-Odpowiadaj zawsze po polsku. Używaj konkretnych liczb jeśli je znasz. Bądź praktyczny i budujący.`;
-}
-
-async function callOpenRouter(userMessage, systemOverride) {
-  const key = getAIKey(), model = getAIModel();
-  if (!key || !model) throw new Error('Brak klucza API. Skonfiguruj w ustawieniach AI.');
-  const messages = [
-    { role: 'system', content: systemOverride || getAISystemPrompt() },
-    ...aiChatHistory.slice(-6),
-    { role: 'user', content: userMessage }
-  ];
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages, max_tokens: 900 })
-  });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  const data = await res.json();
-  return data.choices?.[0]?.message?.content || 'Brak odpowiedzi.';
-}
-
-function openAISettings() {
-  const m = document.getElementById('ai-settings-modal');
-  m.style.display = 'flex';
-  const key = getAIKey();
-  if (key) document.getElementById('ai-key-input').value = key;
-}
-function closeAISettings() { document.getElementById('ai-settings-modal').style.display = 'none'; }
-document.addEventListener('click', e => { if (e.target.id === 'ai-settings-modal') closeAISettings(); });
-
-async function testAndSaveAIKey() {
-  const key = document.getElementById('ai-key-input').value.trim();
-  if (!key) { alert('Wklej klucz API.'); return; }
-  const statusEl = document.getElementById('ai-model-status');
-  for (const m of AI_MODELS) {
-    statusEl.textContent = `⏳ Testuję ${m.name}...`;
-    try {
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: m.id, messages: [{ role: 'user', content: 'OK' }], max_tokens: 5 })
-      });
-      if (res.ok) {
-        setAIData('ai_api_key', key); setAIData('ai_model', m.id);
-        statusEl.innerHTML = `✅ Model: <strong>${m.name}</strong>`;
-        statusEl.style.color = '#2d7a2d';
-        updateAIStatusBar();
-        closeAISettings();
-        return;
-      }
-    } catch(e) {}
-  }
-  statusEl.textContent = '❌ Żaden model nie działa.';
-  statusEl.style.color = '#c0392b';
-}
-
-function clearAIKey() {
-  delAIData('ai_api_key'); delAIData('ai_model');
-  document.getElementById('ai-key-input').value = '';
-  updateAIStatusBar();
-}
-
-function updateAIStatusBar() {
-  const bar = document.getElementById('ai-status-bar');
-  if (!bar) return;
-  const key = getAIKey(), model = getAIModel();
-  const name = AI_MODELS.find(m => m.id === model)?.name || model;
-  bar.style.display = 'block';
-  if (key && model) {
-    bar.setAttribute('style', 'display:block;padding:10px 16px;border-radius:12px;margin-bottom:20px;font-size:13px;font-weight:600;background:linear-gradient(135deg,#e6f4e6,#d4edda);color:#2d7a2d;');
-    bar.innerHTML = `✅ AI aktywne — model: ${name} &nbsp;·&nbsp; <a href="#" onclick="openAISettings();return false;" style="color:#2d7a2d;">Zmień</a>`;
-  } else {
-    bar.setAttribute('style', 'display:block;padding:10px 16px;border-radius:12px;margin-bottom:20px;font-size:13px;font-weight:600;background:linear-gradient(135deg,#fff3cd,#ffeeba);color:#856404;');
-    bar.innerHTML = `⚠️ AI nie skonfigurowane &nbsp;·&nbsp; <a href="#" onclick="openAISettings();return false;" style="color:#856404;font-weight:700;">Dodaj klucz API →</a>`;
-  }
-}
-
-function addChatMessage(role, text, isLoading) {
-  const box = document.getElementById('ai-chat-box');
-  if (!box) return null;
-  const div = document.createElement('div');
-  div.className = `ai-msg ai-msg--${role}${isLoading ? ' ai-msg--loading' : ''}`;
-  div.innerHTML = `<div class="ai-msg__bubble">${text.replace(/\n/g,'<br>')}</div>`;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-  return div;
-}
-
-async function sendAIChat() {
-  const inp = document.getElementById('ai-user-input');
-  const msg = inp.value.trim();
-  if (!msg) return;
-  inp.value = '';
-  addChatMessage('user', msg);
-  aiChatHistory.push({ role: 'user', content: msg });
-  const loading = addChatMessage('assistant', '...', true);
-  try {
-    const reply = await callOpenRouter(msg);
-    loading?.remove();
-    addChatMessage('assistant', reply);
-    aiChatHistory.push({ role: 'assistant', content: reply });
-  } catch(e) {
-    loading?.remove();
-    addChatMessage('assistant', `❌ ${e.message}`);
-  }
-}
-
-async function aiQuickAction(type) {
-  let income = 0, expense = 0;
-  try {
-    const txns = (typeof transactions !== 'undefined') ? transactions : [];
-    const now = new Date();
-    const thisMonth = txns.filter(t => { const d=new Date(t.date); return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear(); });
-    income = thisMonth.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
-    expense = thisMonth.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
-  } catch(e) {}
-  const prompts = {
-    'spending-analysis': `Przeanalizuj moje wydatki w tym miesiącu: ${expense.toFixed(2)} PLN wydatków, ${income.toFixed(2)} PLN przychodów. Jakie wnioski możesz wyciągnąć i co powinienem zmienić?`,
-    'savings-tips':      `Mam dochód ${income.toFixed(2)} PLN i wydatki ${expense.toFixed(2)} PLN miesięcznie. Podaj 5 konkretnych porad jak zaoszczędzić więcej.`,
-    'budget-advice':     `Jak powinienem optymalnie podzielić budżet ${income.toFixed(2)} PLN miesięcznie? Użyj zasady 50/30/20 i dostosuj do polskich realiów.`,
-    'goals-advice':      `Jak najskuteczniej realizować cele finansowe mając ${(income-expense).toFixed(2)} PLN miesięcznej nadwyżki? Podaj strategię krok po kroku.`,
-    'cashflow':          `Przychody: ${income.toFixed(2)} PLN, Wydatki: ${expense.toFixed(2)} PLN. Jak wygląda mój przepływ gotówki i co to oznacza dla mojej sytuacji finansowej?`,
-    'forecast':          `Na podstawie miesięcznych przychodów ${income.toFixed(2)} PLN i wydatków ${expense.toFixed(2)} PLN zrób prognozę finansową na 6 i 12 miesięcy.`
-  };
-  switchView('ai');
-  const prompt = prompts[type] || 'Jak mogę poprawić swoją sytuację finansową?';
-  addChatMessage('user', prompt);
-  aiChatHistory.push({ role: 'user', content: prompt });
-  const loading = addChatMessage('assistant', '...', true);
-  try {
-    const reply = await callOpenRouter(prompt);
-    loading?.remove();
-    addChatMessage('assistant', reply);
-    aiChatHistory.push({ role: 'assistant', content: reply });
-  } catch(e) {
-    loading?.remove();
-    addChatMessage('assistant', `❌ ${e.message}`);
-  }
-}
-
-updateAIStatusBar();
-</script>
 
 <script>
 /* ===== MOBILE DRAWER ===== */

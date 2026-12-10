@@ -18,6 +18,7 @@ import {
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
 import { getSiteSettingsSnapshot } from "@/lib/supabase/store";
+import { STOREFRONT_BUNDLES_ENABLED } from "@/lib/storefront-offer";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -73,6 +74,9 @@ type BundleRow = {
 };
 
 export async function POST(request: Request, { params }: RouteProps) {
+  if (!STOREFRONT_BUNDLES_ENABLED) {
+    return NextResponse.json({ code: "bundle_retired", message: "Pakiety e-booków zostały wycofane ze sprzedaży. Zakupione materiały pozostają w Twojej bibliotece." }, { status: 410 });
+  }
   if (!PURCHASES_ENABLED) {
     return NextResponse.json(purchaseUnavailablePayload(), { status: 503 });
   }

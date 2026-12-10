@@ -1,5 +1,7 @@
+import { isCheckoutSettled } from "@/lib/checkout-amounts";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { handleProWebhook } from "@/lib/finance-pro/webhook";
 
 import { sendEmail } from "@/lib/email/client";
 import { renderPaymentFailedEmail } from "@/lib/email/templates";
@@ -27,7 +29,7 @@ export async function POST(request: Request) {
     );
     return NextResponse.json(
       {
-        message: `Brakuje konfiguracji webhooka Stripe: ${missingEnv.join(", ")}.`,
+        message: "Webhook płatności jest chwilowo niedostępny.",
       },
       { status: 500 },
     );
@@ -66,19 +68,22 @@ export async function POST(request: Request) {
         level: "warn",
         message: "stripe_webhook_signature_invalid",
         requestId,
-        error: error instanceof Error ? error.message : String(error),
+        error: error instanceof Error ? error.name : "SignatureVerificationError",
         durationMs: Date.now() - startedAt,
       }),
     );
     return NextResponse.json(
       {
-        message:
-          error instanceof Error
-            ? error.message
-            : "Nie udało się zweryfikować podpisu webhooka.",
+        message: "Nie udało się zweryfikować podpisu webhooka.",
       },
       { status: 400 },
     );
+  }
+
+  try {
+    if (await handleProWebhook(event)) return NextResponse.json({received:true,flow:"finance_pro"});
+  } catch {
+    return NextResponse.json({error:"Nie udało się zaktualizować abonamentu."},{status:500});
   }
 
   if (
@@ -88,8 +93,8 @@ export async function POST(request: Request) {
     const session = event.data.object as Stripe.Checkout.Session;
 
     // Delayed methods can emit checkout.session.completed before the money
-    // settles. Access is granted only after Stripe marks the Session paid.
-    if (session.payment_status !== "paid") {
+    // settles. Also accept a completed zero-total Session covered by a voucher.
+    if (!isCheckoutSettled(session)) {
       console.info(
         JSON.stringify({
           level: "info",

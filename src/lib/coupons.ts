@@ -156,12 +156,12 @@ export async function recordCouponRedemption(params: {
   if (!supabase) return null;
 
   try {
-    const { data, error } = await supabase.rpc("record_coupon_redemption", {
+    const { data, error } = await supabase.rpc("record_coupon_redemption_exact", {
       p_code: code,
       p_order_id: params.orderId,
       p_user_id: params.userId,
       p_session_id: params.stripeCheckoutSessionId,
-      p_discount_amount: Math.max(0, Math.round(params.discountAmount)),
+      p_discount_amount: Math.max(0, Math.round(params.discountAmount * 100) / 100),
     });
 
     if (error) {

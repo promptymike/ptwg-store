@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Clock, NotebookText, SearchCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Clock, NotebookText, Sparkles } from "lucide-react";
 
 import { BlogCover } from "@/components/blog/blog-cover";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -15,6 +15,7 @@ export const metadata: Metadata = buildCanonicalMetadata({
   description:
     "Poradniki i wskazówki o finansach, zdrowiu, macierzyństwie i produktywności. Praktyczne treści z naszych ebooków.",
   path: "/blog",
+  image: "/api/social/blog",
 });
 
 export default async function BlogIndexPage() {
@@ -25,37 +26,18 @@ export default async function BlogIndexPage() {
       <SectionHeading
         as="h1"
         badge="Blog"
-        title="Praktyczne odpowiedzi na codzienne problemy"
-        description="Poradniki o pieniądzach, czasie, ADHD, domu i rodzinnej organizacji. Bez lania wody: konkretne kroki, przykłady, checklisty i narzędzia, które możesz przetestować od razu."
+        title="Poradniki Templify"
+        description="O budżecie domowym, planowaniu dnia, ADHD i organizacji domu. Wybierz temat, który Cię interesuje."
       />
 
       {posts.length > 0 ? (
-        <section className="surface-panel relative overflow-hidden p-6 sm:p-8">
-          <div className="absolute -right-20 -top-20 size-64 rounded-full bg-primary/10 blur-3xl" />
-          <div className="relative grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
-            <div className="max-w-3xl">
-              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary/80">
-                <SearchCheck className="size-4" />
-                Biblioteka wiedzy Templify
-              </p>
-              <h2 className="mt-3 text-2xl text-foreground sm:text-3xl">
-                {posts.length} konkretnych poradników — jeden problem na raz
-              </h2>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-                Każdy wpis powstaje wokół realnego pytania i prowadzi od
-                problemu do możliwego następnego kroku. Wybierz temat, który
-                jest Ci potrzebny dzisiaj.
-              </p>
-            </div>
-            <Link
-              href="#najnowsze-poradniki"
-              className="inline-flex items-center gap-2 font-semibold text-primary"
-            >
-              Przejdź do poradników
-              <ArrowRight className="size-4" />
-            </Link>
-          </div>
-        </section>
+        <Link
+          href="#najnowsze-poradniki"
+          className="inline-flex items-center gap-2 font-semibold text-primary"
+        >
+          Przejdź do poradników
+          <ArrowRight className="size-4" />
+        </Link>
       ) : null}
 
       <nav aria-label="Tematy bloga" className="surface-panel p-5">

@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const source = await readFile(filePath, "utf8").catch(() => null);
   if (!source) return new NextResponse("Brakuje pliku planera.", { status: 404 });
 
-  const bridge = renderPlannerBridge(planner.slug, mode);
+  const bridge = renderPlannerBridge(planner.slug, mode, new URL(request.url).searchParams.get("sample") !== "0");
   const html = localizePlannerAssets(source).replace(/<head(\s[^>]*)?>/i, (match) => `${match}${bridge}`);
   return new NextResponse(html, {
     headers: {

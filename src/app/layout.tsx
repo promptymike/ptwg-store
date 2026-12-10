@@ -13,10 +13,10 @@ import { CookieConsentBanner } from "@/components/compliance/cookie-consent";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { PwaBootstrap } from "@/components/pwa/pwa-bootstrap";
 import { ThemeProvider, ThemeScript } from "@/components/theme/theme-provider";
-import { CursorGlow } from "@/components/ui/cursor-glow";
 import { CONSENT_COOKIE_KEY } from "@/lib/consent";
 import { DEFAULT_OG_IMAGE, SEO_SITE_URL } from "@/lib/seo";
 import "./globals.css";
+import "@/components/layout/storefront.css";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -32,16 +32,16 @@ const hanken = Hanken_Grotesk({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const META_PIXEL_ID = "2502237873575530";
+const META_PIXEL_ID = "1944238486270939";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SEO_SITE_URL),
   title: {
-    default: "Templify | Premium digital systems i template",
+    default: "Templify — planery online do codziennych spraw",
     template: "%s | Templify",
   },
   description:
-    "Templify to storefront z gotowymi systemami, template i produktami cyfrowymi do planowania, sprzedaży, finansów i produktywności.",
+    "Planery online do budżetu, organizacji dnia i pracy. Sprawdź bezpłatne demo i wybierz planer dla siebie.",
   openGraph: {
     type: "website",
     siteName: "Templify",
@@ -83,6 +83,7 @@ export default async function RootLayout({
               ad_personalization: 'denied',
               wait_for_update: 500
             });
+            window.gtag('set', 'url_passthrough', true);
             window.gtag('js', new Date());
           `}
         </Script>
@@ -97,7 +98,7 @@ export default async function RootLayout({
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
             fbq('consent', 'revoke');
-            fbq('set', 'autoConfig', false, '${META_PIXEL_ID}');
+            fbq('set', 'autoConfig', true, '${META_PIXEL_ID}');
             fbq('init', '${META_PIXEL_ID}');
             fbq('track', 'PageView');
           `}
@@ -110,7 +111,6 @@ export default async function RootLayout({
             <CartProvider>
               {children}
               <CookieConsentBanner initialHasConsent={initialHasConsent} />
-              <CursorGlow />
               <PwaBootstrap />
             </CartProvider>
             <PlausibleAnalytics />

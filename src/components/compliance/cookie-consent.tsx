@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   CONSENT_COOKIE_KEY,
@@ -100,6 +100,31 @@ export function CookieConsentBanner({
   const [isPreviewLightboxOpen, setIsPreviewLightboxOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isSettingsOpen) {
+      settingsRef.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+    }
+  }, [isSettingsOpen]);
+
+  useEffect(() => {
+    const banner = bannerRef.current;
+    const spacer = spacerRef.current;
+    if (!banner || !spacer) return;
+    // Keep the last links scrollable above the fixed consent panel, including
+    // when settings expand or the phone changes orientation.
+    const resize = () => {
+      spacer.style.height = `${Math.ceil(banner.getBoundingClientRect().height) + 28}px`;
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, [consent, dismissed, isPreviewLightboxOpen]);
 
   useEffect(() => {
     if (consent) {
@@ -132,11 +157,19 @@ export function CookieConsentBanner({
   // Compact consent card. On desktop it stays in the corner instead of
   // floating over the main purchase CTA.
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-0 px-3 sm:inset-x-auto sm:left-4 sm:bottom-4 sm:w-[min(440px,calc(100vw-2rem))] sm:px-0">
+    <>
+    <div ref={spacerRef} aria-hidden="true" />
+    <div ref={bannerRef} role="region" aria-label="Cookies i prywatność" className="pointer-events-none fixed inset-x-0 bottom-2 z-0 max-h-[calc(100dvh-16px)] overflow-y-auto overscroll-contain px-2 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[min(410px,calc(100vw-2rem))] sm:px-0" onKeyDown={(event) => {
+      if (event.key === "Escape" && isSettingsOpen) {
+        event.preventDefault();
+        setIsSettingsOpen(false);
+        settingsButtonRef.current?.focus();
+      }
+    }}>
       <div className="pointer-events-auto mx-auto max-w-5xl space-y-2 sm:mx-0 sm:max-w-none">
         {isSettingsOpen ? (
-          <div className="rounded-[1.5rem] border border-border/80 bg-card/95 p-4 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.4)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <div className="grid gap-3 md:grid-cols-2">
+          <div ref={settingsRef} id="cookie-category-settings" className="rounded-lg border border-border bg-card p-3 shadow-md">
+            <div className="grid gap-2">
               {[
                 {
                   key: "necessary" as ConsentCategory,
@@ -194,15 +227,15 @@ export function CookieConsentBanner({
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-3 rounded-[1.65rem] border border-border/80 bg-card/95 px-4 py-3 shadow-[0_18px_60px_-30px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:gap-3 sm:py-3">
-          <p className="min-w-0 flex-1 text-sm leading-5 text-foreground">
-            <span className="font-semibold">Cookies i prywatność.</span>{" "}
-            <span className="text-muted-foreground">
-              Używamy niezbędnych cookies do działania sklepu. Wybierz, co dodatkowo.
-            </span>
+        <div className="rounded-lg border border-border bg-card px-3 pt-2.5 pb-2 text-foreground shadow-md">
+          <p className="text-[13px] leading-[18px]">
+            Niezbędne cookies obsługują sklep. Analityczne i reklamowe włączymy za Twoją zgodą.
           </p>
-          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
+          <div className="mt-1.5 grid grid-cols-[auto_1fr_1.35fr] items-stretch gap-1.5 text-xs leading-4 font-semibold">
             <button
+              ref={settingsButtonRef}
+              aria-controls={isSettingsOpen ? "cookie-category-settings" : undefined}
+              aria-expanded={isSettingsOpen}
               type="button"
               onClick={() => {
                 if (isSettingsOpen) {
@@ -213,7 +246,7 @@ export function CookieConsentBanner({
                 }
                 setIsSettingsOpen(true);
               }}
-              className="inline-flex h-9 shrink-0 items-center rounded-full px-3 text-xs font-semibold text-muted-foreground transition hover:bg-secondary/60 hover:text-foreground"
+              className="min-h-11 rounded px-1.5 underline decoration-current/50 underline-offset-4 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-1"
             >
               {isSettingsOpen ? "Zapisz wybór" : "Ustawienia"}
             </button>
@@ -224,7 +257,7 @@ export function CookieConsentBanner({
                   buildConsentState({ analytics: false, marketing: false }),
                 )
               }
-              className="inline-flex h-9 shrink-0 items-center rounded-full border border-border/70 bg-background/70 px-4 text-xs font-semibold text-foreground transition hover:border-primary/30"
+              className="min-h-11 rounded border border-border px-1.5 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-1"
             >
               Odrzucam
             </button>
@@ -235,7 +268,7 @@ export function CookieConsentBanner({
                   buildConsentState({ analytics: true, marketing: true }),
                 )
               }
-              className="inline-flex h-9 shrink-0 items-center rounded-full border border-primary/40 bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-[0_12px_30px_-18px_rgba(226,188,114,0.7)] transition hover:bg-primary/90"
+              className="min-h-11 rounded border border-border px-1.5 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-1"
             >
               Akceptuję wszystkie
             </button>
@@ -243,5 +276,6 @@ export function CookieConsentBanner({
         </div>
       </div>
     </div>
+    </>
   );
 }

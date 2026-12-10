@@ -512,6 +512,9 @@ export function PolitykaPrywatnosciContent({ identity }: { identity: LegalIdenti
           jednak nie stanowi to głównego miejsca przechowywania treści Planerów.
         </p>
 
+        <h3>Finanse Pro — informacja dla użytkowników nowej usługi</h3>
+        <p>Finanse Pro zapisuje budżet i do 20 poprzednich wersji na koncie w Supabase. Przetwarzamy te dane w celu wykonania umowy. Status abonamentu i płatności obsługuje Stripe. Po wygaśnięciu abonamentu budżet pozostaje dostępny do odczytu i pobrania do czasu usunięcia danych lub konta zgodnie z zasadami tej Polityki.</p>
+        <p>Rozmowa AI jest opcjonalna. Po jej włączeniu przesyłamy podsumowania kwot, kategorie wydatków, nazwy i kwoty celów oraz treść rozmowy do modelu OpenAI, za pośrednictwem OpenRouter lub bezpośrednio do OpenAI. Nie przesyłamy całej listy transakcji ani danych logowania do banku. Treść pytania może zawierać dane, które samodzielnie wpiszesz. Wyłączenie AI zatrzymuje wysyłanie kolejnych pytań. Licznik wykorzystania przechowujemy przy koncie; rozmowy nie zapisujemy w historii budżetu. Przetwarzanie przez dostawców może odbywać się poza EOG na zasadach opisanych w części dotyczącej odbiorców i transferów danych.</p>
         <h3>Pliki cookies</h3>
         <p>
           Szczegółowe informacje dotyczące plików cookies i podobnych technologii, w tym niezbędnych

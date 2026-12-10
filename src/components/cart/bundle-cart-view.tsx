@@ -19,6 +19,7 @@ import { getProductHref } from "@/data/interactive-planners";
 import { readAffiliateRef } from "@/lib/affiliate";
 import { readAttribution } from "@/lib/attribution";
 import { formatCurrency } from "@/lib/format";
+import { getBundleOffer } from "@/lib/bundle-offer";
 import {
   PURCHASES_ENABLED,
   PURCHASES_UNAVAILABLE_MESSAGE,
@@ -40,7 +41,7 @@ export function BundleCartView({ bundle }: BundleCartViewProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { track } = useAnalytics();
-  const saving = Math.max(bundle.compareAtPrice - bundle.price, 0);
+  const { description, standaloneTotal, saving } = getBundleOffer(bundle);
 
   async function handleCheckout() {
     track("begin_checkout", {
@@ -111,14 +112,14 @@ export function BundleCartView({ bundle }: BundleCartViewProps) {
                   {bundle.name}
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  {bundle.description}
+                  {description}
                 </p>
               </div>
             </div>
             <div className="shrink-0 text-left sm:text-right">
-              {saving > 0 ? (
-                <p className="text-sm text-muted-foreground line-through">
-                  {formatCurrency(bundle.compareAtPrice)}
+              {standaloneTotal !== null ? (
+                <p className="text-sm text-muted-foreground">
+                  Osobno {formatCurrency(standaloneTotal)}
                 </p>
               ) : null}
               <p className="text-3xl font-semibold text-foreground">

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
-import { writeAffiliateRef } from "@/lib/affiliate";
+import { clearAffiliateRef, writeAffiliateRef } from "@/lib/affiliate";
 import {
   CONSENT_UPDATED_EVENT,
   hasAnalyticsConsent,
@@ -15,11 +16,15 @@ import {
  * the affiliate verify the link they shared.
  */
 export function AffiliateCapture() {
+  const pathname = usePathname();
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     function capture() {
-      if (!hasAnalyticsConsent()) return;
+      if (!hasAnalyticsConsent()) {
+        clearAffiliateRef();
+        return;
+      }
       const params = new URLSearchParams(window.location.search);
       const code = params.get("ref");
       if (code) writeAffiliateRef(code);
@@ -28,6 +33,6 @@ export function AffiliateCapture() {
     capture();
     window.addEventListener(CONSENT_UPDATED_EVENT, capture);
     return () => window.removeEventListener(CONSENT_UPDATED_EVENT, capture);
-  }, []);
+  }, [pathname]);
   return null;
 }

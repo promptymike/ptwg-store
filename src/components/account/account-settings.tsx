@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, KeyRound, Loader2, Mail, Trash2, UserRound } from "lucide-react";
+import { ChevronDown, Download, KeyRound, Loader2, Mail, ShieldCheck, Trash2, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,21 +65,21 @@ export function AccountSettings({
   }
 
   return (
-    <section id="ustawienia" className="surface-panel space-y-6 p-6 sm:p-8">
-      <div className="space-y-2">
-        <span className="eyebrow">Samoobsługa konta</span>
-        <h2 className="text-3xl text-foreground">Profil, bezpieczeństwo i prywatność</h2>
-        <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
-          Zmieniaj dane bez pisania do obsługi, pobierz kopię informacji albo wycofaj zgodę marketingową.
-        </p>
-      </div>
+    <section id="ustawienia" className="rounded-xl border border-border bg-background">
+      <details className="group/account" open={deletionPending || undefined}>
+        <summary className="flex cursor-pointer list-none items-center gap-4 p-5 sm:p-6 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-4">
+          <ShieldCheck className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          <div className="min-w-0 flex-1"><h2 className="text-xl font-medium text-foreground">Ustawienia konta</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Profil, e-mail, hasło i prywatność</p></div>
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open/account:rotate-180" aria-hidden />
+        </summary>
+      <div id="ustawienia-konta" className="space-y-6 border-t border-border p-5 sm:p-6">
 
       {feedback ? (
         <div
           role={feedback.tone === "error" ? "alert" : "status"}
           className={
             feedback.tone === "success"
-              ? "rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-100"
+              ? "rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-900 dark:text-emerald-100"
               : "rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-foreground"
           }
         >
@@ -265,6 +265,8 @@ export function AccountSettings({
           )}
         </div>
       </div>
+      </div>
+      </details>
     </section>
   );
 }

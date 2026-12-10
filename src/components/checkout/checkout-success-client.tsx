@@ -37,6 +37,7 @@ function getServerMarketingConsent() {
 }
 
 type CheckoutSuccessClientProps = {
+  awaitingActivation?: boolean;
   orderId: string;
   orderNumber: string;
   amount: string;
@@ -52,6 +53,7 @@ type CheckoutSuccessClientProps = {
 };
 
 export function CheckoutSuccessClient({
+  awaitingActivation = false,
   orderId,
   orderNumber,
   amount,
@@ -61,7 +63,7 @@ export function CheckoutSuccessClient({
   items,
 }: CheckoutSuccessClientProps) {
   const { clearCart } = useCart();
-  const { track } = useAnalytics();
+  const { analyticsEnabled, track } = useAnalytics();
   const marketingEnabled = useSyncExternalStore(
     subscribeToMarketingConsent,
     hasMarketingConsent,
@@ -85,7 +87,7 @@ export function CheckoutSuccessClient({
   }, [clearCart]);
 
   useEffect(() => {
-    if (trackedPurchaseRef.current) {
+    if (!analyticsEnabled || trackedPurchaseRef.current) {
       return;
     }
 
@@ -101,7 +103,6 @@ export function CheckoutSuccessClient({
           trackedPurchaseRef.current = true;
           return;
         }
-        window.sessionStorage.setItem(storageKey, new Date().toISOString());
       } catch {
         // sessionStorage may be blocked (private mode / ITP). Fall through
         // and accept a possible duplicate over a hard skip of the event.
@@ -126,8 +127,16 @@ export function CheckoutSuccessClient({
       })),
     });
 
+    // Mark only after consent allowed the event to be queued. A visitor who
+    // grants analytics consent on this page must still be able to record it.
+    try {
+      window.sessionStorage.setItem(storageKey, new Date().toISOString());
+    } catch {
+      // The in-memory ref still prevents duplicates for this page mount.
+    }
+
     trackedPurchaseRef.current = true;
-  }, [amount, itemCount, items, orderId, orderTotal, track]);
+  }, [analyticsEnabled, amount, itemCount, items, orderId, orderTotal, track]);
 
   useEffect(() => {
     if (!marketingEnabled || trackedMetaPurchaseRef.current) {
@@ -189,18 +198,16 @@ export function CheckoutSuccessClient({
   }, [items, marketingEnabled, orderId, orderTotal]);
 
   useEffect(() => {
-    if (!marketingEnabled || trackedGoogleAdsPurchaseRef.current) {
+    if (trackedGoogleAdsPurchaseRef.current) {
       return;
     }
 
-    // Let the consent-aware Google tag effect queue its consent update and
-    // destination config first. The conversion then follows the base tag in
-    // the same dataLayer, even while gtag.js is still downloading.
+    // Google Ads has built-in Consent Mode checks. Always queue the purchase:
+    // with consent it is a regular conversion, while denied consent produces
+    // a cookieless conversion ping used for privacy-safe modelling. Adding an
+    // extra application-level consent gate here would turn Advanced Consent
+    // Mode into Basic Consent Mode and hide real orders from campaign learning.
     const timer = window.setTimeout(() => {
-      if (!hasMarketingConsent()) {
-        return;
-      }
-
       const gtag = (window as MarketingWindow).gtag;
       if (!gtag) {
         return;
@@ -233,7 +240,7 @@ export function CheckoutSuccessClient({
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [marketingEnabled, orderId, orderTotal]);
+  }, [orderId, orderTotal]);
 
   return (
     <section className="surface-panel space-y-6 p-6 sm:p-8">
@@ -242,9 +249,7 @@ export function CheckoutSuccessClient({
         <div>
           <h1 className="text-4xl text-foreground sm:text-5xl">Dziękujemy za zakup</h1>
           <p className="mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Wszystko się udało. Twoje pliki są już w bibliotece i możesz z nich korzystać
-            natychmiast. Potwierdzenie zakupu znajdziesz też w swoim Koncie; wysyłamy je również
-            e-mailem.
+            {awaitingActivation ? "Zakup jest zapisany. Otwórz e-mail z linkiem aktywacyjnym, żeby przejść do swojej biblioteki." : "Kupione produkty czekają w Twojej bibliotece. Potwierdzenie wysyłamy również e-mailem."}
           </p>
         </div>
       </div>
@@ -284,22 +289,22 @@ export function CheckoutSuccessClient({
         <ul className="space-y-2 text-sm text-muted-foreground">
           <li className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 size-4 text-primary" />
-            Otwórz bibliotekę i pobierz pliki na swoje urządzenie.
+            {awaitingActivation ? "Potwierdź adres e-mail i otwórz bibliotekę." : "Otwórz bibliotekę i wybierz kupiony produkt."}
           </li>
           <li className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 size-4 text-primary" />
-            Otwórz produkt w bibliotece albo pobierz PDF do czytania offline.
+            Planer otworzysz na swoim koncie; dostępne e-booki możesz pobrać jako pliki.
           </li>
           <li className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 size-4 text-primary" />
-            Dostęp do plików pozostaje bezterminowy — wrócisz do nich kiedy chcesz.
+            Do swoich zakupów wrócisz przez bibliotekę.
           </li>
         </ul>
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Button size="lg" render={<Link href="/biblioteka" />}>
-          Otwórz moją bibliotekę
+        <Button size="lg" render={<Link href={awaitingActivation ? "/logowanie?next=/biblioteka" : "/biblioteka"} />}>
+          {awaitingActivation ? "Zaloguj się do biblioteki" : "Otwórz moją bibliotekę"}
         </Button>
         <Button size="lg" variant="outline" render={<Link href={`/konto/zamowienia/${orderId}`} />}>
           Zobacz szczegóły zamówienia

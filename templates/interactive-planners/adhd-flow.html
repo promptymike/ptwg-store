@@ -367,7 +367,7 @@
     <div id="dashboard-view" class="view active">
         <div class="welcome-banner">
             <div class="welcome-title" id="welcome-title">Dzień dobry! 👋</div>
-            <div class="welcome-sub">Twój mózg ADHD to supermoc. Dziś też dasz radę — krok po kroku.</div>
+            <div class="welcome-sub">Wybierz jedną rzecz na teraz. Pozostałe możesz zapisać na później.</div>
             <div class="affirmation" id="affirmation-text"></div>
         </div>
         <div class="grid-4" style="margin-bottom:20px;" id="dashboard-kpis"></div>
@@ -1098,7 +1098,8 @@ function toggleTask(id) {
     const t = tasks.find(t => t.id===id);
     if(!t) return;
     t.done = !t.done;
-    if(t.done) { addPoints(10,'Ukończone zadanie: '+t.name); showToast('Świetnie! +10 punktów! 🎉','success'); }
+    t.completedAt = t.done ? today() : null;
+    if(t.done && !t.pointsAwarded) { t.pointsAwarded=true; addPoints(10,'Ukończone zadanie: '+t.name); showToast('Świetnie! +10 punktów! 🎉','success'); }
     db.set('tasks', tasks);
     renderTasks();
     renderDashboard();
@@ -1866,7 +1867,7 @@ function renderDashboard() {
     if(titleEl) titleEl.textContent=`${greeting}! 👋`;
     const affEl=document.getElementById('affirmation-text');
     if(affEl) affEl.textContent=AFFIRMATIONS[new Date().getDate()%AFFIRMATIONS.length];
-    const doneTasks=tasks.filter(t=>t.done&&t.createdAt?.slice(0,10)===today()).length;
+    const doneTasks=tasks.filter(t=>t.done&&t.completedAt===today()).length;
     const pomToday=pomSessions.filter(s=>s.date===today()).length;
     const habDone=habits.filter(h=>habitLogs[h.id]?.[today()]).length;
     const lastMood=moods.find(m=>m.date===today());
@@ -1879,7 +1880,7 @@ function renderDashboard() {
     const topTasksEl=document.getElementById('dashboard-top-tasks');
     if(topTasksEl) {
         const top=tasks.filter(t=>!t.done).sort((a,b)=>({high:0,med:1,low:2}[a.priority])-({high:0,med:1,low:2}[b.priority])).slice(0,3);
-        if(!top.length) { topTasksEl.innerHTML=`<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">🎉 Wszystkie zadania ukończone!</div>`; }
+        if(!top.length) { topTasksEl.innerHTML=`<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">${tasks.length ? "Wszystkie zapisane zadania ukończone." : "Nie masz jeszcze zadań. Dodaj pierwszą rzecz do zrobienia."}</div>`; }
         else topTasksEl.innerHTML=top.map(t=>`<div class="task-item" style="margin-bottom:6px;">
             <div class="priority-dot ${t.priority==='high'?'p-high':t.priority==='med'?'p-med':'p-low'}"></div>
             <div class="task-check ${t.done?'checked':''}" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</div>
@@ -2043,6 +2044,10 @@ function updateAIStatusBar() {
     }
 }
 
+function templifyEscapeText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
 function addChatMessage(role, text, isLoading) {
     const el = document.getElementById('ai-chat-messages');
     if (!el) return;
@@ -2050,7 +2055,7 @@ function addChatMessage(role, text, isLoading) {
     const div = document.createElement('div');
     div.id = id;
     div.style.cssText = `background:${role==='user'?'var(--accent-sky-light)':'var(--accent-lavender-light)'};border-radius:var(--radius-md);padding:12px 16px;font-size:13px;line-height:1.6;max-width:85%;align-self:${role==='user'?'flex-end':'flex-start'};`;
-    div.innerHTML = `<strong>${role==='user'?'👤 Ty':'🤖 Asystent'}:</strong><br>${isLoading?'<span id="ai-loading-dots">⏳ Myślę...</span>':text.replace(/\n/g,'<br>')}`;
+    div.innerHTML = `<strong>${role==='user'?'👤 Ty':'🤖 Asystent'}:</strong><br>${isLoading?'<span id="ai-loading-dots">⏳ Myślę...</span>':templifyEscapeText(text).replace(/\n/g,'<br>')}`;
     el.appendChild(div);
     el.scrollTop = el.scrollHeight;
     return id;
@@ -2068,10 +2073,10 @@ async function sendAIChat() {
     try {
         const reply = await callOpenRouter(msg);
         const el = document.getElementById(loadId);
-        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>${reply.replace(/\n/g,'<br>')}`;
+        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>${templifyEscapeText(reply).replace(/\n/g,'<br>')}`;
     } catch(e) {
         const el = document.getElementById(loadId);
-        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>❌ Błąd: ${e.message}`;
+        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>❌ Błąd: ${templifyEscapeText(e.message)}`;
     }
     btn.disabled = false;
     document.getElementById('ai-chat-input').focus();
@@ -2095,10 +2100,10 @@ async function aiQuickAction(type) {
     try {
         const reply = await callOpenRouter(msg);
         const el = document.getElementById(loadId);
-        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>${reply.replace(/\n/g,'<br>')}`;
+        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>${templifyEscapeText(reply).replace(/\n/g,'<br>')}`;
     } catch(e) {
         const el = document.getElementById(loadId);
-        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>❌ Błąd: ${e.message}`;
+        if (el) el.innerHTML = `<strong>🤖 Asystent:</strong><br>❌ Błąd: ${templifyEscapeText(e.message)}`;
     }
     btn.disabled = false;
 }

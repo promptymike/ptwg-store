@@ -3182,7 +3182,7 @@ class Modal {
     this.buttons.forEach(btn => {
       const el = modal.querySelector(`[data-action="${btn.action}"]`);
       if (el) el.addEventListener('click', () => {
-        if (btn.handler) btn.handler();
+        if (btn.handler && btn.handler() === false) return;
         this.close();
       });
     });
@@ -3325,8 +3325,8 @@ class EmployeeCard {
         <div class="employee-card-header">
           <div class="employee-avatar">${Avatar.render(employee.avatar, 'lg')}</div>
           <div class="employee-name">
-            <strong>${employee.name}</strong>
-            <span class="employee-role">${employee.role}</span>
+            <strong>${grafText(employee.name)}</strong>
+            <span class="employee-role">${grafText(employee.role)}</span>
             <span class="employee-position">${employee.position}</span>
           </div>
         </div>
@@ -3334,7 +3334,7 @@ class EmployeeCard {
         <div class="employee-meta">
           <div class="meta-item">
             <span class="meta-icon">🏢</span>
-            <span>${employee.dept}</span>
+            <span>${grafText(employee.dept)}</span>
           </div>
           <div class="meta-item">
             <span class="meta-icon">📄</span>
@@ -3353,15 +3353,15 @@ class EmployeeCard {
         </div>
         <div class="employee-card-divider"></div>
         <div class="employee-contact">
-          <small>📞 ${employee.phone}</small>
-          <small>✉ ${employee.email}</small>
+          <small>📞 ${grafText(employee.phone)}</small>
+          <small>✉ ${grafText(employee.email)}</small>
         </div>
         <div class="employee-card-divider"></div>
         <div class="employee-status">
           <span>${statusLabel}</span>
         </div>
         <div class="employee-actions">
-          <button class="btn btn-sm btn-secondary" data-action="edit">Edytuj</button>
+          <button class="btn btn-sm btn-secondary" data-action="edit" onclick="openAddEmployee(${employee.id})">Edytuj</button>
           <button class="btn btn-sm btn-secondary" data-action="schedule">Grafik</button>
           <button class="btn btn-sm btn-secondary" data-action="leaves">Urlopy</button>
         </div>
@@ -3403,7 +3403,7 @@ class LeaveRequestCard {
           <div class="leave-actions">${actionButtons}</div>
         </div>
         <div class="leave-body">
-          <strong>${employee.name} — ${leave.type}</strong>
+          <strong>${grafText(employee.name)} — ${leave.type}</strong>
           <div class="leave-dates">📅 ${from} → ${to} (${duration})</div>
           ${leave.comment ? `<div class="leave-comment">Komentarz: "${leave.comment}"</div>` : ''}
           <small class="leave-requested">Złożono: ${dayjs(leave.requestedAt).format('DD.MM.YYYY')}</small>
@@ -3417,7 +3417,7 @@ class LeaveRequestCard {
 class ShiftPill {
   static render(employee, shiftStart, shiftEnd) {
     return `
-      <div class="shift-pill" title="${employee.name}" draggable="true">
+      <div class="shift-pill" title="${grafText(employee.name)}" draggable="true">
         <span class="pill-initials">${employee.avatar}</span>
         <span class="pill-hours">${shiftStart}–${shiftEnd}</span>
       </div>
@@ -3426,7 +3426,7 @@ class ShiftPill {
   
   static renderCompact(employee) {
     return `
-      <div class="shift-pill-compact" title="${employee.name}" draggable="true">
+      <div class="shift-pill-compact" title="${grafText(employee.name)}" draggable="true">
         ${employee.avatar}
       </div>
     `;
@@ -3545,7 +3545,7 @@ function renderDashboard() {
     {
       id: 1,
       icon: 'check-circle',
-      text: 'Grafik jest zgodny z zasadami Kodeksu Pracy. Możesz wygenerować nowy grafik AI.',
+      text: 'Brak wykrytych konfliktów według ustawionych reguł. Sprawdź zakres dat i obsadę.',
       action: 'Generuj',
       handler: 'openAutoScheduler()'
     },
@@ -3559,7 +3559,7 @@ function renderDashboard() {
     {
       id: 3,
       icon: 'shield-check',
-      text: 'Skan Kodeksu Pracy: 100% zgodne z ustawieniami labor rules.',
+      text: 'Sprawdzamy skonfigurowane reguły. Wynik nie obejmuje wszystkich zasad i wyjątków prawa pracy.',
       action: 'Przejdź',
       handler: "router.navigate('/settings')"
     }
@@ -3600,7 +3600,7 @@ function renderDashboard() {
               <p>Gotowy do pobrania</p>
             </div>
             <div class="status-card">
-              <strong>Tryb AI Scheduler</strong>
+              <strong>Układanie grafiku</strong>
               <p>${settings.aiScheduler.enabled ? 'Włączony' : 'Wyłączony'}</p>
             </div>
             <div class="status-card">
@@ -3700,7 +3700,7 @@ function renderDashboard() {
           <svg data-lucide="download"></svg> Eksport CSV
         </button>
         <button class="btn btn-violet btn-lg" onclick="openAutoScheduler()">
-          <svg data-lucide="sparkles"></svg> Generuj grafik AI
+          <svg data-lucide="sparkles"></svg> Ułóż propozycję grafiku
         </button>
       </div>
     </div>
@@ -4392,10 +4392,10 @@ function checkCompliance(scheduleShifts = getScheduleShifts()) {
 
     const totalHours = empShifts.length * 8;
     if (employee.contract === 'UoP' && totalHours > settings.laborRules.maxWeeklyHours) {
-      violations.push(`⚠ Naruszenie Kodeksu Pracy: ${employee.name} ma ${totalHours}h > ${settings.laborRules.maxWeeklyHours}h limit tygodniowy (UoP)`);
+      violations.push(`⚠ Naruszenie Kodeksu Pracy: ${grafText(employee.name)} ma ${totalHours}h > ${settings.laborRules.maxWeeklyHours}h limit tygodniowy (UoP)`);
     }
     if (employee.contract === 'UoP' && totalHours > settings.laborRules.maxWeeklyWithOT) {
-      violations.push(`⚠ Naruszenie Kodeksu Pracy: ${employee.name} ma ${totalHours}h > ${settings.laborRules.maxWeeklyWithOT}h limit z nadgodzinami (UoP)`);
+      violations.push(`⚠ Naruszenie Kodeksu Pracy: ${grafText(employee.name)} ma ${totalHours}h > ${settings.laborRules.maxWeeklyWithOT}h limit z nadgodzinami (UoP)`);
     }
 
     empShifts.sort((a, b) => getShiftStart(a).valueOf() - getShiftStart(b).valueOf());
@@ -4408,17 +4408,17 @@ function checkCompliance(scheduleShifts = getScheduleShifts()) {
       const currType = shiftTypes.find(st => st.id === current.shiftType);
 
       if (restHours < settings.laborRules.minDailyRest) {
-        violations.push(`⚠ ${employee.name} ma tylko ${restHours.toFixed(1)}h odpoczynku między zmianami ${prevType.label} (${previous.date}) i ${currType.label} (${current.date})`);
+        violations.push(`⚠ ${grafText(employee.name)} ma tylko ${restHours.toFixed(1)}h odpoczynku między zmianami ${prevType.label} (${previous.date}) i ${currType.label} (${current.date})`);
       }
       if (previous.shiftType === 'night' && current.shiftType === 'night') {
-        violations.push(`⚠ ${employee.name} ma dwie kolejne zmiany nocne (${previous.date} i ${current.date})`);
+        violations.push(`⚠ ${grafText(employee.name)} ma dwie kolejne zmiany nocne (${previous.date} i ${current.date})`);
       }
     }
 
     empShifts.forEach(shift => {
       const shiftDay = dayjs(shift.date).day();
       if (!settings.laborRules.sundayWorkAllowed && shiftDay === 0) {
-        violations.push(`⚠ ${employee.name} ma zmianę w niedzielę ${shift.date} mimo wyłączonej pracy niedzielnej`);
+        violations.push(`⚠ ${grafText(employee.name)} ma zmianę w niedzielę ${shift.date} mimo wyłączonej pracy niedzielnej`);
       }
     });
   });
@@ -4516,8 +4516,8 @@ function runAutoScheduler() {
   setTimeout(() => Toast.info('Wybieram najlepszą obsadę na każdy dzień...'), 2000);
   setTimeout(() => {
     const scheduleResult = generateAutoSchedule(fromDate, toDate, department, minCoverage, priorityValue);
-    const violations = checkCompliance();
-    const summaryMessage = scheduleResult.assignedShiftCount > 0 ? `AI ułożył grafik dla ${scheduleResult.assignedShiftCount} zmian` : 'Nie udało się wygenerować żadnej zmiany dla wybranego zakresu.';
+    const violations = ['Po zastosowaniu sprawdź reguły dla wybranego zakresu. Podgląd nie zmienił jeszcze grafiku.'];
+    const summaryMessage = scheduleResult.assignedShiftCount > 0 ? `Ułożono propozycję dla ${scheduleResult.assignedShiftCount} zmian` : 'Nie udało się wygenerować żadnej zmiany dla wybranego zakresu.';
     const costEstimate = scheduleResult.assignedShiftCount * 8 * 75;
 
     const modal = new Modal(
@@ -4539,7 +4539,7 @@ function runAutoScheduler() {
       [
         { label: 'Anuluj', type: 'secondary', action: 'reject' },
         { label: 'Edytuj', type: 'secondary', action: 'edit' },
-        { label: 'Zastosuj grafik ✅', type: 'primary', action: 'apply', handler: () => { renderSchedule(); initIcons(); Toast.success('Grafik zastosowany!'); } }
+        { label: 'Zastosuj grafik', type: 'primary', action: 'apply', handler: () => { applyScheduleDraft(scheduleResult.shifts,fromDate,toDate,department); saveGrafData();renderSchedule(); initIcons(); Toast.success('Grafik zastosowany.'); } }
       ]
     );
     modal.show();
@@ -4547,6 +4547,14 @@ function runAutoScheduler() {
   }, 2800);
 }
 
+function applyScheduleDraft(draft,fromDate,toDate,department) {
+  const kept=shifts.map(s=>s.date<fromDate||s.date>toDate?s:{...s,employees:department==='Wszyscy'?[]:s.employees.filter(id=>getEmployee(id)?.dept!==department)}).filter(s=>s.employees.length);
+  for(const next of draft){
+    const existing=kept.find(s=>s.date===next.date&&s.shiftType===next.shiftType);
+    if(existing)existing.employees=[...new Set([...existing.employees,...next.employees])];else kept.push(next);
+  }
+  shifts.splice(0,shifts.length,...kept);
+}
 function generateAutoSchedule(fromDate, toDate, department, minCoverage, priority) {
   const start = dayjs(fromDate);
   const end = dayjs(toDate);
@@ -4595,21 +4603,39 @@ function generateAutoSchedule(fromDate, toDate, department, minCoverage, priorit
     });
   });
 
-  shifts.length = 0;
-  shifts.push(...resultShifts);
 
   return {
+    shifts: resultShifts,
     assignedShiftCount: resultShifts.length,
     hoursByEmployee
   };
 }
 
-function addEmployeeToShift(date, shiftType) {
-  Toast.info(`Dodaj pracownika do ${shiftType} na dzień ${date}`);
-}
+function addEmployeeToShift(date, shiftType) { addShift(date, shiftType); }
 
-function addShift() {
-  Toast.info('Otwieranie dialog dodawania zmianę');
+function grafText(value) { return String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function saveGrafData(){
+  localStorage.setItem('templify_graf_data_v1', JSON.stringify({employees,shifts,settings,shiftTypes}));
+}
+function addShift(date=dayjs().format('YYYY-MM-DD'), type='morning') {
+  const existing=shifts.find(s=>s.date===date && s.shiftType===type);
+  const modal=new Modal(existing?'Zmień obsadę':'Dodaj zmianę', `
+    <label>Data<input id="graf-date" type="date" class="form-control" value="${grafText(date)}"></label>
+    <label>Zmiana<select id="graf-type" class="form-control">${shiftTypes.map(t=>`<option value="${grafText(t.id)}" ${t.id===type?'selected':''}>${grafText(t.label)} · ${grafText(t.start)}–${grafText(t.end)}</option>`).join('')}</select></label>
+    <p>Wybierz pracowników:</p><div style="display:grid;gap:10px;max-height:260px;overflow:auto">${employees.filter(e=>e.status==='active').map(e=>`<label><input type="checkbox" name="graf-employee" value="${e.id}" ${existing?.employees.includes(e.id)?'checked':''}> ${grafText(e.name)}</label>`).join('')}</div>`,[
+    {label:'Anuluj',action:'cancel'},
+    ...(existing?[{label:'Usuń zmianę',action:'remove',handler:()=>{shifts.splice(shifts.indexOf(existing),1);saveGrafData();renderSchedule();}}]:[]),
+    {label:'Zapisz zmianę',type:'primary',action:'save',handler:()=>{
+      const chosenDate=document.getElementById('graf-date').value;
+      const chosenType=document.getElementById('graf-type').value;
+      const selected=[...document.querySelectorAll('[name="graf-employee"]:checked')].map(e=>Number(e.value));
+      if(!dayjs(chosenDate,'YYYY-MM-DD',true).isValid() || !selected.length){Toast.error('Wybierz datę i przynajmniej jednego pracownika.');return false;}
+      const collision=shifts.find(s=>s!==existing && s.date===chosenDate && s.shiftType===chosenType);
+      if(collision){Toast.error('Ta zmiana już istnieje. Otwórz ją i zmień obsadę.');return false;}
+      const next={id:existing?.id??Math.max(0,...shifts.map(s=>s.id))+1,date:chosenDate,shiftType:chosenType,employees:selected};
+      if(existing)shifts.splice(shifts.indexOf(existing),1,next);else shifts.push(next);
+      saveGrafData();renderSchedule();Toast.success('Zapisano zmianę.');
+    }}]);modal.show();
 }
 
 function exportSchedule() {
@@ -4700,8 +4726,21 @@ function filterEmployees() {
   initIcons();
 }
 
-function openAddEmployee() {
-  Toast.info('Otwieranie formularz dodawania pracownika');
+function openAddEmployee(id) {
+  const old=employees.find(e=>e.id===id);
+  new Modal(old?'Edytuj pracownika':'Dodaj pracownika',`
+    <label>Imię i nazwisko<input id="graf-name" class="form-control" maxlength="100" value="${grafText(old?.name)}"></label>
+    <label>Stanowisko<input id="graf-role" class="form-control" maxlength="80" value="${grafText(old?.role)}"></label>
+    <label>Dział<input id="graf-dept" class="form-control" maxlength="80" value="${grafText(old?.dept)}"></label>
+    <label>Godziny tygodniowo<input id="graf-hours" class="form-control" type="number" min="1" max="80" value="${old?.hoursWeek??40}"></label>`,[
+      {label:'Anuluj',action:'cancel'},
+      ...(old?[{label:'Archiwizuj pracownika',action:'archive',handler:()=>{old.status='inactive';saveGrafData();renderEmployees();}}]:[]),
+      {label:'Zapisz pracownika',type:'primary',action:'save',handler:()=>{
+        const name=document.getElementById('graf-name').value.trim(),role=document.getElementById('graf-role').value.trim(),dept=document.getElementById('graf-dept').value.trim(),hoursWeek=Number(document.getElementById('graf-hours').value);
+        if(!name||!role||!dept||!Number.isFinite(hoursWeek)||hoursWeek<=0||hoursWeek>80){Toast.error('Uzupełnij nazwę, stanowisko, dział i godziny (1–80).');return false;}
+        const next={...(old??{id:Math.max(0,...employees.map(e=>e.id))+1,contract:'UoP',position:'Pracownik',phone:'',email:'',skills:[],status:'active'}),name,role,dept,hoursWeek,avatar:name.split(/\s+/).map(n=>n[0]).slice(0,2).join('')};
+        if(old)Object.assign(old,next);else employees.push(next);saveGrafData();renderEmployees();Toast.success('Zapisano pracownika.');
+      }}]).show();
 }
 
 
@@ -5534,6 +5573,7 @@ function renderUsersSettings() {
 }
 
 function saveSettings() {
+  queueMicrotask(saveGrafData);
   if (activeSettingsPanel === 'company') {
     settings.company.name = document.getElementById('companyName').value;
     settings.company.nip = document.getElementById('companyNip').value;
@@ -5655,6 +5695,15 @@ document.addEventListener('DOMContentLoaded', () => {
   dayjs.locale('pl');
   dayjs.extend(dayjs_plugin_weekOfYear);
   
+  try {
+    const stored=JSON.parse(localStorage.getItem('templify_graf_data_v1')||'null');
+    if(stored && Array.isArray(stored.employees) && Array.isArray(stored.shifts)) {
+      if(!stored.employees.every(e=>Number.isSafeInteger(e.id)&&typeof e.name==='string') || !stored.shifts.every(s=>Number.isSafeInteger(s.id)&&Array.isArray(s.employees)))throw new Error('Nieprawidłowy zapis grafiku');
+      employees.splice(0,employees.length,...stored.employees);shifts.splice(0,shifts.length,...stored.shifts);
+      if(stored.settings)Object.assign(settings,stored.settings);
+      if(Array.isArray(stored.shiftTypes))shiftTypes.splice(0,shiftTypes.length,...stored.shiftTypes);
+    }
+  } catch { Toast.error('Nie można wczytać zapisu grafiku. Zachowaj kopię danych.'); }
   // Setup router
   router.init();
   

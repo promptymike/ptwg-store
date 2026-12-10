@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { getCoverArt } from "@/lib/product-cover-art";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { getStoreProductBySlug } from "@/lib/supabase/store";
+import { getPublishedProductAssetBySlug } from "@/lib/supabase/store";
 
 export const runtime = "nodejs";
 
@@ -587,7 +587,7 @@ export async function GET(_request: Request, { params }: Props) {
       }
     }
   }
-  const product = await getStoreProductBySlug(slug).catch(() => null);
+  const product = await getPublishedProductAssetBySlug(slug).catch(() => null);
   const fallback = { name: "Templify", category: "" };
   const resolved = product
     ? { name: product.name, category: product.category }

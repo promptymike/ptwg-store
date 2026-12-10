@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     code: coupon.code,
     label: coupon.label,
     percentOff: coupon.percentOff,
-    discountAmount: Math.round(discountMinor / 100),
+    discountAmount: discountMinor / 100,
     source: coupon.source,
   });
 }

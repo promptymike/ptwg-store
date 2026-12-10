@@ -1,38 +1,11 @@
 import Link from "next/link";
-import { Mail } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
 
 export function CtaSection() {
   return (
-    <section className="shell section-space pt-0">
-      <div className="surface-panel overflow-hidden p-6 sm:p-8 lg:p-12">
-        <div className="grid gap-8 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] xl:items-center">
-          <div className="space-y-4">
-            <span className="eyebrow">Gotowy/a, by ogarnąć kawałek życia?</span>
-            <h2 className="text-balance text-4xl text-foreground sm:text-5xl">
-              Zacznij od jednego ebooka. Zmień jeden obszar życia.
-            </h2>
-            <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              Każdy ebook w Templify jest zaprojektowany pod realne wdrożenie — od pierwszego
-              wieczoru. Natychmiastowy dostęp, czytasz na telefonie, tablecie
-              lub komputerze.
-            </p>
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Mail className="size-4 text-primary" />
-              Pytanie przed zakupem? Napisz na <span className="text-foreground">kontakt@templify.pl</span>
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Button size="lg" render={<Link href="/produkty" />}>
-              Przeglądaj katalog
-            </Button>
-            <Button size="lg" variant="outline" render={<Link href="/#bundles" />}>
-              Zobacz pakiety
-            </Button>
-          </div>
-        </div>
+    <section className="shell landing-help pb-12 pt-2 sm:pb-16">
+      <div className="flex flex-col justify-between gap-4 border-t border-border pt-8 sm:flex-row sm:items-center">
+        <div><h2 className="text-xl font-semibold">Masz pytanie o planer?</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Napisz, jakich funkcji potrzebujesz lub z czym masz trudność.</p></div>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold"><a href="mailto:kontakt@templify.pl" className="underline underline-offset-4">kontakt@templify.pl</a><Link href="/pomoc" className="underline underline-offset-4">Pomoc po zakupie</Link></div>
       </div>
     </section>
   );

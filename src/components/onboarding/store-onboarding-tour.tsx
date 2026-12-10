@@ -7,14 +7,14 @@ import {
 
 const STORE_STEPS: OnboardingStep[] = [
   {
-    title: "Katalog z filtrowaniem",
-    body: "W sekcji E-booki znajdziesz materiały do czytania, a w osobnej sekcji Planery — interaktywne narzędzia z automatycznym zapisem.",
-    href: "/produkty",
+    title: "Wybierz planer dla siebie",
+    body: "W sekcji Planery znajdziesz narzędzia do codziennych spraw. Grafiki zespołu, wizyty i inwestycje mają osobną sekcję Dla biznesu.",
+    href: "/planery",
     hrefLabel: "Przeglądaj katalog",
   },
   {
-    title: "Bezpłatna próbka przed zakupem",
-    body: 'Każdy ebook ma przycisk „Pokaż bezpłatną próbkę". Otwiera pierwszych kilka stron w przeglądarce — żebyś wiedział czego się spodziewać, zanim zapłacisz.',
+    title: "Sprawdź demo przed zakupem",
+    body: 'Na stronie planera wybierz „Sprawdź darmowe demo”. Otworzysz działający planer z przykładowymi danymi i sprawdzisz, czy odpowiada Twoim potrzebom.',
   },
   {
     title: "Koszyk i bezpieczna płatność",
@@ -23,14 +23,14 @@ const STORE_STEPS: OnboardingStep[] = [
     hrefLabel: "Otwórz koszyk",
   },
   {
-    title: "Biblioteka — Twoje pliki",
-    body: "Po zakupie produkty pojawiają się w bibliotece natychmiast. Otwierasz je w przeglądarce — bez instalacji. Dostęp jest bezterminowy.",
+    title: "Twoje produkty w bibliotece",
+    body: "Po opłaceniu zamówienia otworzysz planer z biblioteki. W tym samym miejscu znajdziesz też wszystkie wcześniej kupione materiały.",
     href: "/biblioteka",
     hrefLabel: "Otwórz bibliotekę",
   },
   {
-    title: "Czytnik z zakładkami i motywem",
-    body: "W trakcie czytania masz pasek z postępem, zakładkami, spisem treści i ustawieniami (rozmiar tekstu, motyw jasny / sepia / ciemny). Postęp zapisuje się automatycznie — wracasz dokładnie tam, gdzie skończyłeś.",
+    title: "Wróć do swoich planów",
+    body: "Otwieraj kupiony planer po zalogowaniu, z biblioteki. Twoje zmiany zapisują się na koncie — zwracaj uwagę na status zapisu przed zamknięciem planera.",
   },
 ];
 
@@ -40,8 +40,8 @@ export function StoreOnboardingTour() {
       id="store-tour-v1"
       intro={{
         eyebrow: "Witaj w Templify",
-        title: "5 sekund i już wiesz, jak korzystać",
-        body: "Pokażę Ci najważniejsze rzeczy: katalog, próbka, koszyk, biblioteka, czytnik. Możesz pominąć w każdej chwili (Esc albo X) — samouczek pokazuje się tylko raz.",
+        title: "Gdzie znajdziesz swoje planery",
+        body: "Krótko o demo, zakupach i Twojej bibliotece. Możesz pominąć w każdej chwili (Esc albo X) — samouczek pokazuje się tylko raz.",
       }}
       steps={STORE_STEPS}
     />

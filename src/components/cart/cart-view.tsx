@@ -8,7 +8,6 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
-  Tag,
   Trash2,
   X,
   Zap,
@@ -18,6 +17,7 @@ import { useCart } from "@/components/cart/cart-provider";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { checkoutAmounts } from "@/lib/checkout-amounts";
 import {
   PURCHASES_ENABLED,
   PURCHASES_UNAVAILABLE_MESSAGE,
@@ -107,10 +107,10 @@ export function CartView() {
     clearStoredPromoCode();
   }
 
-  const promoDiscount = promo
-    ? Math.round(subtotal * (promo.percentOff / 100))
-    : 0;
-  const totalAfterPromo = Math.max(subtotal - promoDiscount, 0);
+  const { discount: promoDiscount, total: totalAfterPromo } = checkoutAmounts(
+    items.flatMap((item) => item.product ? [{ price: item.product.price, quantity: item.quantity }] : []),
+    promo?.percentOff ?? 0,
+  );
 
   if (!isReady) {
     return (
@@ -131,8 +131,8 @@ export function CartView() {
         icon={ShoppingBag}
         badge="Koszyk"
         title="Twój koszyk jest jeszcze pusty"
-        description="Dodaj pierwszy ebook i przejdź do bezpiecznej płatności. Pliki pojawią się w Twojej bibliotece natychmiast po zakupie."
-        action={{ href: "/produkty", label: "Przeglądaj katalog" }}
+        description="Wybierz planer i sprawdź jego demo. Po zakupie otworzysz pełną wersję ze swojej biblioteki."
+        action={{ href: "/planery", label: "Przeglądaj katalog" }}
         secondaryAction={{ href: "/test", label: "Zrób test dopasowania" }}
       />
     );
@@ -166,7 +166,7 @@ export function CartView() {
                   >
                     <Trash2 className="size-4 text-destructive" />
                   </Button>
-                  <Button variant="outline" render={<Link href="/produkty" />}>
+                  <Button variant="outline" render={<Link href="/planery" />}>
                     Wróć do katalogu
                   </Button>
                 </div>
@@ -258,11 +258,9 @@ export function CartView() {
           </p>
         </div>
 
-        <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            <Tag className="size-3.5 text-primary" />
-            Kod rabatowy
-          </p>
+        <details open={promo ? true : undefined} className="space-y-2 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">Kod rabatowy</summary>
+
           {promo ? (
             <div className="flex items-center justify-between gap-2 rounded-[1.1rem] border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm">
               <span className="font-semibold text-foreground">
@@ -280,9 +278,10 @@ export function CartView() {
           ) : (
             <div className="flex gap-2">
               <Input
+                aria-label="Kod rabatowy"
                 value={promoInput}
                 onChange={(event) => setPromoInput(event.target.value.toUpperCase())}
-                placeholder="np. TEMPLIFY15"
+                placeholder="Wpisz swój kod"
                 autoCapitalize="characters"
                 autoCorrect="off"
                 spellCheck={false}
@@ -314,7 +313,7 @@ export function CartView() {
               {promoMessage}
             </p>
           ) : null}
-        </div>
+        </details>
 
         <div className="rounded-[1.4rem] border border-border/70 bg-background/70 p-5">
           <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -368,7 +367,7 @@ export function CartView() {
           </li>
           <li className="flex items-start gap-2">
             <Zap className="mt-0.5 size-4 text-primary" />
-            Natychmiastowy dostęp do plików po zakupie.
+            Dostęp do kupionych produktów w bibliotece po płatności.
           </li>
         </ul>
       </aside>

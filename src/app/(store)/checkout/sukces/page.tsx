@@ -5,7 +5,7 @@ import { CheckoutSuccessClient } from "@/components/checkout/checkout-success-cl
 import { ProductCard } from "@/components/products/product-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { formatCurrency, formatOrderNumber } from "@/lib/format";
-import { getCurrentUser } from "@/lib/session";
+import { getCheckoutBuyer } from "@/lib/checkout-buyer";
 import {
   fulfillCheckoutSession,
   type CheckoutFulfillmentResult,
@@ -32,13 +32,13 @@ type CheckoutSuccessPageProps = {
 export default async function CheckoutSuccessPage({
   searchParams,
 }: CheckoutSuccessPageProps) {
-  const user = await getCurrentUser();
+  const { session_id: sessionId } = await searchParams;
+  const user = await getCheckoutBuyer();
 
   if (!user) {
-    redirect("/logowanie?next=/checkout/sukces");
+    const next = sessionId ? `/checkout/sukces?session_id=${encodeURIComponent(sessionId)}` : "/checkout/sukces";
+    redirect(`/logowanie?next=${encodeURIComponent(next)}`);
   }
-
-  const { session_id: sessionId } = await searchParams;
 
   if (!sessionId) {
     return (
@@ -105,6 +105,7 @@ export default async function CheckoutSuccessPage({
   return (
     <div className="shell section-space space-y-10">
       <CheckoutSuccessClient
+        awaitingActivation={user.awaitingActivation}
         orderId={result.orderId}
         orderNumber={formatOrderNumber(result.orderId)}
         amount={formatCurrency(result.total)}

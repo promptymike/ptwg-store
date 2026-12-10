@@ -17,10 +17,21 @@ const SENSITIVE_EXACT_KEYS = new Set([
   "shippingaddress",
   "street",
   "ip",
+  "password",
+  "authorization",
+  "accesstoken",
+  "refreshtoken",
+  "token",
+  "tokenhash",
+  "confirmationtoken",
+  "code",
 ]);
 
 const EMAIL_VALUE_PATTERN =
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+
+const SEARCH_EMAIL_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/gi;
+const SEARCH_PHONE_PATTERN = /(?:\+?\d[\d\s().-]{6,}\d)/g;
 
 function normalizedKey(key: string) {
   return key.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -53,7 +64,9 @@ function sanitizeValue(value: unknown): unknown {
     )) {
       if (isSensitiveKey(key)) continue;
 
-      const nextValue = sanitizeValue(nestedValue);
+      const nextValue = /(?:url|href|referrer|landingpage)$/i.test(normalizedKey(key)) && typeof nestedValue === "string"
+        ? nestedValue.split(/[?#]/, 1)[0]
+        : sanitizeValue(nestedValue);
       if (typeof nextValue !== "undefined") {
         sanitized[key] = nextValue;
       }
@@ -74,4 +87,14 @@ export function sanitizeAnalyticsProperties(
   properties: Record<string, unknown>,
 ): Record<string, unknown> {
   return sanitizeValue(properties) as Record<string, unknown>;
+}
+
+/** Redact contact details that may be pasted into the site's search field. */
+export function sanitizeSearchQuery(query: string): string {
+  return query
+    .replace(SEARCH_EMAIL_PATTERN, "[redacted-email]")
+    .replace(SEARCH_PHONE_PATTERN, "[redacted-phone]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
 }

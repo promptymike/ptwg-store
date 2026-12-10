@@ -24,6 +24,7 @@ import {
   siteSections as mockSiteSections,
 } from "@/data/mock-store";
 import { getInteractivePlanner } from "@/data/interactive-planners";
+import { isStorefrontProduct, STOREFRONT_BUNDLES_ENABLED } from "@/lib/storefront-offer";
 import {
   formatCustomerFacingProductFormat,
   formatCustomerFacingText,
@@ -751,7 +752,7 @@ const getCachedStoreProducts = unstable_cache(
 );
 
 export async function getStoreProducts(category?: string) {
-  return getCachedStoreProducts(category);
+  return (await getCachedStoreProducts(category)).filter((product) => isStorefrontProduct(product.slug));
 }
 
 export async function getFeaturedStoreProducts(limit = 4) {
@@ -831,6 +832,8 @@ export async function getCheckoutOrderBumpSnapshot(): Promise<CheckoutOrderBumpS
   const configuredProduct = settings.orderBumpProductId
     ? products.find((product) => product.id === settings.orderBumpProductId)
     : null;
+  // A retired configured offer must not silently become a different product.
+  if (settings.orderBumpProductId && !configuredProduct) return null;
   const fallbackProduct =
     products.find((product) => product.featured) ?? products[0] ?? null;
   const product = configuredProduct ?? fallbackProduct;
@@ -841,7 +844,7 @@ export async function getCheckoutOrderBumpSnapshot(): Promise<CheckoutOrderBumpS
 
   const discountPercent = clampOrderBumpPercent(settings.orderBumpPercentOff);
   const discountedPrice = Math.max(
-    Math.round(product.price * (1 - discountPercent / 100)),
+    Math.round(Math.round(product.price * 100) * (1 - discountPercent / 100)) / 100,
     0,
   );
 
@@ -870,6 +873,13 @@ export async function getStoreProductsByCategory(
 }
 
 export async function getStoreProductBySlug(slug: string) {
+  if (!isStorefrontProduct(slug)) return null;
+  return getPublishedProductAssetBySlug(slug);
+}
+
+// Public cover/preview assets also serve previously purchased, retired titles.
+// Sales entry points must use getStoreProductBySlug instead.
+export async function getPublishedProductAssetBySlug(slug: string) {
   if (!hasSupabaseEnv()) {
     return allowDevelopmentStorefrontMocks ? getMockProductBySlug(slug) : null;
   }
@@ -1071,6 +1081,7 @@ const getCachedBundlesSnapshot = unstable_cache(
 );
 
 export async function getBundlesSnapshot(): Promise<Bundle[]> {
+  if (!STOREFRONT_BUNDLES_ENABLED) return [];
   return getCachedBundlesSnapshot();
 }
 

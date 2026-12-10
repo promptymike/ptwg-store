@@ -785,6 +785,14 @@ export function RegulaminContent({ identity }: { identity: LegalIdentity }) {
         </p>
       </LegalSection>
 
+      <LegalSection id="finanse-pro" title="Warunki abonamentu Finanse Pro" num="Pro">
+        <p>Warunki nowej usługi Finanse Pro obowiązują dla zamówień od 9 września 2026 r. Finanse Pro jest odrębną usługą cyfrową; nie zmienia zasad wcześniej kupionych produktów podstawowych.</p>
+        <p>Cena wynosi 29,99 zł za miesiąc i jest całkowitą kwotą pobieraną przez Stripe. Abonament odnawia się co miesiąc do anulowania. Przed płatnością Klient potwierdza cenę, cykliczne pobieranie opłat oraz regulamin. Dostęp rozpoczyna się po potwierdzeniu płatności.</p>
+        <p>Usługa obejmuje jeden budżet na koncie, zapis i odczyt na różnych urządzeniach, rachunki, cele, import i eksport, historię 20 poprzednich zapisów oraz 150 zapytań AI w miesiącu kalendarzowym według czasu polskiego (maksymalnie 10 na minutę). Niewykorzystane zapytania nie przechodzą na kolejny miesiąc. Zapytanie wysłane do dostawcy może zużyć limit także przy błędzie odpowiedzi. Po wyczerpaniu limitu nie naliczamy dopłat; pozostałe funkcje działają dalej.</p>
+        <p>Odnowienie można anulować w panelu abonamentu dostępnym na stronie Finansów Pro. Anulowanie obowiązuje z końcem opłaconego okresu. Po wygaśnięciu dostępny jest odczyt i eksport budżetu; edycja oraz AI wymagają aktywnego abonamentu. Nieudane odnowienie może wstrzymać te funkcje do potwierdzenia płatności.</p>
+        <p>Konsument zachowuje prawo odstąpienia od umowy w ciągu 14 dni od jej zawarcia. Samo uruchomienie Pro nie oznacza zrzeczenia się tego prawa. Oświadczenie i reklamacje można przesłać na <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Do reklamacji i zgodności usługi stosuje się pozostałe postanowienia Regulaminu oraz ustawowe prawa konsumenta.</p>
+        <p>Do korzystania potrzebne są konto, aktualna przeglądarka i internet. Demo przechowuje dane w przeglądarce. AI w pełnej wersji jest opcjonalne, otrzymuje podsumowanie budżetu i rozmowę za zgodą Użytkownika. Odpowiedzi mogą zawierać błędy. Usługa nie wykonuje przelewów ani nie łączy się automatycznie z bankiem.</p>
+      </LegalSection>
       <LegalAttachment
         id="zal1"
         label="Załącznik nr 1 do Regulaminu"

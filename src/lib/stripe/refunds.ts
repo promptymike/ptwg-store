@@ -79,10 +79,12 @@ export async function reconcileStripeRefund(
     (fullyRefunded ? "full_refund" : "partial_refund");
 
   const { data, error } = await supabase
-    .rpc("apply_stripe_refund", {
+    .rpc("apply_stripe_refund_exact", {
       p_payment_intent_id: paymentIntentId,
       p_refund_id: refund.id,
-      p_refund_amount: toStoredCurrencyAmount(charge.amount_refunded),
+      // This versioned RPC accepts cumulative Stripe cents and converts
+      // them to PLN once, retaining grosze during a rolling deployment.
+      p_refund_amount: charge.amount_refunded,
       p_refund_reason: reason.slice(0, 500),
       p_refunded_at: refundedAt,
       p_fully_refunded: fullyRefunded,

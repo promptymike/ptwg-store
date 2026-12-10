@@ -18,7 +18,7 @@ export async function GET() {
       .order("created_at", { ascending: false }),
     supabase
       .from("library_items")
-      .select("id, product_id, order_id, status, created_at, downloaded_at")
+      .select("id, product_id, order_id, created_at, download_count, last_downloaded_at")
       .eq("user_id", user.id),
     user.email
       ? supabase
@@ -32,6 +32,13 @@ export async function GET() {
       .select("ticket_number, topic, order_ref, message, status, created_at, updated_at")
       .eq("user_id", user.id),
   ]);
+
+  if ([profile, orders, library, newsletter, support].some((result) => result.error)) {
+    return NextResponse.json(
+      { ok: false, message: "Nie udało się przygotować kompletnego eksportu. Spróbuj ponownie." },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 
   const body = JSON.stringify(
     {
