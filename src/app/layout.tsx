@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
-import { cookies } from "next/headers";
+import { Suspense } from "react";
 import Script from "next/script";
 
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
+import { CampaignAttributionCapture } from "@/components/analytics/campaign-attribution-capture";
 import { ErrorReporter } from "@/components/analytics/error-reporter";
 import { GoogleAnalyticsTracker } from "@/components/analytics/google-analytics";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
@@ -13,7 +14,7 @@ import { CookieConsentBanner } from "@/components/compliance/cookie-consent";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { PwaBootstrap } from "@/components/pwa/pwa-bootstrap";
 import { ThemeProvider, ThemeScript } from "@/components/theme/theme-provider";
-import { CONSENT_COOKIE_KEY } from "@/lib/consent";
+
 import { DEFAULT_OG_IMAGE, SEO_SITE_URL } from "@/lib/seo";
 import "./globals.css";
 import "@/components/layout/storefront.css";
@@ -32,7 +33,7 @@ const hanken = Hanken_Grotesk({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const META_PIXEL_ID = "1944238486270939";
+
 
 export const metadata: Metadata = {
   metadataBase: new URL(SEO_SITE_URL),
@@ -54,13 +55,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const initialHasConsent = cookieStore.has(CONSENT_COOKIE_KEY);
 
   return (
     <html
@@ -87,22 +86,6 @@ export default async function RootLayout({
             window.gtag('js', new Date());
           `}
         </Script>
-        <Script id="meta-pixel" strategy="beforeInteractive">
-          {`
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('consent', 'revoke');
-            fbq('set', 'autoConfig', true, '${META_PIXEL_ID}');
-            fbq('init', '${META_PIXEL_ID}');
-            fbq('track', 'PageView');
-          `}
-        </Script>
       </head>
       <body className="min-h-full overflow-x-clip bg-background text-foreground">
         <ThemeScript />
@@ -110,7 +93,8 @@ export default async function RootLayout({
           <AnalyticsProvider>
             <CartProvider>
               {children}
-              <CookieConsentBanner initialHasConsent={initialHasConsent} />
+              <CookieConsentBanner />
+              <Suspense fallback={null}><CampaignAttributionCapture /></Suspense>
               <PwaBootstrap />
             </CartProvider>
             <PlausibleAnalytics />

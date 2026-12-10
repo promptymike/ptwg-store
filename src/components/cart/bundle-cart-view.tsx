@@ -17,7 +17,7 @@ import { PurchaseCarePromise } from "@/components/checkout/purchase-care-promise
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getProductHref } from "@/data/interactive-planners";
 import { readAffiliateRef } from "@/lib/affiliate";
-import { readAttribution } from "@/lib/attribution";
+import { readCheckoutAttribution } from "@/lib/attribution";
 import { formatCurrency } from "@/lib/format";
 import { getBundleOffer } from "@/lib/bundle-offer";
 import {
@@ -64,7 +64,7 @@ export function BundleCartView({ bundle }: BundleCartViewProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          attribution: readAttribution() ?? undefined,
+          attribution: readCheckoutAttribution() ?? undefined,
           digitalDeliveryConsent: acceptedTerms,
         }),
       });

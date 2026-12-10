@@ -19,19 +19,11 @@ import {
 } from "@/lib/supabase/server";
 import { getSiteSettingsSnapshot } from "@/lib/supabase/store";
 import { STOREFRONT_BUNDLES_ENABLED } from "@/lib/storefront-offer";
+import { attributionSchema } from "@/lib/validations/catalog";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-const attributionSchema = z.object({
-  utm_source: z.string().trim().max(120).optional(),
-  utm_medium: z.string().trim().max(120).optional(),
-  utm_campaign: z.string().trim().max(160).optional(),
-  utm_content: z.string().trim().max(160).optional(),
-  utm_term: z.string().trim().max(160).optional(),
-  referrer: z.string().trim().max(300).optional(),
-  landing_page: z.string().trim().max(300).optional(),
-  captured_at: z.string().trim().max(80).optional(),
-});
+
 
 const checkoutBodySchema = z
   .object({
@@ -274,6 +266,7 @@ export async function POST(request: Request, { params }: RouteProps) {
         utm_campaign: trimMetadata(attribution?.utm_campaign, 160),
         utm_content: trimMetadata(attribution?.utm_content, 160),
         utm_term: trimMetadata(attribution?.utm_term, 160),
+        ...(attribution?.fbclid ? { fbclid: attribution.fbclid } : {}),
         referrer: trimMetadata(attribution?.referrer, 300),
         landing_page: trimMetadata(attribution?.landing_page, 300),
         digital_delivery_consent: "true",

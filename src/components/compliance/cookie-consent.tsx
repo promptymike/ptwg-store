@@ -10,9 +10,6 @@ import {
   readConsentFromStorage,
 } from "@/lib/consent";
 
-type CookieConsentBannerProps = {
-  initialHasConsent: boolean;
-};
 
 type ConsentCategory = "necessary" | "analytics" | "marketing";
 
@@ -64,32 +61,25 @@ function subscribeToConsent(onChange: () => void) {
 }
 
 let cachedConsentSnapshot: Partial<ConsentState> | null = null;
-let cachedConsentRaw: string | null = "";
+let cachedConsentRaw = "";
 
 function getConsentSnapshot(): Partial<ConsentState> | null {
-  if (typeof window === "undefined") {
-    return null;
+  const next = readConsentFromStorage();
+  const raw = JSON.stringify(next);
+  if (raw !== cachedConsentRaw) {
+    cachedConsentRaw = raw;
+    cachedConsentSnapshot = next;
   }
-
-  const raw = window.localStorage.getItem(CONSENT_STORAGE_KEY);
-  if (raw === cachedConsentRaw) {
-    return cachedConsentSnapshot;
-  }
-
-  cachedConsentRaw = raw;
-  cachedConsentSnapshot = readConsentFromStorage();
   return cachedConsentSnapshot;
 }
 
-const SERVER_HAS_CONSENT_SENTINEL: Partial<ConsentState> = Object.freeze({});
+function getServerSnapshot() {
+  // The banner is fixed to the viewport. Resolve the saved preference on
+  // hydration so anonymous HTML is identical for every visitor.
+  return undefined;
+}
 
-export function CookieConsentBanner({
-  initialHasConsent,
-}: CookieConsentBannerProps) {
-  const getServerSnapshot = useCallback(
-    () => (initialHasConsent ? SERVER_HAS_CONSENT_SENTINEL : null),
-    [initialHasConsent],
-  );
+export function CookieConsentBanner() {
   const consent = useSyncExternalStore(
     subscribeToConsent,
     getConsentSnapshot,

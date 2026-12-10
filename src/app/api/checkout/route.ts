@@ -480,6 +480,7 @@ export async function POST(request: Request) {
         utm_campaign: trimMetadata(attribution?.utm_campaign),
         utm_content: trimMetadata(attribution?.utm_content),
         utm_term: trimMetadata(attribution?.utm_term),
+        ...(attribution?.fbclid ? { fbclid: attribution.fbclid } : {}),
         referrer: trimMetadata(attribution?.referrer),
         landing_page: trimMetadata(attribution?.landing_page),
       },

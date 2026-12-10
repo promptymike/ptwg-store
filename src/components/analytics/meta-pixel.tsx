@@ -8,92 +8,78 @@ import {
   hasMarketingConsent,
   readConsentFromStorage,
 } from "@/lib/consent";
-import {
-  clearMetaEventQueue,
-  flushMetaEventQueue,
-} from "@/lib/meta-events";
+import { clearMetaEventQueue, flushMetaEventQueue } from "@/lib/meta-events";
 
-type MetaWindow = Window & {
-  fbq?: (...args: unknown[]) => void;
+const META_PIXEL_ID = "1944238486270939";
+
+type Fbq = ((...args: unknown[]) => void) & {
+  callMethod?: (...args: unknown[]) => void;
+  push?: (...args: unknown[]) => void;
+  queue?: unknown[][];
+  loaded?: boolean;
+  version?: string;
 };
+type MetaWindow = Window & { fbq?: Fbq; _fbq?: Fbq };
 
 function subscribeToConsent(onChange: () => void) {
-  if (typeof window === "undefined") {
-    return () => undefined;
-  }
-
   window.addEventListener(CONSENT_UPDATED_EVENT, onChange);
   window.addEventListener("storage", onChange);
-
   return () => {
     window.removeEventListener(CONSENT_UPDATED_EVENT, onChange);
     window.removeEventListener("storage", onChange);
   };
 }
 
-function getConsent() {
-  return hasMarketingConsent();
-}
-
 function getServerConsent() {
   return false;
 }
 
+function getOrLoadPixel() {
+  const trackingWindow = window as MetaWindow;
+  if (trackingWindow.fbq) return trackingWindow.fbq;
+
+  const fbq: Fbq = (...args) => {
+    if (fbq.callMethod) fbq.callMethod(...args);
+    else fbq.queue?.push(args);
+  };
+  fbq.push = fbq;
+  fbq.queue = [];
+  fbq.loaded = true;
+  fbq.version = "2.0";
+  trackingWindow.fbq = fbq;
+  trackingWindow._fbq ??= fbq;
+
+  fbq("consent", "grant");
+  fbq("set", "autoConfig", true, META_PIXEL_ID);
+  fbq("init", META_PIXEL_ID);
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.append(script);
+
+  return fbq;
+}
+
 export function MetaPixel() {
   const pathname = usePathname();
-  const enabled = useSyncExternalStore(
-    subscribeToConsent,
-    getConsent,
-    getServerConsent,
-  );
+  const enabled = useSyncExternalStore(subscribeToConsent, hasMarketingConsent, getServerConsent);
   const lastTrackedPath = useRef<string | null>(null);
 
   useEffect(() => {
-    const fbq = (window as MetaWindow).fbq;
-
-    if (!enabled) {
-      fbq?.("consent", "revoke");
-      if (readConsentFromStorage()?.marketing === false) {
-        clearMetaEventQueue();
-      }
+    if (!enabled || !hasMarketingConsent()) {
+      (window as MetaWindow).fbq?.("consent", "revoke");
+      if (readConsentFromStorage()?.marketing === false) clearMetaEventQueue();
       lastTrackedPath.current = null;
       return;
     }
 
-    if (!fbq) {
-      return;
-    }
-
-    const grantConsent = () => {
-      if (hasMarketingConsent()) {
-        fbq("consent", "grant");
-        flushMetaEventQueue();
-      }
-    };
-
-    grantConsent();
-    // The Meta loader can finish replaying its initial `revoke` command just
-    // after a very fast consent click. Reassert the still-valid choice after
-    // initialization so queued conversions are reliably released.
-    const grantTimers = [250, 1_000].map((delay) =>
-      window.setTimeout(grantConsent, delay),
-    );
-
-    // The initial PageView is queued by the base snippet while consent is
-    // revoked. Granting consent releases it; only client-side navigations need
-    // an additional PageView.
-    if (
-      lastTrackedPath.current !== null &&
-      lastTrackedPath.current !== pathname
-    ) {
+    const fbq = getOrLoadPixel();
+    fbq("consent", "grant");
+    if (lastTrackedPath.current !== pathname) {
       fbq("track", "PageView");
+      lastTrackedPath.current = pathname;
     }
-
-    lastTrackedPath.current = pathname;
-
-    return () => {
-      grantTimers.forEach(window.clearTimeout);
-    };
+    flushMetaEventQueue();
   }, [enabled, pathname]);
 
   return null;

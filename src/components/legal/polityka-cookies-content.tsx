@@ -84,11 +84,17 @@ export function PolitykaCookiesContent() {
         </p>
         <p>
           Kod bazowy Meta Pixel (identyfikator 1944238486270939), dostarczany
-          przez Meta Platforms, ładuje się domyślnie z cofniętą zgodą i nie
-          uruchamia pomiaru. Dopiero po zaakceptowaniu kategorii marketingowej
-          Pixel rejestruje wyświetlenia stron, aby mierzyć skuteczność reklam i
+          przez Meta Platforms, ładuje się po zaakceptowaniu kategorii
+          marketingowej. Pixel rejestruje wtedy wyświetlenia stron, aby mierzyć skuteczność reklam i
           wspierać kierowanie kampanii. Meta może wtedy zapisywać własne
           identyfikatory, takie jak <code>_fbp</code> i <code>_fbc</code>.
+        </p>
+        <p>
+          Po zgodzie analitycznej zapisujemy parametry UTM, a po zgodzie marketingowej
+          identyfikator kliknięcia reklamy Meta (<code>fbclid</code>), jeśli występuje.
+          Przechowujemy je w <code>sessionStorage</code> i jako kopię w <code>localStorage</code>
+          przez maksymalnie 7 dni. Przy zakupie dołączamy dostępne parametry do sesji
+          płatności Stripe i do zamówienia, aby mierzyć skuteczność kampanii.
         </p>
         <p>
           Tag Google Ads (identyfikator AW-18362562520) korzysta z

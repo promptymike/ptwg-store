@@ -14,14 +14,18 @@ export function readConsentFromStorage() {
     return null;
   }
 
-  const stored = window.localStorage.getItem(CONSENT_STORAGE_KEY);
-
-  if (!stored) {
-    return null;
+  try {
+    const stored = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (stored) return JSON.parse(stored) as Partial<ConsentState>;
+  } catch {
+    // The consent cookie also works in contexts with blocked local storage.
   }
 
   try {
-    return JSON.parse(stored) as Partial<ConsentState>;
+    const cookie = document.cookie.split("; ").find((value) => value.startsWith(CONSENT_COOKIE_KEY + "="));
+    return cookie
+      ? JSON.parse(decodeURIComponent(cookie.slice(CONSENT_COOKIE_KEY.length + 1))) as Partial<ConsentState>
+      : null;
   } catch {
     return null;
   }
@@ -29,10 +33,10 @@ export function readConsentFromStorage() {
 
 export function hasAnalyticsConsent() {
   const consent = readConsentFromStorage();
-  return Boolean(consent?.analytics);
+  return consent?.analytics === true;
 }
 
 export function hasMarketingConsent() {
   const consent = readConsentFromStorage();
-  return Boolean(consent?.marketing);
+  return consent?.marketing === true;
 }

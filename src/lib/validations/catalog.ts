@@ -1,14 +1,20 @@
 import { z } from "zod";
 
-const attributionSchema = z.object({
-  utm_source: z.string().trim().max(180).optional(),
-  utm_medium: z.string().trim().max(180).optional(),
-  utm_campaign: z.string().trim().max(180).optional(),
-  utm_content: z.string().trim().max(180).optional(),
-  utm_term: z.string().trim().max(180).optional(),
-  referrer: z.string().trim().max(300).optional(),
-  landing_page: z.string().trim().max(300).optional(),
-  captured_at: z.string().trim().max(80).optional(),
+import { readCampaignParams } from "@/lib/campaign-params";
+
+export const attributionSchema = z.unknown().transform((value) => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const fields = value as Record<string, unknown>;
+  const optionalText = (key: string) => {
+    const text = fields[key];
+    return typeof text === "string" ? text.trim().slice(0, 300) || undefined : undefined;
+  };
+
+  return {
+    ...readCampaignParams((key) => fields[key]),
+    referrer: optionalText("referrer"),
+    landing_page: optionalText("landing_page"),
+  };
 });
 
 export const checkoutSchema = z.object({

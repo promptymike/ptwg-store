@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -1087,6 +1087,7 @@ export type Database = {
           utm_campaign: string | null
           utm_content: string | null
           utm_medium: string | null
+          fbclid: string | null
           utm_source: string | null
           utm_term: string | null
         }
@@ -1124,6 +1125,7 @@ export type Database = {
           utm_campaign?: string | null
           utm_content?: string | null
           utm_medium?: string | null
+          fbclid?: string | null
           utm_source?: string | null
           utm_term?: string | null
         }
@@ -1161,6 +1163,7 @@ export type Database = {
           utm_campaign?: string | null
           utm_content?: string | null
           utm_medium?: string | null
+          fbclid?: string | null
           utm_source?: string | null
           utm_term?: string | null
         }

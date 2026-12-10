@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import {
   captureAttributionFromLocation,
@@ -10,10 +10,11 @@ import {
 
 export function CampaignAttributionCapture() {
   const pathname = usePathname();
+  const query = useSearchParams().toString();
 
   useEffect(() => {
     captureAttributionFromLocation();
-  }, [pathname]);
+  }, [pathname, query]);
 
   useEffect(() => {
     return subscribeToAttributionConsent(() => {

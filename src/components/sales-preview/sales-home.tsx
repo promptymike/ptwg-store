@@ -1,24 +1,17 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, KeyRound, CreditCard, LockKeyhole } from "lucide-react";
-import { SiteHeader } from "@/components/layout/site-header";
+import { HomeAccountProvider, HomeHeader, HomeMember, HomePurchase } from "./home-account";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { FinanceDemoLink, ForecastSample } from "./forecast-sample";
 import { getPublishedBlogPostCount } from "@/lib/supabase/blog";
-import { SalesPurchase } from "@/components/sales-preview/sales-preview-client";
-import { getStoreProductBySlug, getOwnedProductIds, getCustomerLibrarySnapshot } from "@/lib/supabase/store";
-import { getCurrentUser, getCurrentProfile } from "@/lib/session";
+import { getStoreProducts } from "@/lib/supabase/store";
 import { formatCurrency } from "@/lib/format";
 import "./sales-preview.css";
 import "./finance-home.css";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCanonicalUrl } from "@/lib/seo";
-import { getInteractivePlanner } from "@/data/interactive-planners";
 import { AffiliateCapture } from "@/components/analytics/affiliate-capture";
-import { CampaignAttributionCapture } from "@/components/analytics/campaign-attribution-capture";
-import { WishlistSync } from "@/components/products/wishlist-sync";
-import { TesterFeedbackWidget } from "@/components/testing/tester-feedback-widget";
-
 
 const comparison = [
   ["Wykresy i plan miesiąca", "Ustawiasz formuły", "Plan i raporty", "Wykresy i prognoza od razu"],
@@ -29,15 +22,10 @@ const comparison = [
 ];
 
 export async function SalesHome({ preview = false }: { preview?: boolean }) {
-  const [product, user, blogPostCount] = await Promise.all([
-    getStoreProductBySlug("planer-finansow"), getCurrentUser(), getPublishedBlogPostCount(),
+  const [products, blogPostCount] = await Promise.all([
+    getStoreProducts(), getPublishedBlogPostCount(),
   ]);
-  const [owned, library, profile] = await Promise.all([
-    getOwnedProductIds(user?.id ?? null),
-    user ? getCustomerLibrarySnapshot(user.id) : null,
-    user ? getCurrentProfile() : null,
-  ]);
-  const isOwned = Boolean((product && owned.has(product.id)) || library?.items.some(item => item.slug === "planer-finansow"));
+  const product = products.find((entry) => entry.slug === "planer-finansow");
   const faqs = [
     { question: "Czy poradzę sobie bez znajomości finansów?", answer: "Zaczynasz od wpisania przychodu i wydatku. Planer podsumuje kwoty, a limity i cele możesz dodawać stopniowo. Sprawdź demo, żeby przekonać się, czy ten sposób pracy Ci odpowiada." },
     { question: "Gdzie znajdę planer po zakupie?", answer: "Po potwierdzeniu płatności planer pojawi się w Twojej bibliotece. Zaloguj się na konto użyte przy zakupie i wybierz Otwórz planer. Pełna wersja zapisuje Twoje dane na koncie." },
@@ -52,32 +40,17 @@ export async function SalesHome({ preview = false }: { preview?: boolean }) {
     price: product.price, coverGradient: product.coverGradient,
   } : null;
 
-  return <div className="storefront sales-preview">
+  return <HomeAccountProvider><div className="storefront sales-preview">
     <a className="storefront-skip" href="#main-content">Przejdź do treści</a>
     {!preview ? <>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "Organization", name: "Templify", url: getCanonicalUrl("/"), logo: getCanonicalUrl("/brand/templify-main.webp"), contactPoint: [{ "@type": "ContactPoint", contactType: "customer support", email: "kontakt@templify.pl", availableLanguage: ["Polish"] }] }} />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "Templify", url: getCanonicalUrl("/"), inLanguage: "pl-PL", potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${getCanonicalUrl("/szukaj")}?q={search_term_string}` }, "query-input": "required name=search_term_string" } }} />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(faq => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })) }} />
-      <AffiliateCapture /><CampaignAttributionCapture />
-      {user ? <WishlistSync /> : null}
-      {profile?.is_tester ? <TesterFeedbackWidget /> : null}
+      <AffiliateCapture />
     </> : null}
-    <SiteHeader hasBlogPosts={blogPostCount > 0} profile={user ? {
-      initials: (profile?.full_name || user.email || "K").slice(0, 2).toUpperCase(),
-      displayName: profile?.full_name || "Moje konto",
-      email: user.email || "",
-      isAdmin: profile?.role === "admin",
-      isTester: Boolean(profile?.is_tester),
-    } : null} />
+    <HomeHeader hasBlogPosts={blogPostCount > 0} />
 
     <main id="main-content" tabIndex={-1}>
-      {user ? <section className="sales-member sales-shell" aria-label="Twoje produkty">
-        <div><strong>Wróć do swoich planerów</strong><nav aria-label="Twoje konto"><Link href="/biblioteka">Moja biblioteka</Link><Link href="/konto">Ustawienia konta</Link>{profile?.role === "admin" ? <Link href="/admin">Panel administracyjny</Link> : null}</nav></div>
-        {library?.items.length ? <div className="sales-member-products">{library.items.slice(0, 4).map(item => {
-          const planner = getInteractivePlanner(item.slug);
-          return <Link key={item.id} href={planner ? `/narzedzia/${item.slug}` : `/api/library/${item.productId}/read`} target={planner ? undefined : "_blank"} rel={planner ? undefined : "noopener noreferrer"}>{item.name}<ArrowUpRight size={15} /></Link>;
-        })}</div> : null}
-      </section> : null}
       <section className="sales-shell finance-hero" aria-labelledby="sales-title">
         <div className="finance-intro">
           <p className="finance-product-name"><ChartNoAxesCombined size={18} aria-hidden /> Planer Finansów</p>
@@ -85,7 +58,7 @@ export async function SalesHome({ preview = false }: { preview?: boolean }) {
           <p className="finance-lead">Wpisz zakupy, sprawdź prognozę i zobacz, ile zostało w budżecie na jedzenie.</p>
           <div className="finance-price">{product ? <><strong>{formatCurrency(product.price)}</strong><span>jednorazowo, bez abonamentu</span></> : <span>Cena chwilowo niedostępna</span>}</div>
           <div className="finance-actions">
-            <SalesPurchase product={cartProduct} isOwned={isOwned} preview={preview} />
+            <HomePurchase product={cartProduct} preview={preview} />
             <FinanceDemoLink preview={preview} />
           </div>
           <ul className="finance-trust"><li className="trust-payments"><CreditCard />BLIK · Karta · Apple Pay</li><li><KeyRound />Dostęp po płatności</li><li><LockKeyhole />Bez logowania do banku</li></ul>
@@ -142,9 +115,10 @@ export async function SalesHome({ preview = false }: { preview?: boolean }) {
         <div className="sales-faq">{faqs.map(faq => <details name="sales-faq" key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
       </section>
 
-      <section className="closing sales-shell"><div><h2>Sprawdź swój miesiąc bez abonamentu.</h2><p>69 zł jednorazowo · Dostęp na Twoim koncie po płatności</p><div className="closing-actions"><SalesPurchase product={cartProduct} isOwned={isOwned} preview={preview} closing /><FinanceDemoLink preview={preview} /></div></div></section>
+      <section className="closing sales-shell"><div><h2>Sprawdź swój miesiąc bez abonamentu.</h2><p>69 zł jednorazowo · Dostęp na Twoim koncie po płatności</p><div className="closing-actions"><HomePurchase product={cartProduct} preview={preview} closing /><FinanceDemoLink preview={preview} /></div></div></section>
+      <HomeMember preview={preview} />
     </main>
     <SiteFooter />
     {preview ? <div className="sales-review-note sales-shell">Podgląd projektu</div> : null}
-  </div>;
+  </div></HomeAccountProvider>;
 }

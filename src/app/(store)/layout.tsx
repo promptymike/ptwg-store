@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AffiliateCapture } from "@/components/analytics/affiliate-capture";
-import { CampaignAttributionCapture } from "@/components/analytics/campaign-attribution-capture";
+
 import { PageTransition } from "@/components/layout/page-transition";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -59,7 +59,7 @@ export default async function StoreLayout({
       {profileSummary ? <WishlistSync /> : null}
       {profileSummary?.isTester ? <TesterFeedbackWidget /> : null}
       <AffiliateCapture />
-      <CampaignAttributionCapture />
+
     </div>
   );
 }

@@ -526,6 +526,20 @@ export async function fulfillCheckoutSession(
     return result;
   }
 
+  // Attribution enrichment cannot roll back a settled order or library access.
+  const fbclid = session.metadata?.fbclid;
+  if (fbclid && fbclid.length <= 500 && /^[\w-]+$/.test(fbclid)) {
+    try {
+      const { error } = await supabase.from("orders")
+        .update({ fbclid })
+        .eq("id", result.orderId)
+        .is("fbclid", null);
+      if (error) console.warn("[fulfillment] fbclid update failed", error.code);
+    } catch {
+      console.warn("[fulfillment] fbclid update failed");
+    }
+  }
+
   // The database transaction already grants access. This extra pass provisions
   // the optional per-user storage copy without putting paid access at risk.
   try {

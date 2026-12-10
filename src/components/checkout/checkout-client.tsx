@@ -21,7 +21,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { readAffiliateRef } from "@/lib/affiliate";
-import { readAttribution } from "@/lib/attribution";
+import { readCheckoutAttribution } from "@/lib/attribution";
 import { getClientStripeStatus } from "@/lib/env";
 import {
   PURCHASES_ENABLED,
@@ -358,7 +358,7 @@ export function CheckoutClient({ initialEmail, orderBump }: CheckoutClientProps)
           orderBumpProductId: appliedOrderBump?.product.id,
           giftCode: giftCode?.code,
           affiliateRef: readAffiliateRef()?.code,
-          attribution: readAttribution() ?? undefined,
+          attribution: readCheckoutAttribution() ?? undefined,
           digitalDeliveryConsent,
         }),
       });
