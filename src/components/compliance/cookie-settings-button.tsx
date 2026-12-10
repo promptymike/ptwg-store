@@ -7,9 +7,11 @@ import {
   type ConsentState,
 } from "@/lib/consent";
 
+import { clearCampaignAttribution } from "@/lib/attribution";
+
 const OPTIONAL_STORAGE_KEYS = [
   "templify:visitor-id",
-  "templify:attribution",
+
   "templify:affiliate-ref",
 ] as const;
 
@@ -58,6 +60,7 @@ export function CookieSettingsButton() {
           ),
       )
       .forEach(deleteOptionalCookie);
+    clearCampaignAttribution();
     deleteOptionalCookie("_fbp");
     deleteOptionalCookie("_fbc");
     window.dispatchEvent(

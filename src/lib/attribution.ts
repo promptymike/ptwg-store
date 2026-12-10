@@ -82,6 +82,12 @@ export function captureAttributionFromLocation() {
   return attribution;
 }
 
+export function clearCampaignAttribution() {
+  landing = null;
+  persist("sessionStorage", null);
+  persist("localStorage", null);
+}
+
 export function readCheckoutAttribution() {
   return captureAttributionFromLocation();
 }
