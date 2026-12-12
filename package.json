@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test:e2e": "playwright test",
+    "test:stripe-attribution": "node --test tests/unit/stripe-webhook-attribution.mjs",
     "test:commercial": "playwright test tests/commercial-readiness.spec.ts",
     "test:commercial:auth": "playwright test tests/commercial-authenticated.spec.ts",
     "test:seo": "playwright test tests/seo.spec.ts --project=desktop-1440",

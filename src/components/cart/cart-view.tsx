@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CampaignLink } from "@/components/analytics/campaign-link";
 import { useEffect, useRef, useState } from "react";
 import {
   Loader2,
@@ -346,7 +347,7 @@ export function CartView() {
         </div>
 
         {PURCHASES_ENABLED ? (
-          <Button className="w-full" size="lg" render={<Link href="/checkout" />}>
+          <Button className="w-full" size="lg" render={<CampaignLink href="/checkout" />}>
             Przejdź do płatności
           </Button>
         ) : (

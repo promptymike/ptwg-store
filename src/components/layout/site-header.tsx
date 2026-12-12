@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { CampaignLink } from "@/components/analytics/campaign-link";
 import { usePathname } from "next/navigation";
 import {
   Heart,
@@ -142,13 +143,13 @@ export function SiteHeader({ profile, hasBlogPosts = false }: SiteHeaderProps) {
   return (
     <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-border/70 bg-background">
       <div className="shell relative z-50 flex items-center justify-between gap-2 bg-background py-3 sm:gap-4 xl:py-4">
-        <Link href="/" className="flex min-h-[40px] shrink-0 items-center" aria-label="Templify.pl — strona główna">
+        <CampaignLink href="/" className="flex min-h-[40px] shrink-0 items-center" aria-label="Templify.pl — strona główna">
           <BrandLogo
             priority
             iconClassName="size-9 rounded-[0.75rem] sm:size-10"
             textClassName="text-[1.15rem] min-[360px]:text-[1.35rem] sm:text-[1.52rem] 2xl:text-[1.65rem]"
           />
-        </Link>
+        </CampaignLink>
 
         <nav
           aria-label="Główna nawigacja"

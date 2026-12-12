@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CampaignLink } from "@/components/analytics/campaign-link";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus, ShoppingBag, Sparkles, Trash2, X } from "lucide-react";
@@ -287,7 +288,7 @@ export function MiniCart({ open, onClose }: MiniCartProps) {
             </p>
             <div className="flex flex-col gap-2">
               {PURCHASES_ENABLED ? (
-                <Button render={<Link href="/checkout" onClick={onClose} />}>
+                <Button render={<CampaignLink href="/checkout" onClick={onClose} />}>
                   Do płatności
                 </Button>
               ) : (
@@ -300,7 +301,7 @@ export function MiniCart({ open, onClose }: MiniCartProps) {
               )}
               <Button
                 variant="outline"
-                render={<Link href="/koszyk" onClick={onClose} />}
+                render={<CampaignLink href="/koszyk" onClick={onClose} />}
               >
                 Otwórz pełny koszyk
               </Button>

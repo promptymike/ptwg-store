@@ -9,6 +9,7 @@ import { useAnalytics } from "@/components/analytics/analytics-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAuthCallbackUrl, normalizeAuthRedirectPath } from "@/lib/auth-url";
+import { withCampaignTags } from "@/lib/attribution";
 import { getMissingSupabaseEnv } from "@/lib/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { loginSchema, registerSchema } from "@/lib/validations/auth";
@@ -77,7 +78,7 @@ function categorizeAuthError(error: AuthError | Error): {
 }
 
 function redirectAfterAuth(nextPath: string) {
-  window.location.assign(normalizeAuthRedirectPath(nextPath));
+  window.location.assign(withCampaignTags(normalizeAuthRedirectPath(nextPath)));
 }
 
 export function AuthCard({
@@ -142,7 +143,7 @@ export function AuthCard({
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: getAuthCallbackUrl(nextPath),
+          redirectTo: getAuthCallbackUrl(withCampaignTags(nextPath)),
         },
       });
 

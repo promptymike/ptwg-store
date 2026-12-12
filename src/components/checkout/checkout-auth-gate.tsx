@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { CampaignLink } from "@/components/analytics/campaign-link";
 import { useAnalytics } from "@/components/analytics/analytics-provider";
 import { useCart } from "@/components/cart/cart-provider";
 import { buttonVariants } from "@/components/ui/button";
@@ -51,7 +52,7 @@ export function CheckoutAuthGate() {
         <Link href="/koszyk" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">Edytuj koszyk</Link>
       </section>
       <div className="min-w-0 space-y-3">
-        <Link href="/logowanie?next=/checkout" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" onClick={() => track("checkout_auth_selected", { method: "login" })}>Mam już konto — zaloguj się</Link>
+        <CampaignLink href="/logowanie?next=/checkout" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" onClick={() => track("checkout_auth_selected", { method: "login" })}>Mam już konto — zaloguj się</CampaignLink>
         <AuthCard mode="register" nextPath="/checkout" />
       </div>
     </div>

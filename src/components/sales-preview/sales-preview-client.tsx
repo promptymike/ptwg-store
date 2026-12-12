@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { CampaignLink } from "@/components/analytics/campaign-link";
 import { useRouter } from "next/navigation";
+import { withCampaignTags } from "@/lib/attribution";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowRight, Check, Maximize2, Menu, ShoppingBag, X } from "lucide-react";
 import { useCart, type CartProductSnapshot } from "@/components/cart/cart-provider";
@@ -87,7 +89,7 @@ export function SalesGallery() {
       }}>
       <div className="sales-dialog-header"><span>{view.label} · przykładowe dane</span><form method="dialog"><button type="submit" aria-label="Zamknij podgląd"><X size={20} aria-hidden="true" /><span>Zamknij</span></button></form></div>
       <div className="sales-image-scroll"><Image src={`/previews/finance-sales/${view.id}.webp`} alt={view.alt} width={1830} height={1020} unoptimized /></div>
-      <div className="sales-dialog-footer"><p>To podgląd. W <Link href="/planery/planer-finansow/demo">bezpłatnym demo</Link> możesz samodzielnie dodać wydatek.</p><form method="dialog"><button type="submit">Wróć do strony</button></form></div>
+      <div className="sales-dialog-footer"><p>To podgląd. W <CampaignLink href="/planery/planer-finansow/demo">bezpłatnym demo</CampaignLink> możesz samodzielnie dodać wydatek.</p><form method="dialog"><button type="submit">Wróć do strony</button></form></div>
     </dialog>
   </div>;
 }
@@ -139,6 +141,6 @@ export function SalesPurchase({ product, isOwned, preview = false, closing = fal
     });
     setAdded(true);
     if (preview) requestMiniCartOpen();
-    else router.push("/checkout");
+    else router.push(withCampaignTags("/checkout"));
   }}>{!available ? "Sprzedaż chwilowo niedostępna" : added ? "W koszyku" : `${closing ? "Kup Planer Finansów" : "Kup"} — ${formatCurrency(product?.price)}`}{added ? <Check size={18} /> : <ArrowRight size={18} />}</button>;
 }

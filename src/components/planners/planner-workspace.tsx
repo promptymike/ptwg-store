@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { CampaignLink } from "@/components/analytics/campaign-link";
 import { formatCurrency } from "@/lib/format";
 import { ArrowLeft, Cloud, CloudOff, LoaderCircle, LockKeyhole } from "lucide-react";
 
@@ -148,6 +149,7 @@ export function PlannerWorkspace({
   }[saveState] as [typeof Cloud, string];
   const StatusIcon = status[0];
   const financeDemo = demo && planner.slug === "planer-finansow";
+  const BackLink = demo ? CampaignLink : Link;
   const embedQuery = new URLSearchParams({
     mode: demo ? "demo" : "owned",
     ...(demo && planner.slug === "planer-finansow" ? { sample: demoSample ? "1" : "0" } : {}),
@@ -158,7 +160,7 @@ export function PlannerWorkspace({
     <div className="flex h-dvh flex-col bg-[#11100d] text-white">
       <header className="flex min-h-16 items-center justify-between gap-4 border-b border-white/10 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          <Link
+          <BackLink
             href={demo ? `/planery/${planner.slug}` : "/biblioteka"}
             onClick={async (event) => {
               const saver = saverRef.current;
@@ -171,7 +173,7 @@ export function PlannerWorkspace({
             className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 hover:bg-white/10"
           >
             <ArrowLeft className="size-4" />
-          </Link>
+          </BackLink>
           <div className="min-w-0">
             <h1 className="truncate font-semibold">{planner.name}</h1>
             {financeDemo
@@ -192,7 +194,7 @@ export function PlannerWorkspace({
           ? "order-last flex shrink-0 items-center justify-center gap-2 border-t border-stone-200 bg-stone-50 px-3 pb-[env(safe-area-inset-bottom)] text-sm text-stone-800"
           : "flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-amber-300 px-4 py-2.5 text-center text-xs font-semibold text-stone-950"}>
           <span>{financeDemo ? "Tryb demo ·" : "Testujesz darmowe demo. Pełna wersja zapisuje dane na Twoim koncie."}</span>
-          <Link
+          <CampaignLink
             href={`/planery/${planner.slug}`}
             onClick={() =>
               track("cta_click", {
@@ -207,7 +209,7 @@ export function PlannerWorkspace({
               : "rounded-full bg-stone-950 px-4 py-2 text-white transition hover:bg-stone-800"}
           >
             {financeDemo ? `Kup pełną wersję — ${formatCurrency(planner.price)}` : `Pełna wersja — ${formatCurrency(planner.price)} jednorazowo`}
-          </Link>
+          </CampaignLink>
         </div>
       ) : null}
       {financeDemo && (

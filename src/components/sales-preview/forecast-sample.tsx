@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CampaignLink } from "@/components/analytics/campaign-link";
 import { Plus, RotateCcw, ArrowUpRight, Utensils } from "lucide-react";
 import Image from "next/image";
 import { exampleExpenses, exampleFoodLimit } from "@/lib/planners/finance-example";
@@ -12,10 +12,10 @@ const productSlug = "planer-finansow";
 
 export function FinanceDemoLink({ preview }: { preview: boolean }) {
   const { track } = useAnalytics();
-  return <Link className="finance-demo-link" href="/planery/planer-finansow/demo"
+  return <CampaignLink className="finance-demo-link" href="/planery/planer-finansow/demo"
     onClick={() => { if (!preview) track("cta_click", { surface: "home_forecast_demo", product_slug: productSlug }); }}>
     Sprawdź demo <ArrowUpRight size={17} aria-hidden />
-  </Link>;
+  </CampaignLink>;
 }
 
 export function ForecastSample({ preview, initialDay }: { preview: boolean; initialDay: string }) {

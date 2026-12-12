@@ -90,11 +90,11 @@ export function PolitykaCookiesContent() {
           identyfikatory, takie jak <code>_fbp</code> i <code>_fbc</code>.
         </p>
         <p>
-          Po zgodzie analitycznej zapisujemy parametry UTM, a po zgodzie marketingowej
-          identyfikator kliknięcia reklamy Meta (<code>fbclid</code>), jeśli występuje.
-          Przechowujemy je w <code>sessionStorage</code> i jako kopię w <code>localStorage</code>
-          przez maksymalnie 7 dni. Przy zakupie dołączamy dostępne parametry do sesji
-          płatności Stripe i do zamówienia, aby mierzyć skuteczność kampanii.
+          Oznaczenia kampanii UTM mogą przejść z adresu strony przez kolejne kroki
+          wizyty do sesji płatności Stripe i zamówienia. Dopiero po zgodzie analitycznej
+          zachowujemy je także w <code>sessionStorage</code> i <code>localStorage</code>
+          przez maksymalnie 7 dni. W tych magazynach identyfikator kliknięcia reklamy
+          Meta (<code>fbclid</code>) zapisujemy po zgodzie marketingowej.
         </p>
         <p>
           Tag Google Ads (identyfikator AW-18362562520) korzysta z

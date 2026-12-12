@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { normalizeAuthRedirectPath } from "@/lib/auth-url";
+import { appendCampaignTags, readCampaignTags } from "@/lib/campaign-navigation";
 import { getCurrentProfile } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ type LoginPageProps = {
   searchParams: Promise<{
     next?: string;
     auth_error?: string;
+    [key: string]: string | string[] | undefined;
   }>;
 };
 
@@ -26,7 +28,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const nextPath = normalizeAuthRedirectPath(resolvedSearchParams.next ?? "/konto");
 
   if (profile) {
-    redirect(nextPath);
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(resolvedSearchParams)) {
+      if (typeof value === "string") query.set(key, value);
+    }
+    redirect(appendCampaignTags(nextPath, readCampaignTags(query)));
   }
 
   const rawAuthError = resolvedSearchParams.auth_error?.trim();
