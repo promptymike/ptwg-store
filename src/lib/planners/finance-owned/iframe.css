@@ -1,0 +1,49 @@
+/* Scoped by the paid document. Reuse the planner's light and dark tokens. */
+.fo-start, #transaction-modal { --ink: #795221; --tint: #fbf5e9; --done: #386551; }
+.dark-mode :is(.fo-start, #transaction-modal) { --ink: #eed1a1; --tint: #373246; --done: #a7d4b8; }
+.fo-start { margin-bottom: 20px; padding: 14px 20px; border: 1px solid var(--border-accent);
+  background: var(--bg-card); border-radius: var(--radius-lg); }
+.fo-start button, .fo-chip { cursor:pointer; font: 600 14px var(--font-body); background:transparent;
+  border:none; color:var(--text-primary); min-height:40px; }
+.fo-start button:focus-visible, .fo-chip:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.fo-heading, .fo-step, .fo-hint { display:flex; align-items:center; gap:10px; }
+.fo-heading h2 { font: 600 21px var(--font-display); }
+.fo-heading > span { font-size:13px; font-weight:700; color:var(--ink); }
+.fo-start .fo-dismiss { margin-left:auto; font-size:13px; color:var(--text-secondary); padding:0 6px; }
+.fo-steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:8px; }
+.fo-start .fo-step { padding:10px 12px; text-align:left; background:var(--tint); border-radius:10px; }
+.fo-step span { flex:none; width:19px; height:19px; background:transparent; color:var(--done);
+  border-radius:50%; border:1.5px solid var(--accent-gold); display:grid; place-items:center; }
+.fo-start .fo-step:disabled { color:var(--done); background:transparent; cursor:default; }
+.fo-step:disabled span { border-color:currentColor; }
+.fo-start .fo-step:enabled:hover, .fo-start .fo-link { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+.fo-hint { padding-block:4px; background:var(--tint); }
+.fo-presets:not([hidden]), .fo-increments, .fo-repeats:not(:empty):not([hidden]) {
+  display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+.fo-chip { border-radius:10px; border:1px solid var(--border-accent); padding:6px 11px; font-size:13px; max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fo-chip:hover, .fo-chip[aria-pressed="true"] { border-color:var(--accent-gold); background:var(--tint); color:var(--ink); }
+.fo-increments .fo-chip { flex:1; }
+.fo-repeats > span { flex-basis:100%; font-size:13px; color:var(--text-secondary); }
+.fo-repeats button { background:var(--tint); color:var(--ink); }
+#transaction-modal .form-group, #transaction-modal .form-grid > * { min-width:0; }
+#transaction-modal :is(input,select), #budget-modal :is(input,select) { width:100%; min-width:0; font-size:16px; }
+#transaction-modal .form-label { color:var(--text-secondary); }
+#spending-forecast .forecast-labels { flex-wrap:wrap; gap:6px; }
+@media (max-width: 860px) {
+  .fo-steps { grid-template-columns:1fr; gap:5px; }
+  .fo-start { padding:10px 14px 14px; }
+  .fo-start.fo-hint { padding:4px 12px; }
+  .fo-start .fo-step { min-height:44px; }
+  .fo-heading h2 { font-size:19px; }
+}
+@media (max-width: 540px) {
+  #transaction-modal, #budget-modal { padding:8px; }
+  #transaction-modal .modal-content, #budget-modal .modal-content { max-height:96dvh; padding:16px; }
+  #transaction-modal .form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap:10px; }
+  #transaction-modal :is(input,select) { padding:9px 6px; }
+  #transaction-modal .modal-title { margin-bottom:12px; }
+  .fo-presets:not([hidden]) { display:grid; grid-template-columns:repeat(3,1fr); }
+  .fo-chip { min-height:42px; padding:5px 6px; }
+  #spending-forecast .forecast-header { flex-wrap:wrap; gap:8px; }
+}
