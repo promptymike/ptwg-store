@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CampaignLink } from "@/components/analytics/campaign-link";
+import { countFunnelEvent } from "@/lib/funnel-client";
 import { formatCurrency } from "@/lib/format";
 import { ArrowLeft, Cloud, CloudOff, LoaderCircle, LockKeyhole } from "lucide-react";
 
@@ -149,6 +150,9 @@ export function PlannerWorkspace({
   }[saveState] as [typeof Cloud, string];
   const StatusIcon = status[0];
   const financeDemo = demo && planner.slug === "planer-finansow";
+  useEffect(() => {
+    if (financeDemo) countFunnelEvent("full_demo_open");
+  }, [financeDemo]);
   const BackLink = demo ? CampaignLink : Link;
   const embedQuery = new URLSearchParams({
     mode: demo ? "demo" : "owned",
@@ -196,14 +200,15 @@ export function PlannerWorkspace({
           <span>{financeDemo ? "Tryb demo ·" : "Testujesz darmowe demo. Pełna wersja zapisuje dane na Twoim koncie."}</span>
           <CampaignLink
             href={`/planery/${planner.slug}`}
-            onClick={() =>
+            onClick={() => {
+              if (financeDemo) countFunnelEvent("buy_click");
               track("cta_click", {
                 surface: "planner_demo_banner",
                 product_id: planner.id,
                 product_slug: planner.slug,
                 cta: "full_version",
-              })
-            }
+              });
+            }}
             className={financeDemo
               ? "inline-flex min-h-11 items-center font-semibold text-emerald-900 underline underline-offset-4"
               : "rounded-full bg-stone-950 px-4 py-2 text-white transition hover:bg-stone-800"}

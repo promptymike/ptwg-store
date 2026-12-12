@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CampaignLink } from "@/components/analytics/campaign-link";
 import { useRouter } from "next/navigation";
 import { withCampaignTags } from "@/lib/attribution";
+import { countFunnelEvent } from "@/lib/funnel-client";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowRight, Check, Maximize2, Menu, ShoppingBag, X } from "lucide-react";
 import { useCart, type CartProductSnapshot } from "@/components/cart/cart-provider";
@@ -132,6 +133,7 @@ export function SalesPurchase({ product, isOwned, preview = false, closing = fal
   const available = Boolean(product && (preview || PURCHASES_ENABLED));
   return <button className="sales-buy-button" type="button" disabled={!available || !isReady} title={!available ? PURCHASES_UNAVAILABLE_MESSAGE : undefined} onClick={() => {
     if (!product || !available) return;
+    if (!preview && window.location.pathname === "/") countFunnelEvent("buy_click");
     const alreadyInCart = items.some(item => item.productId === product.id);
     if (!alreadyInCart) addItem(product);
     if (!preview && !alreadyInCart) track("add_to_cart", {

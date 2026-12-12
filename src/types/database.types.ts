@@ -1923,6 +1923,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      increment_funnel_count: {
+        Args: { p_event_name: string; p_utm_campaign: string; p_utm_content: string }
+        Returns: undefined
+      }
       apply_stripe_refund: {
         Args: {
           p_event_id: string

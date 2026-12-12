@@ -4,6 +4,8 @@ import { updateSupabaseSession } from "@/lib/supabase/middleware";
 import { isCrossOriginMutation, isPrivateApiPath } from "@/lib/http-security";
 
 export default async function proxy(request: NextRequest) {
+  // The aggregate counter validates its own origin and needs no session.
+  if (request.nextUrl.pathname === "/api/funnel-count") return NextResponse.next();
   if (isCrossOriginMutation(request)) {
     return NextResponse.json(
       { message: "Niedozwolone źródło żądania." },

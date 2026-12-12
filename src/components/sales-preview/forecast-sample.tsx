@@ -1,6 +1,7 @@
 "use client";
 
 import { CampaignLink } from "@/components/analytics/campaign-link";
+import { countFunnelEvent } from "@/lib/funnel-client";
 import { Plus, RotateCcw, ArrowUpRight, Utensils } from "lucide-react";
 import Image from "next/image";
 import { exampleExpenses, exampleFoodLimit } from "@/lib/planners/finance-example";
@@ -21,6 +22,9 @@ export function FinanceDemoLink({ preview }: { preview: boolean }) {
 export function ForecastSample({ preview, initialDay }: { preview: boolean; initialDay: string }) {
   const [date, setDate] = useState(() => new Date(initialDay + "T12:00:00"));
   useEffect(() => { setDate(new Date()); }, []);
+  useEffect(() => {
+    if (!preview && window.location.pathname === "/") countFunnelEvent("lp_view");
+  }, [preview]);
   const month = date.toLocaleDateString("pl-PL", { month: "long" });
   const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   const [included, setIncluded] = useState(false);
@@ -33,6 +37,7 @@ export function ForecastSample({ preview, initialDay }: { preview: boolean; init
 
   function togglePurchase() {
     if (!preview && !included) {
+      if (window.location.pathname === "/") countFunnelEvent("mini_demo_85");
       track("cta_click", { surface: "home_forecast_sample", product_slug: productSlug });
     }
     setIncluded(!included);
