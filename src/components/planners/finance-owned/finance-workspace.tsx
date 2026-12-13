@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Cloud, CloudOff, LoaderCircle } from "lucide-react";
 import { catchUp } from "@/lib/planners/finance-owned/recurring";
 import { PlannerSaveController, type PlannerSaveState } from "@/lib/planners/save-controller";
+import { FeedbackWidget } from "./feedback-widget";
 import styles from "./workspace.module.css";
 
 const slug = "planer-finansow";
@@ -21,6 +22,8 @@ export function FinanceWorkspace({ ownerId, embedAccessToken }: { ownerId: strin
   const [loaded, setLoaded] = useState(false);
   const [editable, setEditable] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [eligible, setEligible] = useState(false);
+  const [surface, setSurface] = useState({ idle: false, dark: false });
 
   useEffect(() => {
     const draftKey = `templify:planner-draft:${ownerId}:${slug}`;
@@ -32,7 +35,18 @@ export function FinanceWorkspace({ ownerId, embedAccessToken }: { ownerId: strin
     const saver = new PlannerSaveController({
       url: "/api/planner-instances/" + slug,
       fetch: window.fetch.bind(window),
-      state: state => { if (active) setStatus(state); },
+      state: state => {
+        if (!active) return;
+        setStatus(state);
+        // Only a clean server snapshot can qualify. Keep the financial data out of feedback.
+        if (state === "saved") {
+          try {
+            const rows = JSON.parse(saver.data.pw_transactions ?? "[]");
+            setEligible(Array.isArray(rows) && rows.filter(t => t && !t.fromRecurring &&
+              (t.type === "income" || t.type === "expense")).length >= 3);
+          } catch { setEligible(false); }
+        }
+      },
       readDraft() {
         try { return JSON.parse(sessionStorage.getItem(draftKey) ?? "null"); }
         catch { return null; }
@@ -97,6 +111,9 @@ export function FinanceWorkspace({ ownerId, embedAccessToken }: { ownerId: strin
         return;
       }
       if (!hydrated) return;
+      if (message.type === "finance:surface") {
+        setSurface({ idle: message.idle === true, dark: message.dark === true });
+      }
       if (message.type === "finance:hide") {
         try { localStorage.setItem(hiddenKey, "1"); } catch { /* hidden for this session */ }
         frame.postMessage({ type: "finance:hidden", slug }, "*");
@@ -159,7 +176,11 @@ export function FinanceWorkspace({ ownerId, embedAccessToken }: { ownerId: strin
           await saver.flush();
           if (!saver.dirty) router.push("/biblioteka");
         }}><ArrowLeft size={20} /></a>
-        <h1>Planer Finansów</h1>
+        <div>
+          <h1>Planer Finansów</h1>
+          <FeedbackWidget ownerId={ownerId} eligible={eligible && !blocked && status === "saved"}
+            idle={surface.idle} dark={surface.dark} />
+        </div>
         <span role="status"><Icon size={16} />{labels[status]}</span>
       </header>
       {(conflict || status === "error" || failed) && (

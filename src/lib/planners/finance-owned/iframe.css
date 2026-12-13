@@ -1,6 +1,15 @@
+.modal { -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+body.dark-mode .fo-start { --tint:#2b293d; --ink:#f3d9a6; --done:#a0d4b8; border-color:#514758; }
+body.dark-mode .fo-start .fo-step:not(:disabled) { color:#f5f2fa; }
+body.dark-mode .fo-start .fo-dismiss { color:#c6c5dc; }
+body.dark-mode .fo-hint { background:#27263b; }
+body.dark-mode #transaction-modal { --tint:#44384b; --ink:#ffdfa8; color-scheme:dark; }
+body.dark-mode .fo-chip { background:#27263a; color:#edeaf5; border-color:#59536a; }
+body.dark-mode .fo-chip:is(:hover,[aria-pressed="true"]) { color:var(--ink); background:var(--tint); border-color:var(--accent-gold); }
+body.dark-mode #transaction-modal .form-label { color:#c6c5dc; }
+body.dark-mode #transaction-modal .btn-primary { color:#211b14; background:#e2bf87; }
 /* Scoped by the paid document. Reuse the planner's light and dark tokens. */
 .fo-start, #transaction-modal { --ink: #795221; --tint: #fbf5e9; --done: #386551; }
-.dark-mode :is(.fo-start, #transaction-modal) { --ink: #eed1a1; --tint: #373246; --done: #a7d4b8; }
 .fo-start { margin-bottom: 20px; padding: 14px 20px; border: 1px solid var(--border-accent);
   background: var(--bg-card); border-radius: var(--radius-lg); }
 .fo-start button, .fo-chip { cursor:pointer; font: 600 14px var(--font-body); background:transparent;

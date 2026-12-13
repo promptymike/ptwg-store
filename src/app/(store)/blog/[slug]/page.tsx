@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { getInteractivePlanner } from "@/data/interactive-planners";
+import { FinanceArticleCta, isFinanceArticle } from "@/components/blog/finance-article-cta";
 import { BlogCover } from "@/components/blog/blog-cover";
 import { ProductCard } from "@/components/products/product-card";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -19,7 +21,6 @@ import { getCategoryPath } from "@/lib/category-routes";
 import { buildCanonicalMetadata, getCanonicalUrl } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
 import {
-  getAllBlogSlugs,
   getBlogPostBySlug,
   getPublishedBlogPosts,
 } from "@/lib/supabase/blog";
@@ -57,11 +58,7 @@ export async function generateMetadata({
   };
 }
 
-export async function generateStaticParams() {
-  const slugs = await getAllBlogSlugs();
-  return slugs.map((slug) => ({ slug }));
-}
-
+// Related product actions depend on the buyer's session, including for newly published slugs.
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
@@ -76,6 +73,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const relatedProducts = post.relatedProductIds
     .map((id) => allProducts.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const financeArticle = isFinanceArticle(post.tags, post.relatedProductIds, relatedProducts);
+  // The dedicated CTA replaces the generic finance card (which uses the retired thumbnail).
+  const recommendations = relatedProducts.filter(p => !financeArticle || p.slug !== "planer-finansow");
+  const plannerCount = recommendations.filter(p => getInteractivePlanner(p.slug)).length;
   const primaryCategory = relatedProducts[0]?.category ?? null;
   const primaryCategoryPath = primaryCategory
     ? getCategoryPath(primaryCategory)
@@ -232,7 +233,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         ) : null}
       </div>
 
-      {primaryCategory && primaryCategoryPath ? (
+      {financeArticle ? <FinanceArticleCta /> : primaryCategory && primaryCategoryPath ? (
         <aside className="surface-panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-primary/75">
@@ -251,18 +252,18 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </aside>
       ) : null}
 
-      {relatedProducts.length > 0 ? (
+      {recommendations.length > 0 ? (
         <section className="space-y-6">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.24em] text-primary/75">
               Zgłębisz temat dalej
             </p>
             <h2 className="text-3xl text-foreground sm:text-4xl">
-              Powiązane ebooki
+              {plannerCount === 0 ? "Powiązane e-booki" : plannerCount === recommendations.length ? "Powiązane planery" : "Powiązane produkty"}
             </h2>
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
-            {relatedProducts.map((product) => (
+            {recommendations.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}

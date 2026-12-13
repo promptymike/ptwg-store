@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import {
   OnboardingTour,
   type OnboardingStep,
@@ -35,6 +37,9 @@ const STORE_STEPS: OnboardingStep[] = [
 ];
 
 export function StoreOnboardingTour() {
+  // Library has its own empty state. Never overlay purchased tools with the shopping tour.
+  const path = usePathname();
+  if (path === "/biblioteka") return null;
   return (
     <OnboardingTour
       id="store-tour-v1"

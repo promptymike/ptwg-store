@@ -1184,6 +1184,34 @@ export type Database = {
           },
         ]
       }
+      planner_feedback: {
+        Row: {
+          id: string
+          user_id: string
+          product_id: string
+          rating: number
+          comment: string | null
+          survey_version: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          product_id: string
+          rating: number
+          comment?: string | null
+          survey_version: number
+          created_at?: string
+        }
+        Update: Partial<Database["public"]["Tables"]["planner_feedback"]["Insert"]>
+        Relationships: [{
+          foreignKeyName: "planner_feedback_product_id_fkey"
+          columns: ["product_id"]
+          isOneToOne: false
+          referencedRelation: "products"
+          referencedColumns: ["id"]
+        }]
+      }
       planner_instances: {
         Row: {
           created_at: string

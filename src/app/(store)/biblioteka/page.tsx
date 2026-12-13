@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
-import { Download, LibraryBig } from "lucide-react";
+import { ArrowUpRight, Download, LibraryBig } from "lucide-react";
 
 import { LibraryGrid } from "@/components/account/library-grid";
 import { LibraryRecommendations } from "@/components/account/library-recommendations";
@@ -10,7 +11,7 @@ import { StreakRewardCard } from "@/components/account/streak-reward-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { interactivePlanners } from "@/data/interactive-planners";
+import { getInteractivePlanner, interactivePlanners } from "@/data/interactive-planners";
 import { getCurrentUser } from "@/lib/session";
 import {
   getCustomerLibrarySnapshot,
@@ -66,8 +67,61 @@ export default async function LibraryPage({ searchParams }: LibraryPageProps) {
     redirect("/logowanie?next=/biblioteka");
   }
 
-  const [snapshot, allProducts, ownedProductIds] = await Promise.all([
-    getCustomerLibrarySnapshot(user.id),
+  const snapshot = await getCustomerLibrarySnapshot(user.id);
+  const planners = snapshot.items.flatMap(item => {
+    const planner = getInteractivePlanner(item.slug);
+    return planner && planner.id === item.productId ? [planner] : [];
+  });
+  const files = snapshot.items.filter(item => !planners.some(planner => planner.id === item.productId));
+  const finance = planners.find(planner => planner.slug === "planer-finansow");
+  const others = planners.filter(planner => planner !== finance);
+
+  if (!snapshot.error && planners.length) {
+    return (
+      <div className="shell space-y-8 py-8 sm:py-12">
+        <LibraryNotice type={status.type} message={status.message} />
+        <h1 className="text-4xl font-semibold sm:text-5xl">Moja biblioteka</h1>
+        {finance && (
+          <section aria-label="Planer Finansów" className="grid items-center gap-6 overflow-hidden rounded-xl border border-border bg-secondary p-5 sm:p-8 lg:grid-cols-[2fr_3fr]">
+            <div className="space-y-4">
+              <h2 className="text-3xl font-semibold">{finance.name}</h2>
+              <p className="max-w-sm leading-relaxed text-muted-foreground">
+                Zapisz wydatek i sprawdź, ile zostało w budżecie na ten miesiąc.
+              </p>
+              <Link prefetch={false} href="/narzedzia/planer-finansow"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto">
+                Otwórz Planer Finansów <ArrowUpRight size={17} aria-hidden />
+              </Link>
+            </div>
+            <figure className="min-w-0">
+              <Image src="/finance-owned/planer-finansow-card-v2.png" alt="Przegląd z prognozą i podsumowaniem miesiąca"
+                width={1204} height={439} unoptimized loading="eager" className="w-full rounded-lg border border-border" />
+              <figcaption className="mt-2 text-center text-xs text-muted-foreground">Widok na przykładowych danych</figcaption>
+            </figure>
+          </section>
+        )}
+        {others.length > 0 && <section aria-label="Planery" className="grid gap-4 sm:grid-cols-2">
+          {others.map(planner => <div key={planner.id} className="space-y-3 rounded-xl border border-border bg-card p-5">
+            <h2 className="text-2xl font-semibold">{planner.name}</h2>
+            <p className="text-muted-foreground">{planner.tagline}</p>
+            <Button render={<Link prefetch={false} href={`/narzedzia/${planner.slug}`} />}>Otwórz planer</Button>
+          </div>)}
+        </section>}
+        {files.length > 0 && <section className="space-y-5">
+          <h2 className="text-2xl font-semibold">E-booki i pliki</h2>
+          <ReadingStreakBadge />
+          <StreakRewardCard />
+          <LibraryGrid items={files} />
+        </section>}
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" render={<Link href="/konto" />}>Wróć do konta</Button>
+          <Button variant="outline" render={<Link href="/planery" />}>Przeglądaj katalog</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const [allProducts, ownedProductIds] = await Promise.all([
     getStoreProducts(),
     getOwnedProductIds(user.id),
   ]);

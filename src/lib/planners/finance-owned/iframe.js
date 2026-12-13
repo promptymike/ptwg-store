@@ -179,6 +179,22 @@
   function start(event) {
     if (window.parent === window || event.source !== window.parent || event.data?.type !== "finance:start" || event.data.slug !== slug) return;
     window.removeEventListener("message", start);
+    // Only UI state crosses this channel. Exclude every editing view, dialog and drawer.
+    function reportSurface() {
+      const idle = byId("dashboard-view").classList.contains("active")
+        && !document.querySelector(".modal.active, body.tpl-nav-open")
+        && !document.activeElement?.matches("input,textarea,select,[contenteditable]");
+      window.parent.postMessage({
+        type: "finance:surface", slug, idle, dark: document.body.classList.contains("dark-mode"),
+      }, "*");
+    }
+    const observer = new MutationObserver(reportSurface);
+    for (const node of document.querySelectorAll("body, .modal, #dashboard-view")) {
+      observer.observe(node, { attributes: true, attributeFilter: ["class"] });
+    }
+    document.addEventListener("focusin", reportSurface);
+    document.addEventListener("focusout", reportSurface);
+    reportSurface();
     installPresets();
     if (!event.data.hidden) installStart();
   }

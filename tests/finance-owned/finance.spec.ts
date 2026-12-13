@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
 import { catchUp } from "../../src/lib/planners/finance-owned/recurring";
@@ -13,6 +14,24 @@ let version: number;
 let state: Record<string, string>;
 let owns: boolean;
 let writes: number;
+let mixed = false;
+let feedback: Record<string, unknown> | null;
+let limited = false;
+let saveGate: Promise<void> | undefined;
+const feedbackUrl = "/api/planner-instances/planer-finansow/feedback";
+const financeId = "a1100001-2026-4000-8000-000000000001";
+const adhdId = "a1100002-2026-4000-8000-000000000002";
+const bookId = "00000000-0000-4000-8000-000000000011";
+const book = { id: bookId, slug: "czytanie", name: "E-book na dobry początek", format: "PDF", file_path: "book.pdf" };
+const finance = { id: financeId, slug: "planer-finansow", name: "Planer Finansów", price: 69, categories: { name: "Finanse osobiste" } };
+const adhd = { id: adhdId, slug: "adhd-flow", name: "ADHD Flow", price: 69, categories: { name: "Produktywność" } };
+const posts = [
+  { slug: "budzet", title: "Jak kontrolować wydatki", tags: [], related_product_ids: [financeId] },
+  { slug: "tag", title: "Finanse na co dzień", tags: ["Budżet domowy"], related_product_ids: [] },
+  { slug: "adhd", title: "Jak planować dzień z ADHD", tags: ["ADHD"], related_product_ids: [adhdId] },
+  { slug: "projekt", title: "Budżet remontu", tags: ["wydatki", "budżet remontu"], related_product_ids: [] },
+].map((p, i) => ({ ...p, id: String(i), status: "published", published_at: date, updated_at: date,
+  reading_minutes: 3, excerpt: "Prosty sposób na dobry początek.", body: "## Pierwszy krok\n\nZacznij od małego kroku." }));
 
 // Only replace the external service. Page, iframe, session middleware, GET/PATCH,
 // conflict detection and PlannerSaveController run in the actual Next build.
@@ -23,9 +42,35 @@ const service = createServer(async (req, res) => {
     res.end(JSON.stringify(body));
   }
   if (url.pathname === "/auth/v1/user") return json(user);
-  if (url.pathname === "/rest/v1/library_items") return json(owns ? [{ id: "membership" }] : []);
+  if (url.pathname === "/rest/v1/rpc/consume_rate_limit") return json([{ allowed: !limited, retry_after_seconds: 30 }]);
+  if (url.pathname === "/rest/v1/profiles") return json([{ ...user, full_name: "Jan Testowy", role: "user", is_tester: false }]);
+  if (url.pathname === "/rest/v1/library_items") {
+    const ids = owns ? (mixed ? [bookId, financeId] : [financeId]) : [];
+    return json(ids.filter(id => !url.searchParams.has("product_id") || url.searchParams.get("product_id") === "eq." + id)
+      .map(id => ({ id, product_id: id, created_at: date, download_count: 0 })));
+  }
+  if (url.pathname === "/rest/v1/products") {
+    const items = url.searchParams.has("id") ? [finance, book] : [finance, adhd];
+    return json(items.map(p => ({ updated_at: date, format: "HTML", ...p })));
+  }
+  if (url.pathname === "/rest/v1/blog_posts") {
+    const slug = url.searchParams.get("slug");
+    return json(posts.filter(p => !slug || slug === "eq." + p.slug));
+  }
+  if (url.pathname === "/rest/v1/planner_feedback" && req.method === "POST") {
+    if (feedback) {
+      res.statusCode = 409;
+      return json({ code: "23505", message: "duplicate" });
+    }
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    feedback = JSON.parse(raw);
+    res.statusCode = 201;
+    return res.end();
+  }
   if (url.pathname === "/rest/v1/planner_instances") {
     if (req.method === "PATCH") {
+      await saveGate;
       if (url.searchParams.get("version") !== "eq." + version) return json([]);
       let raw = "";
       for await (const chunk of req) raw += chunk;
@@ -46,6 +91,10 @@ test.beforeAll(async ({}, info) => {
 test.afterAll(() => { if (service.listening) service.close(); });
 
 test.beforeEach(async ({ page }) => {
+  user.id = randomUUID();
+  mixed = limited = false;
+  saveGate = undefined;
+  feedback = null;
   version = 1;
   writes = 0;
   owns = true;
@@ -135,7 +184,7 @@ test("11 transactions, five rules, only a one-line hint, dismiss persists, repea
   expect(state.custom).toBe("preserve");
 });
 
-test("partial limit never substitutes for monthly income", async ({ page }) => {
+test("partial limit never substitutes for monthly income", async ({ page }, info) => {
   state = {
     pw_transactions: JSON.stringify([{ ...coffee, amount: 100 }, { ...coffee, id: 2, category: "Dom", amount: 1300 },
       { ...coffee, id: 3, type: "income", category: "Wynagrodzenie", amount: 6000 }]),
@@ -146,6 +195,14 @@ test("partial limit never substitutes for monthly income", async ({ page }) => {
   await expect(f.locator("#spending-forecast")).not.toContainText("przekracza");
   await expect(f.locator("#budget-summary-card")).toContainText("100,00");
   await expect(f.locator("#budget-summary-card")).not.toContainText("1400");
+  if (info.project.name === "desktop-1440") {
+    const header = await f.locator("#dashboard-view .page-header").boundingBox();
+    const stats = await f.locator("#dashboard-view .stats-grid").boundingBox();
+    if (!header || !stats) throw new Error("Missing planner thumbnail content");
+    await page.screenshot({ path: info.outputPath("planer-finansow-card-v2.png"),
+      animations: "disabled", clip: { x: header.x - 24, y: header.y - 20, width: header.width + 48,
+        height: stats.y + stats.height - header.y + 44 } });
+  }
   expect(writes).toBe(0);
 });
 
@@ -234,7 +291,7 @@ test("home and demo have no paid extensions, demo still gets sample data", async
     const response = await request.get(path);
     expect(response.ok()).toBe(true);
     const html = await response.text();
-    expect(html).not.toMatch(/finance:start|fo-presets|60 sekund na start|narzedzia\/planer-finansow\/embed/);
+    expect(html).not.toMatch(/finance:start|fo-presets|60 sekund na start|Zgłoś problem \/ uwagi|Sprawdź darmowe demo|planer-finansow-card-v2|narzedzia\/planer-finansow\/embed/);
     if (path.includes("mode=demo")) expect(html).toContain('"sample":true');
   }
   expect(writes).toBe(0);
@@ -252,4 +309,127 @@ test("legacy auto or manual records, lastApplied, disabled and future rules are 
     expect(result.pw_transactions).toBe(data.pw_transactions);
     expect(catchUp(result, today)).toBeNull();
   }
+});
+
+test("1B dark onboarding, transaction chips and limit hint", async ({ page }, info) => {
+  state = { pw_darkMode: "true" };
+  const f = await open(page);
+  await expect(f.locator("body")).toHaveClass(/dark-mode/);
+  await expect(f.locator(".fo-step").first()).toHaveCSS("background-color", "rgb(43, 41, 61)");
+  await page.screenshot({ path: info.outputPath("dark.png"), scale: "css", animations: "disabled" });
+  await f.getByText("Zapisz pierwszy wydatek").click();
+  await f.getByRole("button", { name: "Kawa", exact: true }).click();
+  await f.getByText("+10 zł", { exact: true }).click();
+  await expect(f.locator(".fo-presets [aria-pressed=true]")).toHaveCSS("color", "rgb(255, 223, 168)");
+  await page.screenshot({ path: info.outputPath("dark-modal.png"), scale: "css", animations: "disabled" });
+  await f.locator("#transaction-modal .btn-primary").click();
+  await expect.poll(() => writes).toBe(1);
+  await open(page);
+  await expect(f.locator(".fo-hint")).toHaveCSS("background-color", "rgb(39, 38, 59)");
+  await page.screenshot({ path: info.outputPath("dark-hint.png"), scale: "css", animations: "disabled" });
+});
+
+test("1B feedback waits for third manual save and idle dashboard then stays dismissed", async ({ page }, info) => {
+  state = { pw_transactions: JSON.stringify([coffee, { ...coffee, id: 2 }, { ...coffee, id: 3, fromRecurring: true }]) };
+  const f = await open(page);
+  const panel = page.getByRole("region", { name: "Opinia o planerze" });
+  await page.clock.fastForward(2500);
+  await expect(panel).toBeHidden();
+  let confirm!: () => void;
+  saveGate = new Promise<void>(resolve => { confirm = resolve; });
+  const add = f.locator("#dashboard-view .page-header .btn-primary");
+  await add.click();
+  await f.locator("#tm-amount").fill("21");
+  await f.locator("#transaction-modal .btn-primary").click();
+  await expect(page.getByText("Zapisywanie…")).toBeVisible();
+  await page.clock.fastForward(3000);
+  await expect(panel).toBeHidden();
+  await add.click();
+  confirm();
+  await expect(page.getByText("Zapisano na koncie")).toBeVisible();
+  await page.clock.fastForward(3000);
+  await expect(panel).toBeHidden();
+  await f.locator("#transaction-modal .btn-secondary").click();
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("group").getByRole("button")).toHaveCount(3);
+  await panel.getByText("Świetnie").click();
+  await page.screenshot({ path: info.outputPath("feedback.png"), scale: "css", animations: "disabled" });
+  await page.getByLabel("Zamknij opinię").click();
+  await open(page);
+  await page.clock.fastForward(3000);
+  await expect(panel).toBeHidden();
+  expect(feedback).toBeNull();
+});
+
+test("1B feedback manual at zero, no financial data and duplicate is idempotent", async ({ page }) => {
+  await open(page);
+  const panel = page.getByRole("region", { name: "Opinia o planerze" });
+  await page.getByText("Zgłoś problem / uwagi").click();
+  await panel.getByText("Słabo").click();
+  await panel.getByRole("textbox").fill("Nie wiem, jak zacząć");
+  const outbound = page.waitForRequest(r => r.url().endsWith(feedbackUrl));
+  await panel.getByText("Wyślij opinię").click();
+  expect((await outbound).postDataJSON()).toEqual({ rating: 1, survey_version: 1, comment: "Nie wiem, jak zacząć" });
+  await expect(panel).toContainText("Dziękujemy");
+  expect(feedback).toEqual({ rating: 1, comment: "Nie wiem, jak zacząć", survey_version: 1, user_id: user.id, product_id: financeId });
+  const second = await page.request.post(feedbackUrl, { data: { rating: 2, survey_version: 1 } });
+  expect(await second.json()).toEqual({ alreadySent: true });
+  expect(writes).toBe(0);
+});
+
+test("1B feedback rejects invalid, unauthorized, non-owner and rate-limited requests", async ({ request, page }) => {
+  const data = { rating: 3, survey_version: 1 };
+  expect((await request.post(feedbackUrl, { data })).status()).toBe(401);
+  owns = false;
+  expect((await page.request.post(feedbackUrl, { data })).status()).toBe(403);
+  owns = true;
+  for (const invalid of [{ rating: 4 }, { comment: "a".repeat(501) }, { amount: 123 }, { survey_version: 2 }]) {
+    expect((await page.request.post(feedbackUrl, { data: { ...data, ...invalid } })).status()).toBe(400);
+  }
+  limited = true;
+  expect((await page.request.post(feedbackUrl, { data })).status()).toBe(429);
+  expect(feedback).toBeNull();
+});
+
+test("1B library for planner only, then mixed and PDF reading progress", async ({ page }, info) => {
+  await page.goto("/biblioteka");
+  const cta = page.getByRole("link", { name: "Otwórz Planer Finansów" });
+  await expect(cta).toBeInViewport();
+  await expect(cta).toHaveAttribute("href", planner);
+  await expect(page.locator("img[src*='planer-finansow-card-v2']")).toBeVisible();
+  await page.clock.fastForward(1500);
+  await expect(page.getByText("Gdzie znajdziesz swoje planery")).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText(/streak|pobierz|czytasz|czytania|pobranie/i);
+  await page.screenshot({ path: info.outputPath("library.png"), scale: "css" });
+  mixed = true;
+  await page.reload();
+  await expect(cta).toHaveCount(1);
+  await expect(page.locator("a").filter({ hasText: /^Czytaj$/ })).toHaveAttribute("href", "/api/library/" + bookId + "/read");
+  await expect(page.getByLabel("Pobierz PDF")).toHaveAttribute("href", "/api/library/" + bookId + "/download");
+  await page.evaluate(id => localStorage.setItem("templify:reading-progress:" + id, "42"), bookId);
+  await page.reload();
+  await expect(page.getByText("Wróć do czytania")).toBeVisible();
+  await expect(page.locator('a[href$="/download"]')).toHaveCount(1);
+});
+
+test("1B finance CTA from product or tag, correct links, non-financial article and headings", async ({ page }, info) => {
+  await page.context().clearCookies();
+  await page.goto("/blog/budzet");
+  const cta = page.locator("article aside[aria-label='Planer Finansów']");
+  await expect(cta).toContainText("69 zł jednorazowo, bez abonamentu i bez podawania haseł do banku");
+  await expect(cta.getByText("Sprawdź darmowe demo")).toHaveAttribute("href", "/planery/planer-finansow/demo");
+  await expect(cta.getByText("Zobacz szczegóły")).toHaveAttribute("href", "/");
+  await cta.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await cta.screenshot({ path: info.outputPath("blog.png"), scale: "css" });
+  await page.goto("/blog/tag");
+  await expect(cta).toHaveCount(1);
+  // A no-credentials build caches an empty catalogue for 60s. Allow one revalidation.
+  test.setTimeout(90_000);
+  await expect(async () => {
+    await page.goto("/blog/adhd");
+    await expect(page.getByRole("heading", { name: "Powiązane planery" })).toBeVisible({ timeout: 1500 });
+  }).toPass({ intervals: [1500, 4000], timeout: 72_000 });
+  await expect(cta).toHaveCount(0);
+  await page.goto("/blog/projekt");
+  await expect(cta).toHaveCount(0);
 });
