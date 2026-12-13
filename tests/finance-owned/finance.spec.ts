@@ -121,7 +121,16 @@ async function open(page: Page) {
 }
 
 test("empty account, onboarding, presets, neutral forecast, income and limit", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.stack ?? error.message));
+  page.on("console", message => {
+    if (message.type() === "error" && /sandbox|autofocus|cross-origin subframe|allow-same-origin|service\s?worker|localStorage/i.test(message.text())) {
+      errors.push(message.text());
+    }
+  });
   const f = await open(page);
+  await expect(f.locator("#af-amount")).toHaveCount(1);
+  await expect(f.locator("[autofocus]")).toHaveCount(0);
   await expect(f.locator(".fo-step")).toHaveCount(3);
   await expect(f.locator("body")).not.toHaveClass(/no-chartjs/);
   await expect(f.locator("#dashboard-view canvas").first()).toBeVisible();
@@ -157,6 +166,11 @@ test("empty account, onboarding, presets, neutral forecast, income and limit", a
   await expect.poll(() => state.pw_budgets).toBeTruthy();
   expect(JSON.parse(state.pw_transactions)).toMatchObject([{ description: "Transport", amount: 70 }, { type: "income" }]);
   expect(JSON.parse(state.pw_budgets)).toEqual([{ category: "Transport", limit: 500 }]);
+  await expect(page.getByText("Zapisano na koncie")).toBeVisible();
+  await page.reload();
+  await expect(f.locator(".fo-presets")).toHaveCount(1);
+  await expect(f.locator(".fo-start")).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test("11 transactions, five rules, only a one-line hint, dismiss persists, repeat once", async ({ page }) => {

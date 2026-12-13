@@ -10,6 +10,8 @@ export function enhanceFinanceTemplate(source: string, bridge: string, script: s
     replaceOnce(/<script src="\/api\/planner-assets\/chart\.umd\.js"><\/script>/g,
       `<script>${chart.replace(/<\/script/gi, "<\\/script")}\n</script>`);
   }
+  // Chromium blocks autofocus in a sandboxed subframe, even in a hidden dialog.
+  source = source.replace(/(<input\b[^>]*\bid="af-amount"[^>]*?)\s+autofocus(?=[\s>])/g, "$1");
   replaceOnce(/<head>/g, `<head>${bridge}`);
   replaceOnce(/<\/head>/g, `<style>${styles}</style></head>`);
   replaceOnce(/<div id="data-path-bar">[^<]*<\/div>/g, "");
