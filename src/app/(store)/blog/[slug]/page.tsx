@@ -19,15 +19,22 @@ import {
 import { formatAdminDate } from "@/lib/format";
 import { getCategoryPath } from "@/lib/category-routes";
 import { buildCanonicalMetadata, getCanonicalUrl } from "@/lib/seo";
-import { getCurrentUser } from "@/lib/session";
 import {
+  getAllBlogSlugs,
   getBlogPostBySlug,
   getPublishedBlogPosts,
 } from "@/lib/supabase/blog";
-import {
-  getOwnedProductIds,
-  getStoreProducts,
-} from "@/lib/supabase/store";
+import { getStoreProducts } from "@/lib/supabase/store";
+
+// The HTML is public, including the store layout. Never cache a buyer's profile or ownership.
+export const dynamic = "force-static";
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  // The slug loader returns [] without build credentials. New posts use on-demand ISR.
+  const slugs = await getAllBlogSlugs();
+  return slugs.map(slug => ({ slug }));
+}
 
 type BlogPostPageProps = {
   params: Promise<{ slug: string }>;
@@ -58,18 +65,15 @@ export async function generateMetadata({
   };
 }
 
-// Related product actions depend on the buyer's session, including for newly published slugs.
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
   if (!post) notFound();
 
-  const [allProducts, allPosts, user] = await Promise.all([
+  const [allProducts, allPosts] = await Promise.all([
     getStoreProducts(),
     getPublishedBlogPosts(),
-    getCurrentUser(),
   ]);
-  const ownedIds = await getOwnedProductIds(user?.id ?? null);
   const relatedProducts = post.relatedProductIds
     .map((id) => allProducts.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -267,7 +271,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <ProductCard
                 key={product.id}
                 product={product}
-                isOwned={ownedIds.has(product.id)}
               />
             ))}
           </div>

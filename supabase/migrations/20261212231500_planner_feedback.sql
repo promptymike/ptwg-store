@@ -12,5 +12,6 @@ create table public.planner_feedback (
 create index planner_feedback_product_idx on public.planner_feedback (product_id);
 alter table public.planner_feedback enable row level security;
 revoke all on public.planner_feedback from public, anon, authenticated, service_role;
+grant select on public.planner_feedback to service_role;
 grant insert (user_id, product_id, rating, comment, survey_version)
   on public.planner_feedback to service_role;

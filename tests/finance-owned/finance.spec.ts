@@ -373,7 +373,9 @@ test("1B feedback manual at zero, no financial data and duplicate is idempotent"
   await expect(panel).toContainText("Dziękujemy");
   expect(feedback).toEqual({ rating: 1, comment: "Nie wiem, jak zacząć", survey_version: 1, user_id: user.id, product_id: financeId });
   const second = await page.request.post(feedbackUrl, { data: { rating: 2, survey_version: 1 } });
+  expect(second.status()).toBe(200);
   expect(await second.json()).toEqual({ alreadySent: true });
+  expect(feedback?.rating).toBe(1);
   expect(writes).toBe(0);
 });
 
@@ -413,7 +415,18 @@ test("1B library for planner only, then mixed and PDF reading progress", async (
 });
 
 test("1B finance CTA from product or tag, correct links, non-financial article and headings", async ({ page }, info) => {
+  // First render with a buyer cookie must still produce a public, cacheable article.
+  const first = await page.request.get("/blog/budzet");
+  expect(first.status()).toBe(200);
+  expect(await first.text()).not.toContain("Jan Testowy");
   await page.context().clearCookies();
+  // Another device may request an expired page while ISR is regenerating it.
+  await expect(async () => {
+    const cached = await page.request.get("/blog/budzet");
+    expect(cached.headers()["x-nextjs-cache"]).toBe("HIT");
+    expect(cached.headers()["cache-control"]).toContain("s-maxage=60");
+    expect(await cached.text()).not.toContain("Jan Testowy");
+  }).toPass({ timeout: 5000 });
   await page.goto("/blog/budzet");
   const cta = page.locator("article aside[aria-label='Planer Finansów']");
   await expect(cta).toContainText("69 zł jednorazowo, bez abonamentu i bez podawania haseł do banku");
@@ -423,12 +436,12 @@ test("1B finance CTA from product or tag, correct links, non-financial article a
   await cta.screenshot({ path: info.outputPath("blog.png"), scale: "css" });
   await page.goto("/blog/tag");
   await expect(cta).toHaveCount(1);
-  // A no-credentials build caches an empty catalogue for 60s. Allow one revalidation.
-  test.setTimeout(90_000);
+  // A no-credentials build can cache an empty catalogue for 60s, then the page for 60s.
+  test.setTimeout(155_000);
   await expect(async () => {
     await page.goto("/blog/adhd");
     await expect(page.getByRole("heading", { name: "Powiązane planery" })).toBeVisible({ timeout: 1500 });
-  }).toPass({ intervals: [1500, 4000], timeout: 72_000 });
+  }).toPass({ intervals: [1500, 4000], timeout: 140_000 });
   await expect(cta).toHaveCount(0);
   await page.goto("/blog/projekt");
   await expect(cta).toHaveCount(0);
